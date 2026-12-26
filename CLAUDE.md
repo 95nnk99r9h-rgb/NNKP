@@ -599,7 +599,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     trägt sie**, Einträge früherer Fassungen erkennt die Chronik am Anfang des Textes
     (`TERMIN_TEXTE`, `PLANLAUF_TEXTE` in `domain/chronik.ts`); den Eingang des offenen ersten
     Schritts (`istErsterSchritt`) schreibt es nicht – er folgt Start und Eingang Soll, ist also
-    berechnet,
+    berechnet; den Text zum Wechsel der Funktion bildet allein `funktionswechselText` – an ihm erkennt
+    `vorlageMitProjektnamen` eine Umbenennung (jeder Text beginnt mit `FUNKTIONSWECHSEL_ANFANG`), ein
+    geänderter Wortlaut muss die bisherigen Einträge weiter erkennen,
   * `domain/pruefbericht.ts` Prüfbericht zur formalen Prüfung – **freiwillig und unabhängig vom
     Schritt**: allein über den Knopf „Prüfbericht erstellen …“ im Planlauf an einem Schritt „Formale
     Prüfung“ (`pruefberichtMoeglich` – erkannt am Namen, ein eigenes Kennzeichen gibt es nicht;
@@ -651,7 +653,14 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Planlauf danach keine Funktion mehr fände; `updateRole` liefert ihre Zahl für die Kurzmeldung);
     `standardFunktionAendern` (hinter `updateStandardRolle`, liefert die Zahl der Workflows und
     Projekte) zieht ebenso die übergreifenden Workflows mit und – über `funktionAendern` – die
-    Funktionen dieser Bezeichnung in den Projekten (in jedem Gewerk); `herausgeloesterPlan`:
+    Funktionen dieser Bezeichnung in den Projekten (in jedem Gewerk); die übergreifenden Workflows
+    nennen nach einer Umbenennung im Projekt weiter die alte Bezeichnung – wie der Workflow für
+    einen Lauf heute lautet, sagt allein `vorlageMitProjektnamen` (belegt durch die Änderungsprotokolle
+    des Laufs und der früheren Läufe desselben Eintrags und je Schritt durch den entsprechenden Schritt
+    im Lauf; ohne Beleg wird nichts ersetzt – ein überflüssiger Hinweis ist besser als eine falsche
+    Funktion). Wer einen Lauf mit seinem Workflow vergleicht oder neu startet, nimmt sie und nicht die
+    rohe Vorlage (Hinweis auf eine frühere Fassung, `NeustartDialog`, „Workflow ändern …“) – neue
+    Planläufe und „Neuer Index“ mit gewähltem Workflow tun es noch nicht; `herausgeloesterPlan`:
     Eingang Soll und Basisplan eines Plans, der den Lauf seines Verzeichnisses übernimmt
     (Herauslösen, Einzeln weiterführen, Verzeichnis löschen – mit eigenem Eingang Soll und offenem
     erstem Schritt beginnt sein Basisplan dort, sonst erhält er das Eingang Soll des
@@ -679,6 +688,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     neuen Lauf zählen Einzelanlegen und Planlisten-Import mit `schritteOhnePerson`
     (`domain/planlisteImport.ts`, ebenfalls ohne die eigenen). Eine Ansicht aller unbesetzten
     Funktionen ist das nicht und soll es nicht werden,
+  * `domain/kontaktangaben.ts` Angaben an Kontakten für Anzeige und E-Mail: Ob ein SharePoint-Link ein
+    Weblink ist und wie er heißt, sagt allein `webAdresse` (ergänzt https://, `null` für alles andere –
+    nie den gespeicherten Text unmittelbar als `href`); gespeichert bleibt, was eingegeben ist,
   * `domain/funktionErkennen.ts` Funktion aus dem Text einer Liste erkennen (`funktionErkennen`:
     genau, frühere, gleichbedeutende, volle Bezeichnung mit Gewerk, eindeutiges Kürzel – geraten
     wird nicht) und Vorschläge für eine neue Funktion, die kein Workflow nennt

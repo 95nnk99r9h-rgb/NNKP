@@ -446,7 +446,9 @@ bekannte Person übernommen oder eine neue mit Anrede, Firma, Organisationseinhe
 Telefon, Mobil und Anschrift erfasst
 wird – dazu die Felder **SharePoint-Link Eingang** (Ordner, in dem die Unterlagen für die Person
 bereitliegen) und **SharePoint-Link Ausgang** (Ordner, in den sie ihre Unterlagen hochlädt) für die
-Versandmail; hinterlegte Links stehen als kleine Links unter den Kontaktdaten in der Liste. Jede Funktion wird von genau einer Person ausgefüllt; eine Person kann mehrere Funktionen
+Versandmail; hinterlegte Links stehen als kleine Links unter den Kontaktdaten in der Liste. Ein
+Link ohne „https://“ öffnet sich trotzdem richtig; was kein Weblink ist (etwa ein Laufwerkspfad), steht
+dort als Text mit „(kein Weblink)“, und das Feld weist beim Eintragen darauf hin. Jede Funktion wird von genau einer Person ausgefüllt; eine Person kann mehrere Funktionen
 haben.
 
 Die **Angaben einer Person gelten überall, wo sie geführt wird** – in allen ihren Funktionen und
@@ -530,7 +532,10 @@ sie gelten für alle Projekte. Nennen Workflows, aus denen das Projekt Planläuf
 Bezeichnung weiter, ohne dass das Projekt dafür noch eine Funktion hat, sagt es die Kurzmeldung:
 „Funktion gespeichert – 3 Workflows nennen weiter „Projektleitung“; neue Planläufe daraus haben für
 diese Schritte keine zuständige Person.“ Dann die Funktion im Workflow anpassen oder die Person im
-neuen Planlauf von Hand eintragen.
+neuen Planlauf von Hand eintragen. Eine Umbenennung ist **keine neue Fassung des Workflows**: Laufende
+Planläufe zeigen deshalb keinen Hinweis darauf, und ein Neustart mit geändertem Workflow behält die
+heutige Bezeichnung, die Person und die erledigten Schritte (siehe
+[Planläufe](#planläufe-soll-ist-termine)).
 
 **Excel-Import:** Je Zeile *Art · Gewerk · Funktion · Kürzel · Anrede · Vorname · Name · Firma · OE ·
 Telefon · Mobil · Email · Straße · Nr. · PLZ · Ort · Notiz · SharePoint Eingang · SharePoint Ausgang*. Die
@@ -940,8 +945,8 @@ Zuordnung wird laufend nachgezogen: Wird eine Person erst nach dem Start eines P
 oder wechselt sie während des Projekts, gilt die neue Besetzung sofort auch in laufenden Planläufen.
 Bereits erledigte Schritte behalten ihre Person, ebenso Schritte, in denen im Planlauf eine Person
 von Hand gewählt wurde. Wird die von Hand gewählte Person aus dem Projekt gelöscht, folgt der
-offene Schritt wieder der Besetzung seiner Funktion – die Rückfrage *Person löschen?* sagt das
-vorher.
+offene Schritt wieder der Besetzung seiner Funktion; erledigte Schritte nennen sie weiter – die
+Rückfrage *Person löschen?* sagt beides vorher, in der Liste wie im Dialog der Person.
 
 ### Prozessketten
 Ein Schritt ist eine **Aufgabe** oder eine **Entscheidung**, hat eine Frist in Tagen (siehe
@@ -1414,7 +1419,14 @@ gültig. Filter und Gliederung der Listen stellt *Zurück* nicht wieder her.
   bisherigen Lauf steht danach am ersten offenen Schritt; im Terminnachweis ordnen Sie ihn mit
   „Zuordnen …“ der richtigen Seite zu.“ Folgt ein laufender Planlauf
   noch einer früheren Fassung seines Workflows, weist er darauf hin und bietet **Auf aktuelle
-  Fassung umstellen …** (derselbe Workflow, erledigte Schritte übernommen). Der bisherige Lauf gilt
+  Fassung umstellen …** (derselbe Workflow, erledigte Schritte übernommen). Eine im Projekt
+  umbenannte Funktion zählt nicht als frühere Fassung; beim Neustart – auch über *Workflow ändern …* für
+  mehrere Einträge – behalten die Schritte ihre heutige Bezeichnung, und der Dialog sagt es:
+  „„Planprüfer“ heißt in diesem Projekt „Prüfer Statik“ – die Schritte behalten Bezeichnung und
+  Person.“ Das gilt nur, wenn die Änderungsprotokolle des Laufs und der früheren Läufe des Eintrags die
+  Umbenennung nennen und die Schritte im Lauf die heutige Bezeichnung tragen; sonst erscheint der
+  Hinweis. Gilt es bei mehreren Einträgen nicht für alle, nennt der Dialog die Zahl der Planläufe und
+  warnt, wo die Schritte danach keine Person haben. Der bisherige Lauf gilt
   nicht als Abbruch – er erscheint nicht unter *Abgebrochen*, bleibt aber mit dem Hinweis „Mit
   geändertem Workflow neu gestartet am …“ zum Nachschlagen erhalten. Der neue Lauf vermerkt den
   vorherigen Workflow und führt unter *Frühere Läufe vor dem Neustart* zu ihm.
@@ -1666,7 +1678,8 @@ nach Planpaketen („PP-Nordkanal Eisenbahnüberführung Nordkanal:“, darunter
 ein Planverzeichnis mit seinen mitlaufenden Plänen eingerückt („  – …“); ein einzelner Plan ohne
 Paket steht mit seinem Namen für sich, mehrere unter „Ohne Planpaket:“. Fehlt ein Link, steht
 „[SharePoint-Link Eingang fehlt]“ bzw. „[SharePoint-Link Ausgang fehlt]“ im Text und der Dialog
-weist darauf hin. „ORDNERNAME EINFÜGEN“ wird vor dem Absenden von Hand ersetzt.
+weist darauf hin. Ein Link ohne „https://“ steht mit „https://“ im Text, ein Eintrag, der kein
+Weblink ist, wie eingegeben. „ORDNERNAME EINFÜGEN“ wird vor dem Absenden von Hand ersetzt.
 
 Ausgelöst wird die Versandmail auf zwei Wegen: nach dem Erledigen eines Versandschritts in
 **E-Mail senden** – wenn der Workflow dort eine E-Mail an die nächsten Zuständigen vorsieht (siehe
@@ -3087,7 +3100,11 @@ src/
         bestand.ts   Ablauf von mutate (Basisplan nachtragen: basisNachtragen), Löschen mit
                      Löschvermerk, Sammelaktionen (auch Soll vorgeben: sollVorgeben), herausgelöster
                      Plan (herausgeloesterPlan), Funktionen ändern (funktionAendern,
-                     standardFunktionAendern – Umbenennen zieht Schritte und E-Mail-Regeln mit)
+                     standardFunktionAendern – Umbenennen zieht Schritte und E-Mail-Regeln mit),
+                     umbenannte Funktionen beim Vergleich mit dem Workflow und beim Neustart
+                     (vorlageMitProjektnamen)
+        kontaktangaben.ts  Angaben an Kontakten für Anzeige und E-Mail (webAdresse: SharePoint-Link
+                     ohne https:// ergänzen, kein Weblink erkennen)
         besetzung.ts Besetzung der Funktionen eines Projekts: Funktion besetzen, Person ersetzen,
                      Besetzung aufheben (besetzungAufheben), Person schon im Projekt, geänderte
                      Angaben (was eine neue Person von der bisherigen übernimmt), Wechsel offener
