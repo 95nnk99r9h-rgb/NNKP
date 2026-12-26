@@ -59,6 +59,14 @@ ignoriert. Jeder Build trägt eine Kennung (`__FASSUNG__` und `fassung.json` aus
 Commit aus `GITHUB_SHA`); weicht die veröffentlichte ab, meldet ein offenes Fenster „Neue Fassung
 von KaPlan verfügbar“ (`useNeueFassung` in `src/shared/pwa.ts`, `src/shell/NeueFassung.tsx`).
 
+## Verbesserungsrunden mit Agenten
+
+Das Planlaufmanagement wird bis 11.01.2027 in Runden verbessert. Ablauf, Bewertung und **Grenzen**
+stehen in `.claude/skills/verbesserungsrunde/SKILL.md` (Anleitung des Chefs, Aufruf
+`/verbesserungsrunde`), die Fachagenten in `.claude/agents/`, offene Punkte und Fragen in
+`docs/verbesserung/BACKLOG.md`, Ergebnisse in `docs/verbesserung/PROTOKOLL.md`. Liegt eine Datei
+`docs/verbesserung/PAUSE` vor, läuft keine Runde.
+
 ## Designregeln (Koralle-Design)
 
 Vorlage ist `KoralleDashboard.jsx` (Wurzelverzeichnis; nur Vorlage, nicht Teil des Builds). Im
