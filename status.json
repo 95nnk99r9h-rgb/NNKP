@@ -1,5 +1,5 @@
 {
- "at": "2026-12-26T22:04:48Z",
+ "at": "2026-12-26T22:05:58Z",
  "runde": 1,
  "phase": "Abnehmen",
  "stufe": 5,
@@ -9,15 +9,15 @@
    "mit": "entwickler",
    "tut": "prüft den Hinweis",
    "seit": "2026-12-26T22:04:48Z"
-  },
-  {
-   "name": "abnahme-code",
-   "mit": "entwickler",
-   "tut": "prüft den Hinweis",
-   "seit": "2026-12-26T22:04:48Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-26T22:05:58Z",
+   "von": "abnahme-code",
+   "an": "chef",
+   "text": "gut: 4 von 5"
+  },
   {
    "zeit": "2026-12-26T22:04:48Z",
    "von": "entwickler",
@@ -83,12 +83,6 @@
    "von": "entwickler",
    "an": "chef",
    "text": "3 Punkte umgesetzt"
-  },
-  {
-   "zeit": "2026-12-26T21:34:54Z",
-   "von": "chef",
-   "an": "entwickler",
-   "text": "Auftrag: 3 Punkte"
   }
  ],
  "ergebnis": ""
