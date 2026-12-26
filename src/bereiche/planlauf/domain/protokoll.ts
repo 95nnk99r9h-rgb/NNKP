@@ -96,6 +96,16 @@ export function abschlussText(s: RunStep): string {
 }
 
 /**
+ * Text zum Wechsel der Funktion eines Schritts (`schritte`: seine Bezeichnung)
+ * bzw. mehrerer (`schritte`: ihre Zahl). An ihm erkennt `umbenannteFunktionen`
+ * (domain/bestand.ts) eine Umbenennung – der Text gehört nur hierher.
+ */
+export function funktionswechselText(schritte: string | number, alt: string, neu: string): string {
+  const wo = typeof schritte === 'number' ? `${schritte} Schritten` : `„${schritte}“`;
+  return `Funktion von ${wo} geändert: ${alt} → ${neu}`;
+}
+
+/**
  * Protokolleinträge zu den Änderungen an einem Lauf (`alt` fehlt bei einem
  * neuen Lauf). Liefert eine leere Liste, wenn nichts zu protokollieren ist.
  */
@@ -213,8 +223,8 @@ export function laufAenderungenProtokollieren(
     if (a.roleName !== s.roleName) {
       const wechsel = funktionswechsel(a, s);
       const zahl = wechselZahl.get(wechsel) ?? 0;
-      if (zahl === 1) schreibe(`Funktion von „${s.name}“ geändert: ${wechsel}`, s.id);
-      else if (zahl > 1) schreibe(`Funktion von ${zahl} Schritten geändert: ${wechsel}`);
+      if (zahl === 1) schreibe(funktionswechselText(s.name, a.roleName, s.roleName), s.id);
+      else if (zahl > 1) schreibe(funktionswechselText(zahl, a.roleName, s.roleName));
       // Der Sammeleintrag steht einmal – beim ersten betroffenen Schritt
       wechselZahl.set(wechsel, 0);
     }

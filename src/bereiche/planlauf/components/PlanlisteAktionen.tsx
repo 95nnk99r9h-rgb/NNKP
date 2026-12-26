@@ -31,6 +31,7 @@ import {
   type ID,
   type PlanDocument,
   type PlanRun,
+  type ProcessTemplate,
   type Project,
 } from '../domain/types';
 import {
@@ -45,6 +46,7 @@ import {
   vorlagenSchritte,
 } from '../domain/engine';
 import { istErledigt } from '../domain/ablauf';
+import { umbenennungsTexte, vorlageFuerNeustart } from '../domain/bestand';
 import {
   EINGANG_SOLL_GRUND,
   eingangSollStand,
@@ -840,7 +842,9 @@ export function NeuerIndexSammelDialog({
  * Jeder neue Lauf behält den Start des bisherigen, das Eingang Soll der
  * Einträge bleibt – auch ein zurückliegendes (der Dialog nennt, wie viele
  * Einträge ihren ersten Schritt dann sofort überfällig hätten). Schritte für
- * einen einzelnen Lauf anpassen lässt sich nur im Planlauf selbst.
+ * einen einzelnen Lauf anpassen lässt sich nur im Planlauf selbst. Im Projekt
+ * umbenannte Funktionen behalten je Lauf ihren heutigen Namen
+ * (`vorlageFuerNeustart`).
  */
 export function WorkflowAendernDialog({
   project,
@@ -866,13 +870,21 @@ export function WorkflowAendernDialog({
   const mitlaufend = ohneLauf.filter((d) => d.kind === 'plan' && !hatEigenenPlanlauf(d, data.documents)).length;
   const ohne = ohneLauf.length - mitlaufend;
 
+  /** Der gewählte Workflow mit den heutigen Bezeichnungen der Funktionen – je Lauf, nach seinem Gewerk. */
+  const grundlageVon = (doc: PlanDocument, run: PlanRun, gewaehlt: ProcessTemplate) =>
+    vorlageFuerNeustart(run, gewaehlt, vorlagen.find((t) => t.id === run.templateId), rollen, doc.gewerk);
+  const umbenennungen = vorlage
+    ? umbenennungsTexte(moeglich.flatMap(({ doc, run }) => [...grundlageVon(doc, run, vorlage).umbenannte]))
+    : [];
+
   /** Schritte der neuen Läufe – Kennungen vor dem Store erzeugt, dieselben für Meldung und Start. */
   const neueLaeufe = () =>
     vorlage
       ? moeglich.map(({ doc, run }) => {
+          const grundlage = grundlageVon(doc, run, vorlage).vorlage;
           const schritte = laufSchritteAusVorlage(
-            vorlage,
-            vorlagenSchritte(vorlage, newId),
+            grundlage,
+            vorlagenSchritte(grundlage, newId),
             (rolle) => kontaktFuerRolleUndGewerk(kontakte, rollen, rolle, doc.gewerk),
             () => newId('rs'),
           );
@@ -967,6 +979,11 @@ export function WorkflowAendernDialog({
                 options={workflowOptionen(vorlagen)}
               />
             </Field>
+            {umbenennungen.map((satz) => (
+              <p key={satz} className="small muted">
+                {satz}
+              </p>
+            ))}
             <Field
               label="Erledigte Schritte übernehmen"
               hint="Entlang des neuen Ablaufs ab Beginn, solange der bisherige Lauf einen erledigten Schritt gleicher Bezeichnung und Funktion hat – mit Ist, Eingang, Antwort und Nachweis."
