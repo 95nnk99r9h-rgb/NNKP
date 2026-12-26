@@ -47,6 +47,13 @@ mit `db_write` in einem Aufruf schreiben:
 * `ereignisse/<Zeit>-<Nummer>` (`set`): `zeit`, `von`, `an`, `text` – eine Übergabe je Eintrag.
 * `runden/<NN>` (`set`, am Ende): `nr` (Zahl), `zeit`, `ergebnis`, `link` zum Pull Request.
 
+**iPhone-Widget:** Bei denselben Anlässen den Stand auch als `status.json` (im Scratchpad) schreiben und mit
+`.claude/skills/verbesserungsrunde/melden.sh <Pfad>` melden. Die Datei ist öffentlich lesbar. Felder:
+`at`, `runde`, `phase`, `stufe` (1 Testen, 2 Prüfen, 3 Einstufen, 4 Umsetzen, 5 Abnehmen und Mergen, 0 keine),
+`aktiv` (je arbeitender Fachagent `name`, `mit`, `tut`, `seit`; der Chef nur, wenn er allein arbeitet),
+`zuletzt` (höchstens 12 Übergaben, neueste zuerst: `zeit`, `von`, `an`, `text`), `ergebnis` (höchstens 32
+Zeichen). `tut` und `text` höchstens **24 Zeichen**, `phase` höchstens 12.
+
 Zeiten in ISO-Schreibweise mit Zeitzone, immer frisch mit `date -u +%FT%TZ` geholt. Dauert eine Phase
 lange, `aktualisiert` mindestens stündlich erneuern. Scheitert die Anzeige, geht die Runde trotzdem
 weiter. Keine Personen, keine Zugangsdaten.

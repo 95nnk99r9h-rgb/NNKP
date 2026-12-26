@@ -55,6 +55,7 @@ import {
   type Abschnitt,
   type EinfuegePosition,
 } from '../../domain/ablauf';
+import { umbenennungsTexte, vorlageMitProjektnamen } from '../../domain/bestand';
 import { standardAntworten } from '../../domain/workflowGraph';
 import { versandSchrittVor } from '../../domain/email';
 import { wiederOeffnenArt, type Aenderung, type WiederOeffnenArt } from '../../domain/abschluss';
@@ -165,6 +166,8 @@ function wiedereingang(
  * Folgt ein laufender Lauf noch einer früheren Fassung seines Workflows?
  * Verglichen werden Bezeichnung, Funktion und Zugehörigkeit zu einem
  * parallelen Block; im Lauf geänderte Schritte (Abweichung) zählen nicht.
+ * `vorlage` nennt die Funktionen, wie sie im Projekt heute heißen
+ * (`vorlageMitProjektnamen`) – eine Umbenennung ist keine neue Fassung.
  */
 function alteFassung(run: PlanRun, vorlage: ProcessTemplate | undefined): boolean {
   if (!vorlage || run.status !== 'laufend' || vorlage.steps.length === 0) return false;
@@ -278,7 +281,10 @@ export function PlanlaufDetail({
   const fortschrittWert = fortschritt(run, project, doc);
   const erledigtImVerlauf = verlauf.schritte.filter(istErledigt).length;
   const vorlage = data.templates.find((t) => t.id === run.templateId);
-  const veraltet = alteFassung(run, vorlage);
+  const veraltet =
+    run.status === 'laufend' && vorlage
+      ? alteFassung(run, vorlageMitProjektnamen(run, vorlage, data.runs, rollen, gewerk).vorlage)
+      : false;
   // Größter aktueller Verzug unter den anstehenden Schritten
   let ueberfaellig: { step: RunStep; tage: number } | null = null;
   for (const s of anstehendeListe) {
@@ -1425,6 +1431,9 @@ function WiederOeffnenDialog({ run, stepId, onClose }: { run: PlanRun; stepId: I
  * wenn man es selbst ändert. Der bisherige Lauf endet als „neu gestartet“ und
  * bleibt zum Nachschlagen erhalten. Die Kurzmeldung nennt, wer im neuen Lauf
  * offene Schritte hat, wo sich das ändert (`zustaendigkeitNeuerLaeufe`).
+ * Funktionen, die im Projekt umbenannt sind, stehen in Schritten und Grundlage
+ * unter ihrem heutigen Namen (`vorlageMitProjektnamen`) – so behalten die Schritte
+ * ihre Person und gelten nicht als Abweichung.
  */
 function NeustartDialog({
   project,
@@ -1449,9 +1458,14 @@ function NeustartDialog({
   const rollen = data.roles.filter((r) => r.projectId === project.id);
   const gewerk = doc?.gewerk ?? '';
 
+  /** Der gewählte Workflow mit den heutigen Bezeichnungen der Funktionen im Projekt. */
+  const grundlageVon = (id: string) => {
+    const t = vorlagen.find((x) => x.id === id);
+    return t ? vorlageMitProjektnamen(run, t, data.runs, rollen, gewerk) : undefined;
+  };
   const anfang = vorlagen.find((t) => t.id === run.templateId) ?? vorlagen[0];
   const [templateId, setTemplateId] = useState(anfang?.id ?? '');
-  const [steps, setSteps] = useState<ProcessTemplateStep[]>(() => vorlagenSchritte(anfang, newId));
+  const [steps, setSteps] = useState<ProcessTemplateStep[]>(() => vorlagenSchritte(grundlageVon(templateId)?.vorlage, newId));
   /** Die Schritte wurden über „Individueller Workflow“ für den neuen Lauf angepasst. */
   const [angepasst, setAngepasst] = useState(false);
   const [uebernehmen, setUebernehmen] = useState(umstellen);
@@ -1459,11 +1473,13 @@ function NeustartDialog({
   // Vorbelegt mit dem Eingang Soll des Eintrags – auch wenn es zurückliegt; nur eine Änderung von Hand gilt
   const [eingangSoll, setEingangSoll] = useState(doc?.eingangSoll ?? '');
 
-  const vorlage = vorlagen.find((t) => t.id === templateId);
+  const grundlage = useMemo(() => grundlageVon(templateId), [data, templateId]);
+  const vorlage = grundlage?.vorlage;
+  const umbenennungen = umbenennungsTexte(grundlage?.umbenannte ?? []);
   const fertig = run.steps.filter(istErledigt).length;
   const wechseln = (id: string) => {
     setTemplateId(id);
-    setSteps(vorlagenSchritte(vorlagen.find((t) => t.id === id), newId));
+    setSteps(vorlagenSchritte(grundlageVon(id)?.vorlage, newId));
     setAngepasst(false);
   };
 
@@ -1562,6 +1578,11 @@ function NeustartDialog({
             <TextInput value={grund} onChange={setGrund} placeholder="z.B. Prüfstatik erforderlich" />
           </Field>
         </div>
+        {umbenennungen.map((satz) => (
+          <p key={satz} className="small muted">
+            {satz}
+          </p>
+        ))}
         <LaufSchritte
           vorlage={vorlage}
           steps={steps}

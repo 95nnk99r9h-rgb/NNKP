@@ -6,6 +6,7 @@ import { formatDate, today } from '../../../shared/dates';
 import { relativText, tageText, verzugBisHeute, zeitrahmen } from './zaehlweise';
 import { aktuelleSchritte, istErledigt, massgeblicheAntwort, nachfolger, strukturVon, verfolgen, zielVon } from './ablauf';
 import { kontaktName } from './engine';
+import { webAdresse } from './kontaktangaben';
 import { mitlaufendePlaene, paketVon } from './uebersicht';
 import {
   VERSAND_ANLIEGEN_LABEL,
@@ -179,8 +180,8 @@ export function werteFuerKontext(ctx: MailKontext): Record<string, string> {
     liste: listenZeile({ step, doc }, verzug),
     anzahl: '1',
     anliegen: anliegenText(versandSchrittVor(run, step.id)?.versandAnliegen ?? null),
-    'sharepoint.eingang': contact?.sharepointEingang?.trim() || FEHLT_EINGANG,
-    'sharepoint.ausgang': contact?.sharepointAusgang?.trim() || FEHLT_AUSGANG,
+    'sharepoint.eingang': linkText(contact?.sharepointEingang) || FEHLT_EINGANG,
+    'sharepoint.ausgang': linkText(contact?.sharepointAusgang) || FEHLT_AUSGANG,
     versandliste: versandListe([run.documentId], data.documents),
     heute: formatDate(today()),
     absender: project.settings.absenderName,
@@ -446,6 +447,9 @@ export function vorlageVorschlagen(
 
 /** Steht wörtlich in der Vorlage „Versand“; vor dem Absenden von Hand ersetzen. */
 export const ORDNERNAME_PLATZHALTER = 'ORDNERNAME EINFÜGEN';
+/** SharePoint-Link, wie ihn die E-Mail nennt: als Webadresse, sonst wie eingetragen. */
+const linkText = (eintrag: string | undefined) => webAdresse(eintrag ?? '') ?? (eintrag ?? '').trim();
+
 export const FEHLT_EINGANG = '[SharePoint-Link Eingang fehlt]';
 export const FEHLT_AUSGANG = '[SharePoint-Link Ausgang fehlt]';
 export const FEHLT_ANLIEGEN = '[Anliegen fehlt]';

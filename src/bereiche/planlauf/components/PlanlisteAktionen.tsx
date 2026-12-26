@@ -21,7 +21,7 @@
  * Verzeichnisses (paketBetroffene in domain/bestand.ts): Sie ziehen mit, wenn
  * das Verzeichnis gewählt ist, und bleiben sonst unverändert.
  */
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   DOCUMENT_KIND_LABEL,
   PLANUNGSPHASEN,
@@ -45,6 +45,7 @@ import {
   vorlagenSchritte,
 } from '../domain/engine';
 import { istErledigt } from '../domain/ablauf';
+import { umbenennungsTexteFuerLaeufe, vorlageMitProjektnamen } from '../domain/bestand';
 import {
   EINGANG_SOLL_GRUND,
   eingangSollStand,
@@ -840,7 +841,9 @@ export function NeuerIndexSammelDialog({
  * Jeder neue Lauf behält den Start des bisherigen, das Eingang Soll der
  * Einträge bleibt – auch ein zurückliegendes (der Dialog nennt, wie viele
  * Einträge ihren ersten Schritt dann sofort überfällig hätten). Schritte für
- * einen einzelnen Lauf anpassen lässt sich nur im Planlauf selbst.
+ * einen einzelnen Lauf anpassen lässt sich nur im Planlauf selbst. Im Projekt
+ * umbenannte Funktionen behalten je Lauf ihren heutigen Namen
+ * (`vorlageMitProjektnamen`).
  */
 export function WorkflowAendernDialog({
   project,
@@ -866,13 +869,30 @@ export function WorkflowAendernDialog({
   const mitlaufend = ohneLauf.filter((d) => d.kind === 'plan' && !hatEigenenPlanlauf(d, data.documents)).length;
   const ohne = ohneLauf.length - mitlaufend;
 
+  /** Der gewählte Workflow mit den heutigen Bezeichnungen der Funktionen – je Lauf (Kennung), nach seinem Gewerk. */
+  const grundlagen = useMemo(
+    () =>
+      new Map(
+        vorlage
+          ? moeglich.map(({ doc, run }) => [run.id, vorlageMitProjektnamen(run, vorlage, data.runs, rollen, doc.gewerk)])
+          : [],
+      ),
+    // Alles Übrige folgt aus Bestand, Auswahl und Workflow – beim Tippen im Feld „Grund“ wird nicht neu gerechnet
+    [data, ids, templateId],
+  );
+  const umbenennungen = umbenennungsTexteFuerLaeufe(
+    moeglich.map(({ doc, run }) => ({ umbenannte: grundlagen.get(run.id)?.umbenannte ?? [], gewerk: doc.gewerk })),
+    rollen,
+  );
+
   /** Schritte der neuen Läufe – Kennungen vor dem Store erzeugt, dieselben für Meldung und Start. */
   const neueLaeufe = () =>
     vorlage
       ? moeglich.map(({ doc, run }) => {
+          const grundlage = grundlagen.get(run.id)?.vorlage ?? vorlage;
           const schritte = laufSchritteAusVorlage(
-            vorlage,
-            vorlagenSchritte(vorlage, newId),
+            grundlage,
+            vorlagenSchritte(grundlage, newId),
             (rolle) => kontaktFuerRolleUndGewerk(kontakte, rollen, rolle, doc.gewerk),
             () => newId('rs'),
           );
@@ -967,6 +987,12 @@ export function WorkflowAendernDialog({
                 options={workflowOptionen(vorlagen)}
               />
             </Field>
+            {umbenennungen.map(({ satz, warnung }) => (
+              <p key={satz} className="small muted">
+                {satz}
+                {warnung ? <span className="text-orange-text"> {warnung}</span> : null}
+              </p>
+            ))}
             <Field
               label="Erledigte Schritte übernehmen"
               hint="Entlang des neuen Ablaufs ab Beginn, solange der bisherige Lauf einen erledigten Schritt gleicher Bezeichnung und Funktion hat – mit Ist, Eingang, Antwort und Nachweis."

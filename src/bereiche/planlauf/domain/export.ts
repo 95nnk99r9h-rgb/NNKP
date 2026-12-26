@@ -346,7 +346,7 @@ function zeilenWerte(
       schritte: [],
       pct: zeile.stand.status ? zeile.stand.pct : null,
       status: standAnzeige(zeile.stand),
-      hinweis: `${zeile.anzahl} ${zeile.anzahl === 1 ? 'laufender Plan' : 'laufende Pläne'}`,
+      hinweis: `${zeile.anzahl} ${zeile.anzahl === 1 ? 'Plan' : 'Pläne'}`,
       abbruch: null,
       farbe: '',
       termine: null,
@@ -1074,7 +1074,7 @@ function kurzHtml(data: AppData, project: Project, bericht: Bericht, termine: re
           p.nummer ? `<span class="nr">${html(p.nummer)}</span>` : ''
         }<div><span class="titel">${html(p.titel)}</span></div></span></span></td>
           <td class="klein mittel">${html(p.gewerk || '–')}</td>
-          <td class="klein grau" colspan="3">Planpaket · ${gruppe.laeufe} ${gruppe.laeufe === 1 ? 'laufender Eintrag' : 'laufende Einträge'}</td>
+          <td class="klein grau" colspan="3">Planpaket · ${gruppe.laeufe} ${gruppe.laeufe === 1 ? 'Eintrag' : 'Einträge'}</td>
           <td>${balken(gruppe.stand?.pct ?? 0)}</td>${ohneTermine}
           <td>${gruppe.stand ? badge(standAnzeige(gruppe.stand)) : ''}</td></tr>`;
       } else if (gruppe.art === 'ohne-paket' && bericht.mitPaketen) {
