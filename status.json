@@ -1,5 +1,5 @@
 {
- "at": "2026-12-26T21:48:12Z",
+ "at": "2026-12-26T21:53:15Z",
  "runde": 1,
  "phase": "Abnehmen",
  "stufe": 5,
@@ -11,13 +11,25 @@
    "seit": "2026-12-26T21:43:32Z"
   },
   {
-   "name": "entwickler",
-   "mit": "abnahme-code",
-   "tut": "bessert Punkt 1 nach",
-   "seit": "2026-12-26T21:48:12Z"
+   "name": "abnahme-code",
+   "mit": "chef",
+   "tut": "prüft Nachbesserung",
+   "seit": "2026-12-26T21:53:15Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-26T21:53:15Z",
+   "von": "chef",
+   "an": "abnahme-code",
+   "text": "Auftrag: Punkt 1 erneut"
+  },
+  {
+   "zeit": "2026-12-26T21:53:15Z",
+   "von": "entwickler",
+   "an": "chef",
+   "text": "Nachbesserung fertig"
+  },
   {
    "zeit": "2026-12-26T21:48:12Z",
    "von": "chef",
@@ -77,18 +89,6 @@
    "von": "tester-planlaufmanager",
    "an": "chef",
    "text": "meldet 6 Befunde"
-  },
-  {
-   "zeit": "2026-12-26T21:22:20Z",
-   "von": "tester-einsteiger",
-   "an": "chef",
-   "text": "meldet 6 Befunde"
-  },
-  {
-   "zeit": "2026-12-26T21:22:00Z",
-   "von": "tester-projektleiter",
-   "an": "chef",
-   "text": "meldet 5 Befunde"
   }
  ],
  "ergebnis": ""
