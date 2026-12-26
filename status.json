@@ -1,17 +1,29 @@
 {
- "at": "2026-12-26T22:02:51Z",
+ "at": "2026-12-26T22:04:48Z",
  "runde": 1,
  "phase": "Abnehmen",
  "stufe": 5,
  "aktiv": [
   {
-   "name": "entwickler",
-   "mit": "abnahme-nutzer",
-   "tut": "berichtigt einen Hinweis",
-   "seit": "2026-12-26T22:02:51Z"
+   "name": "abnahme-nutzer",
+   "mit": "entwickler",
+   "tut": "prüft den Hinweis",
+   "seit": "2026-12-26T22:04:48Z"
+  },
+  {
+   "name": "abnahme-code",
+   "mit": "entwickler",
+   "tut": "prüft den Hinweis",
+   "seit": "2026-12-26T22:04:48Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-26T22:04:48Z",
+   "von": "entwickler",
+   "an": "chef",
+   "text": "Hinweis berichtigt"
+  },
   {
    "zeit": "2026-12-26T22:02:51Z",
    "von": "chef",
@@ -77,12 +89,6 @@
    "von": "chef",
    "an": "entwickler",
    "text": "Auftrag: 3 Punkte"
-  },
-  {
-   "zeit": "2026-12-26T21:34:54Z",
-   "von": "einstufer",
-   "an": "chef",
-   "text": "empfiehlt 3 Punkte"
   }
  ],
  "ergebnis": ""
