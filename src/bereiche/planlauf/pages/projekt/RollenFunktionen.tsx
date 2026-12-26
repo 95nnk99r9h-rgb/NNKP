@@ -59,6 +59,7 @@ import {
   type Luecke,
   type Wechsel,
 } from '../../domain/besetzung';
+import { webAdresse } from '../../domain/kontaktangaben';
 import { fokusInListeHalten } from '../../../../shared/fokus';
 import { useStore } from '../../store/store';
 import { useToast } from '../../../../shared/toast';
@@ -998,6 +999,7 @@ function BesetzungsDialog({
               placeholder="https://…sharepoint.com/sites/…"
               onKeyDown={enter}
             />
+            <KeinWeblink eintrag={form.sharepointEingang} />
           </Field>
           <Field label="SharePoint-Link Ausgang" full hint="Ordner, in den die Person ihre Unterlagen hochlädt">
             <TextInput
@@ -1008,6 +1010,7 @@ function BesetzungsDialog({
               placeholder="https://…sharepoint.com/sites/…"
               onKeyDown={enter}
             />
+            <KeinWeblink eintrag={form.sharepointAusgang} />
           </Field>
           <Field label="Notiz" full>
             <TextArea value={form.notiz} onChange={(v) => set('notiz', v)} rows={2} />
@@ -1690,7 +1693,20 @@ function FunktionsDialog({
   );
 }
 
-/** Kleine Links zu den SharePoint-Ordnern einer Person (nur, wenn hinterlegt). */
+/** Hinweis unter einem Link-Feld, wenn der Eintrag kein Weblink ist – ohne Sperre. */
+function KeinWeblink({ eintrag }: { eintrag: string }) {
+  if (!eintrag.trim() || webAdresse(eintrag)) return null;
+  return (
+    <span className="text-[12px] text-orange-text" role="status">
+      Kein Weblink – der Eintrag lässt sich nicht öffnen und steht in der Versandmail wie eingegeben.
+    </span>
+  );
+}
+
+/**
+ * Kleine Links zu den SharePoint-Ordnern einer Person (nur, wenn hinterlegt).
+ * Ein Eintrag, der kein Weblink ist, steht als Text da.
+ */
 function SharePointLinks({ kontakt }: { kontakt: Contact }) {
   const links = [
     { text: 'SharePoint Eingang', url: kontakt.sharepointEingang },
@@ -1699,11 +1715,18 @@ function SharePointLinks({ kontakt }: { kontakt: Contact }) {
   if (links.length === 0) return null;
   return (
     <div className="small pl-sharepoint">
-      {links.map((l) => (
-        <a key={l.text} href={l.url.trim()} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
-          {l.text}
-        </a>
-      ))}
+      {links.map((l) => {
+        const adresse = webAdresse(l.url);
+        return adresse ? (
+          <a key={l.text} href={adresse} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
+            {l.text}
+          </a>
+        ) : (
+          <span key={l.text} className="text-zweitrangig [overflow-wrap:anywhere]">
+            {l.text}: {l.url.trim()} (kein Weblink)
+          </span>
+        );
+      })}
     </div>
   );
 }
