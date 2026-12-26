@@ -11,7 +11,8 @@ Wer die Runden anhalten will, legt eine leere Datei `docs/verbesserung/PAUSE` an
    diesem Haken; eine im Planlauf bewusst gewählte Person bleibt.*
 2. **Umbenannte Funktion in neuen Planläufen** (P-16 in `docs/OPTIMIERUNG.md`). Soll ein neuer Planlauf
    eine im Projekt umbenannte Funktion von selbst wiederfinden? *Empfehlung: ja, das Projekt merkt sich
-   die frühere Bezeichnung; die übergreifenden Workflows bleiben unverändert.*
+   die frühere Bezeichnung; die übergreifenden Workflows bleiben unverändert. Das ersetzt dann
+   die Erkennung über das Änderungsprotokoll (`vorlageMitProjektnamen`).*
 3. **Personen aus anderen Projekten** bei „Person hinzufügen“ wählen? *Empfehlung: ja, als Kopie der
    Kontaktdaten ohne Funktionen und ohne SharePoint-Links.*
 4. **Eine Person für alle offenen Schritte einer Funktion** in einem Planlauf oder in mehreren gewählten
@@ -35,6 +36,9 @@ Schwierigkeit und Risiko nach der Einstufung in Runde 1. Pfade ab `src/bereiche/
 | 10 | Beschriftungen sind nicht mit ihren Feldern verbunden (`Field` in `src/shared/ui.tsx`, alle Bereiche); nicht pauschal in ein `<label>` hüllen | 3 | schwer (gemeinsam) | mittel | bestätigt |
 | 11 | Enter in „Neues Projekt“ tut nichts (`beiEnter`) | 2 | leicht | niedrig | bestätigt |
 | 12 | Neues Projekt: Unterzeile „0 Funktionen“ nach „die Funktionen wurden übernommen“ – besser „noch keine besetzt“ | 1 | leicht | niedrig | bestätigt |
+| 13 | Umbenannte Funktion mit nur einem Schritt, dessen Frist im Lauf angepasst ist: Der Neustart setzt den alten Namen ohne Person (`gegenstueck` in `domain/bestand.ts`). Führt das Projekt den alten Namen nicht mehr, auch einen abweichenden Schritt als Beleg zulassen – entfällt, wenn Frage 2 bejaht wird | 2 | mittel | niedrig | aus der Code-Abnahme Runde 1 |
+| 14 | SharePoint-Link: „Plan.pdf“ gilt als Webadresse; Leerzeichen im Pfad brechen den Link in der E-Mail ab (`domain/kontaktangaben.ts`) | 1 | leicht | niedrig | aus der Code-Abnahme Runde 1 |
+| 15 | „E-Mail-Regeln in laufende Planläufe übernehmen“ lässt umbenannte Funktionen womöglich aus (`mailRegelnUebernehmen`) | – | – | – | zu prüfen |
 
 Weitere Ideen aus einer früheren Durchsicht stehen in `docs/OPTIMIERUNG.md` (nicht neu geprüft).
 
@@ -51,7 +55,7 @@ Reihum, der am längsten zurückliegende zuerst. „Zuletzt“ nennt die Runde.
 | Planlauf bearbeiten: Schritte, Rücksprung, neuer Index | – |
 | Pläne und Planverzeichnisse: Listen, Import, Sammelaktionen | – |
 | Übersicht, Fristen und Erinnerungen, E-Mails | – |
-| Projekt anlegen, Funktionen und Beteiligte | – |
+| Projekt anlegen, Funktionen und Beteiligte | 1 |
 | Terminnachweis, Terminrechner, Prognose | – |
 | Workflows und Workflow-Editor | – |
 | Pflichtenheft und Plancodierung | – |
