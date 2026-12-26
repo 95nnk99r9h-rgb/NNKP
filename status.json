@@ -1,0 +1,16 @@
+{
+ "at": "2026-12-26T21:20:00Z",
+ "runde": 1,
+ "phase": "Testen",
+ "stufe": 1,
+ "aktiv": [
+  {"name": "tester-planlaufmanager", "mit": "chef", "tut": "testet Import und Personenwechsel", "seit": "2026-12-26T21:17:10Z"},
+  {"name": "tester-projektleiter", "mit": "chef", "tut": "prüft Zuständigkeiten", "seit": "2026-12-26T21:17:10Z"},
+  {"name": "tester-einsteiger", "mit": "chef", "tut": "trägt zum ersten Mal Personen ein", "seit": "2026-12-26T21:17:10Z"}
+ ],
+ "zuletzt": [
+  {"zeit": "2026-12-26T21:16:00Z", "von": "chef", "an": "", "text": "Runde 1 vorbereitet"},
+  {"zeit": "2026-12-26T21:06:00Z", "von": "tester-einsteiger", "an": "chef", "text": "Probelauf: 2 Befunde"}
+ ],
+ "ergebnis": ""
+}
