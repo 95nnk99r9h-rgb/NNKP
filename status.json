@@ -1,17 +1,11 @@
 {
- "at": "2026-12-26T22:14:05Z",
+ "at": "2026-12-26T22:23:49Z",
  "runde": 2,
  "phase": "Testen",
  "stufe": 1,
  "aktiv": [
   {
    "name": "tester-planlaufmanager",
-   "mit": "chef",
-   "tut": "testet Planläufe",
-   "seit": "2026-12-26T22:14:05Z"
-  },
-  {
-   "name": "tester-projektleiter",
    "mit": "chef",
    "tut": "testet Planläufe",
    "seit": "2026-12-26T22:14:05Z"
@@ -24,6 +18,12 @@
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-26T22:23:49Z",
+   "von": "tester-projektleiter",
+   "an": "chef",
+   "text": "6 Befunde gemeldet"
+  },
   {
    "zeit": "2026-12-26T22:14:05Z",
    "von": "chef",
@@ -89,12 +89,6 @@
    "von": "chef",
    "an": "abnahme-code",
    "text": "Auftrag: Punkt 1 erneut"
-  },
-  {
-   "zeit": "2026-12-26T21:53:15Z",
-   "von": "entwickler",
-   "an": "chef",
-   "text": "Nachbesserung fertig"
   }
  ],
  "ergebnis": ""
