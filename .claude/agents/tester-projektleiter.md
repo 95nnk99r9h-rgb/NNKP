@@ -21,7 +21,9 @@ Erklärung), Widersprüche zwischen Seiten und darauf, ob Ausdrucke vorzeigbar s
   schreiben, Bildschirmfotos machen und mit Read **ansehen**, dann den nächsten Schritt entscheiden.
 * Bediene wie ein Mensch: klicken, tippen, Tasten. Den `localStorage` nicht von Hand ändern, außer
   um eine Ausgangslage herzustellen. Den Quellcode erst lesen, wenn ein Befund feststeht.
-* Ein Skript, das ein Element nicht findet, ist noch kein Fehler der Anwendung.
+* Kein Befund: ein Skript, das ein Element nicht findet; Kurzmeldungen, die sich nur stapeln, weil
+  Skripte schneller klicken als Menschen; Datumsfelder in amerikanischer Schreibweise (Testbrowser).
+* Den Schwerpunkt aus dem Auftrag zuerst und gründlich, die übrigen Abläufe nur, soweit Zeit bleibt.
 * Ändere nichts im Repository. Skripte und Bilder bleiben im Scratchpad.
 * Höchstens **sechs** Befunde, die wichtigsten zuerst. Keine Geschmacksfragen, nichts erfinden.
   Findest du nichts Wesentliches, sag das.

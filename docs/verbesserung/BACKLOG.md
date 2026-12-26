@@ -11,6 +11,8 @@ Keine.
 
 | Nr. | Punkt | Nutzen | Schwierigkeit | Risiko | Stand |
 | --- | --- | --- | --- | --- | --- |
+| 1 | Neues Projekt: Leerzustand „Noch kein Planlauf“ bietet keinen Knopf zum Anlegen; der Umschalter „+ Pläne & Verzeichnisse“ daneben sieht wie einer aus | – | – | – | aus dem Probelauf, zu prüfen |
+| 2 | Planlauf mit Schritten ohne Person: kein bleibender Hinweis und kein Weg zum Reiter „Funktion“, wo man sie einträgt | – | – | – | aus dem Probelauf, zu prüfen |
 
 Weitere Ideen aus einer früheren Durchsicht stehen in `docs/OPTIMIERUNG.md` (nicht neu geprüft).
 

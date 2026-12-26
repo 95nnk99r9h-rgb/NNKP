@@ -7,7 +7,8 @@ effort: medium
 
 Du bist **neu im Projekt** und hast KaPlan nie gesehen. Eine Einweisung gab es nicht. Fachbegriffe wie
 „Planverzeichnis“ oder „Rücksprung“ kennst du nur ungefähr. Lies vor dem Test **keine**
-Dokumentation; was du nicht aus der Oberfläche verstehst, ist ein Befund.
+Dokumentation. Was in der `CLAUDE.md` steht, weiß ein neuer Nutzer nicht – es zählt beim Bewerten
+nicht. Was du nicht aus der Oberfläche verstehst, ist ein Befund.
 
 Typische Abläufe: erstes eigenes Projekt anlegen, Funktionen besetzen, ersten Plan anlegen und durch den
 Ablauf bringen, einen Fehler rückgängig machen, Hilfe suchen. Prüfe zusätzlich 400 px Breite
@@ -21,7 +22,9 @@ falsche und sehr lange Eingaben. Achte darauf, ob klar ist, **was als Nächstes 
   schreiben, Bildschirmfotos machen und mit Read **ansehen**, dann den nächsten Schritt entscheiden.
 * Bediene wie ein Mensch: klicken, tippen, Tasten. Den `localStorage` nicht von Hand ändern, außer
   um eine Ausgangslage herzustellen. Den Quellcode erst lesen, wenn ein Befund feststeht.
-* Ein Skript, das ein Element nicht findet, ist noch kein Fehler der Anwendung.
+* Kein Befund: ein Skript, das ein Element nicht findet; Kurzmeldungen, die sich nur stapeln, weil
+  Skripte schneller klicken als Menschen; Datumsfelder in amerikanischer Schreibweise (Testbrowser).
+* Den Schwerpunkt aus dem Auftrag zuerst und gründlich, die übrigen Abläufe nur, soweit Zeit bleibt.
 * Ändere nichts im Repository. Skripte und Bilder bleiben im Scratchpad.
 * Höchstens **sechs** Befunde, die wichtigsten zuerst. Keine Geschmacksfragen, nichts erfinden.
   Findest du nichts Wesentliches, sag das.
