@@ -3289,7 +3289,7 @@ weitere Arbeit stehen in [`CLAUDE.md`](CLAUDE.md), Abschnitt „Designregeln“.
 
 ## Laufende Verbesserung mit Agenten
 
-Bis 11.01.2027 verbessert ein Team von KI-Agenten das Planlaufmanagement in Runden: Drei Tester
+Bis 11.01.2027 verbessert ein Team von KI-Agenten das Planlaufmanagement rund um die Uhr in Runden: Drei Tester
 spielen die Anwendung im Browser durch (Planlaufmanager, Projektleiter, Einsteiger), ein Prüfer stellt
 ihre Befunde nach, ein weiterer stuft sie nach Nutzen, Schwierigkeit und Risiko ein, zwei Entwickler
 setzen sie um, zwei Abnahmen bewerten Code und Bedienung. Der Chef steuert die Runde und übernimmt nur,

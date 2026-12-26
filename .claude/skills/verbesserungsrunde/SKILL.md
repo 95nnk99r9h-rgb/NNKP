@@ -22,6 +22,35 @@ nehmen, dessen Auftrag beginnt mit: „Lies zuerst `<Pfad>/.claude/agents/<name>
 danach.“ Jeder Auftrag nennt die vollständigen Pfade von Repository, Browser-Werkzeug und Ordner im
 Scratchpad.
 
+## Dauerbetrieb
+
+Die Runden laufen rund um die Uhr, eine nach der anderen. Ein stündlicher Zeitplan weckt den Chef:
+
+* **Läuft noch eine Runde**, keine neue beginnen: nachsehen, ob ein Agent hängt, sonst weiterarbeiten.
+* **Läuft keine**, die nächste beginnen. Nach dem Bericht einer Runde nicht auf den Zeitplan warten,
+  sondern sich mit einer kurzen Terminnachricht (zwei Minuten) selbst wieder wecken.
+* Wurde die Umgebung neu gestartet, zuerst den Stand aus Git und offenem Pull Request ermitteln.
+
+Mehr Runden senken die Ansprüche nicht. Berichte an den Auftraggeber bleiben kurz.
+
+## Live-Anzeige
+
+Der Auftraggeber sieht auf einer privaten Seite, wer gerade arbeitet. Ihre Kennung steht im Auftrag
+des Zeitplans, nicht hier. Bei **jedem** Start und Ende eines Agenten und bei jedem Wechsel der Phase
+mit `db_write` in einem Aufruf schreiben:
+
+* `status/aktuell` (`merge`, mit `ifVersion` aus der letzten Antwort): `runde`, `phase`, `schwerpunkt`,
+  `aktualisiert` und `agenten.<name>` mit `zustand` (`arbeitet`, `fertig`, `wartet`, `fehler`),
+  `aufgabe` (ein kurzer Satz), `partner` (von wem die Arbeit kommt bzw. für wen sie ist), `seit`.
+  Der Chef heißt `chef`. Zu Beginn einer Runde alle auf `wartet`. Nach der Runde alle auf `wartet`,
+  dazu `titel` und `text` mit dem Ergebnis in einem Satz.
+* `ereignisse/<Zeit>-<Nummer>` (`set`): `zeit`, `von`, `an`, `text` – eine Übergabe je Eintrag.
+* `runden/<NN>` (`set`, am Ende): `nr` (Zahl), `zeit`, `ergebnis`, `link` zum Pull Request.
+
+Zeiten in ISO-Schreibweise mit Zeitzone, immer frisch mit `date -u +%FT%TZ` geholt. Dauert eine Phase
+lange, `aktualisiert` mindestens stündlich erneuern. Scheitert die Anzeige, geht die Runde trotzdem
+weiter. Keine Personen, keine Zugangsdaten.
+
 ## Grenzen
 
 Diese Punkte entscheidest du **nicht** allein. Lege sie unter „Fragen an den Auftraggeber“ in
