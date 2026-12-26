@@ -1,10 +1,47 @@
 {
- "at": "2026-12-26T22:10:50Z",
- "runde": 1,
- "phase": "Pause",
- "stufe": 0,
- "aktiv": [],
+ "at": "2026-12-26T22:14:05Z",
+ "runde": 2,
+ "phase": "Testen",
+ "stufe": 1,
+ "aktiv": [
+  {
+   "name": "tester-planlaufmanager",
+   "mit": "chef",
+   "tut": "testet Planläufe",
+   "seit": "2026-12-26T22:14:05Z"
+  },
+  {
+   "name": "tester-projektleiter",
+   "mit": "chef",
+   "tut": "testet Planläufe",
+   "seit": "2026-12-26T22:14:05Z"
+  },
+  {
+   "name": "tester-einsteiger",
+   "mit": "chef",
+   "tut": "testet Planläufe",
+   "seit": "2026-12-26T22:14:05Z"
+  }
+ ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-26T22:14:05Z",
+   "von": "chef",
+   "an": "tester-einsteiger",
+   "text": "Auftrag Runde 2"
+  },
+  {
+   "zeit": "2026-12-26T22:14:05Z",
+   "von": "chef",
+   "an": "tester-projektleiter",
+   "text": "Auftrag Runde 2"
+  },
+  {
+   "zeit": "2026-12-26T22:14:05Z",
+   "von": "chef",
+   "an": "tester-planlaufmanager",
+   "text": "Auftrag Runde 2"
+  },
   {
    "zeit": "2026-12-26T22:10:50Z",
    "von": "chef",
@@ -58,25 +95,7 @@
    "von": "entwickler",
    "an": "chef",
    "text": "Nachbesserung fertig"
-  },
-  {
-   "zeit": "2026-12-26T21:48:12Z",
-   "von": "chef",
-   "an": "entwickler",
-   "text": "Nachbessern: Punkt 1"
-  },
-  {
-   "zeit": "2026-12-26T21:48:12Z",
-   "von": "abnahme-code",
-   "an": "chef",
-   "text": "findet 2 Fehler"
-  },
-  {
-   "zeit": "2026-12-26T21:43:32Z",
-   "von": "chef",
-   "an": "abnahme-nutzer",
-   "text": "Auftrag: Browsertest"
   }
  ],
- "ergebnis": "Runde 1: 4 Verbesserungen"
+ "ergebnis": ""
 }
