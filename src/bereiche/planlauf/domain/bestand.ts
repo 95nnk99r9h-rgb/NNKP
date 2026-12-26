@@ -504,7 +504,8 @@ const regelnVon = (s: { mails: MailRegel[]; antworten: Antwort[] }): MailRegel[]
  * * Führt das Projekt den Namen im Gewerk noch oder wieder, kann der Workflow die
  *   heutige Funktion meinen: Projektvarianten bleiben dann, wie sie sind (sie
  *   ziehen beim Umbenennen selbst mit), ebenso ein übergreifender Workflow, der
- *   den neuen Namen selbst schon führt (umbenannt in den Einstellungen).
+ *   den neuen Namen an einer Stelle führt, an der ihn auch der Lauf trägt
+ *   (umbenannt in den Einstellungen).
  *
  * In einem anderen Workflow als dem des Laufs gibt es keine Gegenstücke: Dort
  * wird ersetzt, was das Projekt im Gewerk nicht mehr führt, wenn es den heutigen
