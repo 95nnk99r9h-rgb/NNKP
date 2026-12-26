@@ -1,17 +1,29 @@
 {
- "at": "2026-12-26T22:27:36Z",
+ "at": "2026-12-26T22:34:27Z",
  "runde": 2,
- "phase": "Testen",
- "stufe": 1,
+ "phase": "Prüfen",
+ "stufe": 2,
  "aktiv": [
   {
-   "name": "tester-planlaufmanager",
+   "name": "pruefer-befunde",
    "mit": "chef",
-   "tut": "testet Planläufe",
-   "seit": "2026-12-26T22:14:05Z"
+   "tut": "stellt Befunde nach",
+   "seit": "2026-12-26T22:34:27Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-26T22:34:27Z",
+   "von": "chef",
+   "an": "pruefer-befunde",
+   "text": "20 Befunde zur Prüfung"
+  },
+  {
+   "zeit": "2026-12-26T22:34:27Z",
+   "von": "tester-planlaufmanager",
+   "an": "chef",
+   "text": "6 Befunde gemeldet"
+  },
   {
    "zeit": "2026-12-26T22:27:36Z",
    "von": "tester-einsteiger",
@@ -71,18 +83,6 @@
    "von": "chef",
    "an": "entwickler",
    "text": "Nachbessern: Hinweis"
-  },
-  {
-   "zeit": "2026-12-26T22:02:51Z",
-   "von": "abnahme-nutzer",
-   "an": "chef",
-   "text": "3 gut, 1 nachbessern"
-  },
-  {
-   "zeit": "2026-12-26T21:57:00Z",
-   "von": "abnahme-code",
-   "an": "chef",
-   "text": "Punkt 1 gut: 4 von 5"
   }
  ],
  "ergebnis": ""
