@@ -1,17 +1,16 @@
 {
- "at": "2026-12-26T22:07:57Z",
+ "at": "2026-12-26T22:10:50Z",
  "runde": 1,
- "phase": "Mergen",
- "stufe": 5,
- "aktiv": [
-  {
-   "name": "chef",
-   "mit": "",
-   "tut": "wartet auf GitHub",
-   "seit": "2026-12-26T22:07:57Z"
-  }
- ],
+ "phase": "Pause",
+ "stufe": 0,
+ "aktiv": [],
  "zuletzt": [
+  {
+   "zeit": "2026-12-26T22:10:50Z",
+   "von": "chef",
+   "an": "",
+   "text": "Runde 1 übernommen"
+  },
   {
    "zeit": "2026-12-26T22:07:57Z",
    "von": "abnahme-nutzer",
@@ -77,13 +76,7 @@
    "von": "chef",
    "an": "abnahme-nutzer",
    "text": "Auftrag: Browsertest"
-  },
-  {
-   "zeit": "2026-12-26T21:43:32Z",
-   "von": "chef",
-   "an": "abnahme-code",
-   "text": "Auftrag: Code prüfen"
   }
  ],
- "ergebnis": ""
+ "ergebnis": "Runde 1: 4 Verbesserungen"
 }
