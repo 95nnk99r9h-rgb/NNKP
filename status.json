@@ -1,17 +1,29 @@
 {
- "at": "2026-12-26T21:23:34Z",
+ "at": "2026-12-26T21:30:13Z",
  "runde": 1,
- "phase": "Prüfen",
- "stufe": 2,
+ "phase": "Einstufen",
+ "stufe": 3,
  "aktiv": [
   {
-   "name": "pruefer-befunde",
+   "name": "einstufer",
    "mit": "chef",
-   "tut": "stellt 16 Befunde nach",
-   "seit": "2026-12-26T21:23:00Z"
+   "tut": "stuft 16 Befunde ein",
+   "seit": "2026-12-26T21:30:13Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-26T21:30:13Z",
+   "von": "chef",
+   "an": "einstufer",
+   "text": "Auftrag: einstufen"
+  },
+  {
+   "zeit": "2026-12-26T21:30:13Z",
+   "von": "pruefer-befunde",
+   "an": "chef",
+   "text": "bestätigt 11 Befunde"
+  },
   {
    "zeit": "2026-12-26T21:22:40Z",
    "von": "tester-planlaufmanager",
