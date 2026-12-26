@@ -1,17 +1,23 @@
 {
- "at": "2026-12-26T22:05:58Z",
+ "at": "2026-12-26T22:07:57Z",
  "runde": 1,
- "phase": "Abnehmen",
+ "phase": "Mergen",
  "stufe": 5,
  "aktiv": [
   {
-   "name": "abnahme-nutzer",
-   "mit": "entwickler",
-   "tut": "prüft den Hinweis",
-   "seit": "2026-12-26T22:04:48Z"
+   "name": "chef",
+   "mit": "",
+   "tut": "wartet auf GitHub",
+   "seit": "2026-12-26T22:07:57Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-26T22:07:57Z",
+   "von": "abnahme-nutzer",
+   "an": "chef",
+   "text": "gut: 5 von 5"
+  },
   {
    "zeit": "2026-12-26T22:05:58Z",
    "von": "abnahme-code",
@@ -77,12 +83,6 @@
    "von": "chef",
    "an": "abnahme-code",
    "text": "Auftrag: Code prüfen"
-  },
-  {
-   "zeit": "2026-12-26T21:43:32Z",
-   "von": "entwickler",
-   "an": "chef",
-   "text": "3 Punkte umgesetzt"
   }
  ],
  "ergebnis": ""
