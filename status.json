@@ -1,40 +1,40 @@
 {
- "at": "2026-12-26T21:20:00Z",
+ "at": "2026-12-26T21:23:34Z",
  "runde": 1,
- "phase": "Testen",
- "stufe": 1,
+ "phase": "Prüfen",
+ "stufe": 2,
  "aktiv": [
   {
-   "name": "tester-planlaufmanager",
+   "name": "pruefer-befunde",
    "mit": "chef",
-   "tut": "testet Personenwechsel",
-   "seit": "2026-12-26T21:17:10Z"
-  },
-  {
-   "name": "tester-projektleiter",
-   "mit": "chef",
-   "tut": "prüft Zuständigkeiten",
-   "seit": "2026-12-26T21:17:10Z"
-  },
-  {
-   "name": "tester-einsteiger",
-   "mit": "chef",
-   "tut": "trägt Personen ein",
-   "seit": "2026-12-26T21:17:10Z"
+   "tut": "stellt 16 Befunde nach",
+   "seit": "2026-12-26T21:23:00Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-26T21:22:40Z",
+   "von": "tester-planlaufmanager",
+   "an": "chef",
+   "text": "meldet 6 Befunde"
+  },
+  {
+   "zeit": "2026-12-26T21:22:20Z",
+   "von": "tester-einsteiger",
+   "an": "chef",
+   "text": "meldet 6 Befunde"
+  },
+  {
+   "zeit": "2026-12-26T21:22:00Z",
+   "von": "tester-projektleiter",
+   "an": "chef",
+   "text": "meldet 5 Befunde"
+  },
   {
    "zeit": "2026-12-26T21:16:00Z",
    "von": "chef",
    "an": "",
    "text": "Runde 1 vorbereitet"
-  },
-  {
-   "zeit": "2026-12-26T21:06:00Z",
-   "von": "tester-einsteiger",
-   "an": "chef",
-   "text": "meldet 2 Befunde"
   }
  ],
  "ergebnis": ""
