@@ -504,7 +504,7 @@ export function RollenFunktionen({ project }: { project: Project }) {
       {personLoeschen ? (
         <ConfirmDialog
           titel="Person löschen?"
-          text={`${personLoeschen.vorname} ${personLoeschen.nachname} wird aus diesem Projekt entfernt. Offene Prozessschritte, denen die Person von Hand zugewiesen ist, folgen danach wieder der Besetzung ihrer Funktion.`}
+          text={personLoeschenText(personLoeschen)}
           onConfirm={() => {
             deleteContact(personLoeschen.id);
             toast('Person gelöscht.');
@@ -517,6 +517,11 @@ export function RollenFunktionen({ project }: { project: Project }) {
 }
 
 /* ------------------------------------------------------------------ */
+
+/** Rückfrage „Person löschen?“ – in der Liste und im Personendialog dieselbe (siehe kontaktLoeschen). */
+function personLoeschenText(person: Pick<Contact, 'vorname' | 'nachname' | 'firma'>): string {
+  return `${kontaktName(person)} wird aus diesem Projekt entfernt. Offene Prozessschritte, denen die Person von Hand zugewiesen ist, folgen danach wieder der Besetzung ihrer Funktion. Erledigte Schritte nennen sie weiter.`;
+}
 
 /**
  * Karte „Lücken der Zuständigkeit“: je Funktion · Gewerk, wie viele offene
@@ -1124,7 +1129,7 @@ function BesetzungsDialog({
       {loeschen && bisher ? (
         <ConfirmDialog
           titel="Person löschen?"
-          text={`„${bisher.vorname} ${bisher.nachname}“ wird aus dem Projekt entfernt und aus allen Prozessschritten ausgetragen.`}
+          text={personLoeschenText(bisher)}
           onConfirm={() => {
             deleteContact(bisher.id);
             toast('Person gelöscht.');
