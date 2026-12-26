@@ -1,5 +1,5 @@
 {
- "at": "2026-12-26T22:23:49Z",
+ "at": "2026-12-26T22:27:36Z",
  "runde": 2,
  "phase": "Testen",
  "stufe": 1,
@@ -9,15 +9,15 @@
    "mit": "chef",
    "tut": "testet Planläufe",
    "seit": "2026-12-26T22:14:05Z"
-  },
-  {
-   "name": "tester-einsteiger",
-   "mit": "chef",
-   "tut": "testet Planläufe",
-   "seit": "2026-12-26T22:14:05Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-26T22:27:36Z",
+   "von": "tester-einsteiger",
+   "an": "chef",
+   "text": "6 Befunde gemeldet"
+  },
   {
    "zeit": "2026-12-26T22:23:49Z",
    "von": "tester-projektleiter",
@@ -83,12 +83,6 @@
    "von": "abnahme-code",
    "an": "chef",
    "text": "Punkt 1 gut: 4 von 5"
-  },
-  {
-   "zeit": "2026-12-26T21:53:15Z",
-   "von": "chef",
-   "an": "abnahme-code",
-   "text": "Auftrag: Punkt 1 erneut"
   }
  ],
  "ergebnis": ""
