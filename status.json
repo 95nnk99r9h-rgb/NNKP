@@ -1,5 +1,5 @@
 {
- "at": "2026-12-26T21:53:15Z",
+ "at": "2026-12-26T21:57:00Z",
  "runde": 1,
  "phase": "Abnehmen",
  "stufe": 5,
@@ -9,15 +9,15 @@
    "mit": "chef",
    "tut": "prüft im Browser",
    "seit": "2026-12-26T21:43:32Z"
-  },
-  {
-   "name": "abnahme-code",
-   "mit": "chef",
-   "tut": "prüft Nachbesserung",
-   "seit": "2026-12-26T21:53:15Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-26T21:57:00Z",
+   "von": "abnahme-code",
+   "an": "chef",
+   "text": "Punkt 1 gut: 4 von 5"
+  },
   {
    "zeit": "2026-12-26T21:53:15Z",
    "von": "chef",
@@ -83,12 +83,6 @@
    "von": "pruefer-befunde",
    "an": "chef",
    "text": "bestätigt 11 Befunde"
-  },
-  {
-   "zeit": "2026-12-26T21:22:40Z",
-   "von": "tester-planlaufmanager",
-   "an": "chef",
-   "text": "meldet 6 Befunde"
   }
  ],
  "ergebnis": ""
