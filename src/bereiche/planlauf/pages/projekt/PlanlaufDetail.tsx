@@ -55,12 +55,7 @@ import {
   type Abschnitt,
   type EinfuegePosition,
 } from '../../domain/ablauf';
-import {
-  umbenannteFunktionen,
-  umbenennungsTexte,
-  vorlageFuerNeustart,
-  vorlageMitProjektnamen,
-} from '../../domain/bestand';
+import { umbenennungsTexte, vorlageMitProjektnamen } from '../../domain/bestand';
 import { standardAntworten } from '../../domain/workflowGraph';
 import { versandSchrittVor } from '../../domain/email';
 import { wiederOeffnenArt, type Aenderung, type WiederOeffnenArt } from '../../domain/abschluss';
@@ -286,10 +281,10 @@ export function PlanlaufDetail({
   const fortschrittWert = fortschritt(run, project, doc);
   const erledigtImVerlauf = verlauf.schritte.filter(istErledigt).length;
   const vorlage = data.templates.find((t) => t.id === run.templateId);
-  const veraltet = alteFassung(
-    run,
-    vorlage && vorlageMitProjektnamen(vorlage, umbenannteFunktionen(run, vorlage, rollen, gewerk)),
-  );
+  const veraltet =
+    run.status === 'laufend' && vorlage
+      ? alteFassung(run, vorlageMitProjektnamen(run, vorlage, data.runs, rollen, gewerk).vorlage)
+      : false;
   // Größter aktueller Verzug unter den anstehenden Schritten
   let ueberfaellig: { step: RunStep; tage: number } | null = null;
   for (const s of anstehendeListe) {
@@ -1437,7 +1432,7 @@ function WiederOeffnenDialog({ run, stepId, onClose }: { run: PlanRun; stepId: I
  * bleibt zum Nachschlagen erhalten. Die Kurzmeldung nennt, wer im neuen Lauf
  * offene Schritte hat, wo sich das ändert (`zustaendigkeitNeuerLaeufe`).
  * Funktionen, die im Projekt umbenannt sind, stehen in Schritten und Grundlage
- * unter ihrem heutigen Namen (`vorlageFuerNeustart`) – so behalten die Schritte
+ * unter ihrem heutigen Namen (`vorlageMitProjektnamen`) – so behalten die Schritte
  * ihre Person und gelten nicht als Abweichung.
  */
 function NeustartDialog({
@@ -1463,13 +1458,12 @@ function NeustartDialog({
   const rollen = data.roles.filter((r) => r.projectId === project.id);
   const gewerk = doc?.gewerk ?? '';
 
-  const eigene = vorlagen.find((t) => t.id === run.templateId);
   /** Der gewählte Workflow mit den heutigen Bezeichnungen der Funktionen im Projekt. */
   const grundlageVon = (id: string) => {
     const t = vorlagen.find((x) => x.id === id);
-    return t ? vorlageFuerNeustart(run, t, eigene, rollen, gewerk) : undefined;
+    return t ? vorlageMitProjektnamen(run, t, data.runs, rollen, gewerk) : undefined;
   };
-  const anfang = eigene ?? vorlagen[0];
+  const anfang = vorlagen.find((t) => t.id === run.templateId) ?? vorlagen[0];
   const [templateId, setTemplateId] = useState(anfang?.id ?? '');
   const [steps, setSteps] = useState<ProcessTemplateStep[]>(() => vorlagenSchritte(grundlageVon(templateId)?.vorlage, newId));
   /** Die Schritte wurden über „Individueller Workflow“ für den neuen Lauf angepasst. */
@@ -1479,7 +1473,7 @@ function NeustartDialog({
   // Vorbelegt mit dem Eingang Soll des Eintrags – auch wenn es zurückliegt; nur eine Änderung von Hand gilt
   const [eingangSoll, setEingangSoll] = useState(doc?.eingangSoll ?? '');
 
-  const grundlage = grundlageVon(templateId);
+  const grundlage = useMemo(() => grundlageVon(templateId), [data, templateId]);
   const vorlage = grundlage?.vorlage;
   const umbenennungen = umbenennungsTexte(grundlage?.umbenannte ?? []);
   const fertig = run.steps.filter(istErledigt).length;

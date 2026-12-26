@@ -95,14 +95,17 @@ export function abschlussText(s: RunStep): string {
   return `„${s.name}“ ${s.status === 'uebersprungen' ? 'übersprungen' : 'erledigt'} (${teile.join(', ')})`;
 }
 
+/** So beginnt jeder Text aus `funktionswechselText`. */
+export const FUNKTIONSWECHSEL_ANFANG = 'Funktion von ';
+
 /**
  * Text zum Wechsel der Funktion eines Schritts (`schritte`: seine Bezeichnung)
- * bzw. mehrerer (`schritte`: ihre Zahl). An ihm erkennt `umbenannteFunktionen`
+ * bzw. mehrerer (`schritte`: ihre Zahl). An ihm erkennt `vorlageMitProjektnamen`
  * (domain/bestand.ts) eine Umbenennung – der Text gehört nur hierher.
  */
 export function funktionswechselText(schritte: string | number, alt: string, neu: string): string {
   const wo = typeof schritte === 'number' ? `${schritte} Schritten` : `„${schritte}“`;
-  return `Funktion von ${wo} geändert: ${alt} → ${neu}`;
+  return `${FUNKTIONSWECHSEL_ANFANG}${wo} geändert: ${alt} → ${neu}`;
 }
 
 /**

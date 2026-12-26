@@ -19,7 +19,7 @@ import {
   zustaendigkeitenNachziehen,
   type AbschlussKontext,
 } from './engine';
-import { funktionswechselText, protokollNachziehen } from './protokoll';
+import { FUNKTIONSWECHSEL_ANFANG, funktionswechselText, protokollNachziehen } from './protokoll';
 import { basisVerlegen, eingangSollDesBasisplans } from './simulation';
 import {
   funktionsName,
@@ -34,6 +34,7 @@ import {
   type PlanDocument,
   type PlanRun,
   type ProcessTemplate,
+  type ProtokollEintrag,
   type Role,
   type RunStep,
   type StandardRolle,
@@ -424,129 +425,161 @@ export function workflowsMitAlterBezeichnung(nachher: AppData, alt: Role): Proce
   );
 }
 
+/** Ein Eintrag im Änderungsprotokoll mit dem Lauf, in dem er steht. */
+type LaufEintrag = { run: PlanRun; eintrag: ProtokollEintrag };
+
 /**
- * Heutiger Name einer Funktion nach dem Änderungsprotokoll des Laufs – die
- * Umbenennungen der Reihe nach verfolgt (A → B → C), ohne
- * Umbenennung der Name selbst. Ein Wechsel an einem abweichenden Schritt zählt
- * nicht: Ihn hat jemand in „Schritt anpassen“ gewählt. Der Sammeleintrag
- * mehrerer Schritte entsteht nur beim Umbenennen.
+ * Funktionswechsel aus den Änderungsprotokollen des Laufs und der früheren Läufe
+ * desselben Eintrags, in zeitlicher Folge – nach „Neuer Index“ und Neustart beginnt ein Lauf mit leerem
+ * Protokoll, seine Schritte tragen die Bezeichnungen des bisherigen.
  */
-function nameNachProtokoll(run: PlanRun, name: string): string {
+function funktionswechselMitVorgaengern(run: PlanRun, runs: PlanRun[]): LaufEintrag[] {
+  const frueher = runs.slice(0, Math.max(0, runs.findIndex((r) => r.id === run.id)));
+  return [...frueher.filter((r) => r.documentId === run.documentId), run]
+    .flatMap((r) =>
+      (r.protokoll ?? [])
+        .filter((eintrag) => eintrag.text.startsWith(FUNKTIONSWECHSEL_ANFANG))
+        .map((eintrag) => ({ run: r, eintrag })),
+    )
+    .sort((a, b) => a.eintrag.zeitpunkt.localeCompare(b.eintrag.zeitpunkt));
+}
+
+/**
+ * Heutiger Name einer Funktion nach dem Änderungsprotokoll – die Umbenennungen
+ * der Reihe nach verfolgt (A → B → C), ohne Umbenennung der Name selbst. Ein
+ * Wechsel an einem abweichenden Schritt zählt nicht: Ihn hat jemand in „Schritt
+ * anpassen“ gewählt. Der Sammeleintrag mehrerer Schritte entsteht nur beim
+ * Umbenennen.
+ */
+function nameNachProtokoll(protokoll: LaufEintrag[], name: string): string {
   let heute = name;
-  for (const p of run.protokoll ?? []) {
-    const schritt = p.stepId ? run.steps.find((s) => s.id === p.stepId) : undefined;
-    if (p.stepId && (!schritt || schritt.abweichung)) continue;
+  for (const { run, eintrag } of protokoll) {
+    const schritt = eintrag.stepId ? run.steps.find((s) => s.id === eintrag.stepId) : undefined;
+    if (eintrag.stepId && (!schritt || schritt.abweichung)) continue;
     const stellen = schritt ? [schritt.name] : run.steps.map((_, i) => i + 1);
     // Der Text bis zum neuen Namen steht fest – was folgt, ist der neue Name
     const anfang = stellen
       .map((x) => funktionswechselText(x, heute, ''))
-      .find((t) => p.text.toLowerCase().startsWith(t.toLowerCase()));
-    if (anfang) heute = p.text.slice(anfang.length);
+      .find((t) => eintrag.text.toLowerCase().startsWith(t.toLowerCase()));
+    if (anfang) heute = eintrag.text.slice(anfang.length);
   }
   return heute;
-}
-
-/** Bezeichnungen der Funktionen an den Schritten eines Workflows – je Funktion einmal. */
-function funktionsNamen(vorlage: ProcessTemplate): string[] {
-  const namen: string[] = [];
-  for (const s of vorlage.steps) if (s.roleName.trim() && !namen.some((n) => gleicherName(n, s.roleName))) namen.push(s.roleName);
-  return namen;
 }
 
 /**
  * Der Schritt des Laufs zu einem des Workflows: gleiche Bezeichnung, bei
  * mehreren der an derselben Stelle – „Prüfung der Nachreichung“ gibt es je
- * Prüfer, mit verschiedenen Funktionen.
+ * Prüfer, mit verschiedenen Funktionen. Ein abweichender Schritt belegt nichts.
  */
 function gegenstueck(vorlage: ProcessTemplate, i: number, run: PlanRun): RunStep | undefined {
   const name = vorlage.steps[i].name;
   const davor = vorlage.steps.slice(0, i).filter((s) => gleicherName(s.name, name)).length;
-  return run.steps.filter((s) => gleicherName(s.name, name))[davor];
+  const schritt = run.steps.filter((s) => gleicherName(s.name, name))[davor];
+  return schritt?.abweichung ? undefined : schritt;
 }
 
+/** Alle E-Mail-Regeln eines Schritts – am Schritt und an seinen Antworten. */
+const regelnVon = (s: { mails: MailRegel[]; antworten: Antwort[] }): MailRegel[] => [
+  ...(s.mails ?? []),
+  ...s.antworten.flatMap((a) => a.mails ?? []),
+];
+
 /**
- * Funktionen, die der Workflow noch bei ihrer früheren Bezeichnung nennt, im
- * Lauf aber nach einer Umbenennung im Projekt anders heißen (früher → heute).
- * `funktionAendern` lässt die übergreifenden Workflows stehen – der Lauf folgt
- * deshalb keiner früheren Fassung. Eine Umbenennung ist erkannt, wenn das
- * Änderungsprotokoll des Laufs sie nennt (`nameNachProtokoll`) oder – ein Lauf
- * nach „Neuer Index“ bzw. Neustart beginnt mit leerem Protokoll – wenn alles
- * zutrifft: Das Projekt führt für das Gewerk die Bezeichnung des Workflows nicht
- * mehr, wohl aber die des Laufs, der Workflow nennt diese nirgends, und alle
- * Schritte der Funktion tragen im Lauf dieselbe (Abweichungen zählen nur, wenn
- * es keine anderen gibt).
+ * Der Workflow, wie er für diesen Lauf heute lautet: mit den Bezeichnungen, die
+ * seine Funktionen im Projekt nach einer Umbenennung tragen – an Schritten und
+ * E-Mail-Regeln –, dazu die an Schritten ersetzten (früher → heute). Der
+ * gespeicherte Workflow bleibt unverändert. `funktionAendern` lässt übergreifende
+ * Workflows stehen; ohne das gälte der Lauf als veraltet, und ein Neustart setzte
+ * die alte Bezeichnung zurück.
+ *
+ * Ersetzt wird nur Belegtes, im Zweifel nichts – ein überflüssiger Hinweis ist
+ * besser als eine falsche Funktion:
+ * * Die Umbenennung steht im Änderungsprotokoll (`funktionswechselMitVorgaengern`), und
+ *   das Gegenstück im Lauf trägt den danach heutigen Namen. Entschieden wird je
+ *   Schritt bzw. Regel – trägt das Gegenstück schon den Namen des Workflows, ist
+ *   dieser mitgezogen.
+ * * Ohne ein solches Gegenstück (im Workflow ergänzter Schritt) nur, wenn das
+ *   Projekt den Namen im Gewerk nicht mehr führt, ein anderer Schritt die
+ *   Umbenennung belegt und keiner ihr widerspricht.
+ * * Führt das Projekt den Namen im Gewerk noch oder wieder, kann der Workflow die
+ *   heutige Funktion meinen: Projektvarianten bleiben dann, wie sie sind (sie
+ *   ziehen beim Umbenennen selbst mit), ebenso ein übergreifender Workflow, der
+ *   den neuen Namen selbst schon führt (umbenannt in den Einstellungen).
+ *
+ * In einem anderen Workflow als dem des Laufs gibt es keine Gegenstücke: Dort
+ * wird ersetzt, was das Projekt im Gewerk nicht mehr führt, wenn es den heutigen
+ * Namen führt und der Lauf ihn an einem Schritt trägt.
  */
-export function umbenannteFunktionen(
+export function vorlageMitProjektnamen(
   run: PlanRun,
   vorlage: ProcessTemplate,
+  runs: PlanRun[],
   rollen: Role[],
   gewerk: string,
-): Map<string, string> {
-  const namen = funktionsNamen(vorlage);
-  const ergebnis = new Map<string, string>();
-  for (const alt of namen) {
-    const laut = nameNachProtokoll(run, alt);
-    if (umbenannt(alt, laut)) {
-      ergebnis.set(alt, laut);
-      continue;
-    }
-    if (rolleFuerSchritt(rollen, alt, gewerk)) continue;
-    const imLauf = vorlage.steps.flatMap((s, i) => (gleicherName(s.roleName, alt) ? (gegenstueck(vorlage, i, run) ?? []) : []));
-    const ohneAbweichung = imLauf.filter((s) => !s.abweichung);
-    const schritte = ohneAbweichung.length > 0 ? ohneAbweichung : imLauf;
-    const neu = schritte[0]?.roleName ?? '';
-    if (
-      umbenannt(alt, neu) &&
-      schritte.every((s) => gleicherName(s.roleName, neu)) &&
-      !namen.some((n) => gleicherName(n, neu)) &&
-      rolleFuerSchritt(rollen, neu, gewerk)
-    ) {
-      ergebnis.set(alt, neu);
-    }
+): { vorlage: ProcessTemplate; umbenannte: [string, string][] } {
+  const schluessel = (name: string) => name.trim().toLowerCase();
+  const protokoll = funktionswechselMitVorgaengern(run, runs);
+  const heute = new Map<string, string>();
+  for (const name of vorlage.steps.flatMap((s) => [s.roleName, ...regelnVon(s).map((r) => r.roleName)])) {
+    if (!name.trim() || heute.has(schluessel(name))) continue;
+    const neu = nameNachProtokoll(protokoll, name);
+    if (umbenannt(name, neu)) heute.set(schluessel(name), neu);
   }
-  return ergebnis;
-}
+  if (heute.size === 0) return { vorlage, umbenannte: [] };
 
-/**
- * Der Workflow mit den heutigen Bezeichnungen des Projekts (`umbenannteFunktionen`)
- * an Schritten und E-Mail-Regeln – der gespeicherte bleibt unverändert. Ersetzt
- * wird über Platzhalter, damit sich Umbenennungen nicht verketten (A → B neben
- * B → C).
- */
-export function vorlageMitProjektnamen(vorlage: ProcessTemplate, umbenannte: Map<string, string>): ProcessTemplate {
-  if (umbenannte.size === 0) return vorlage;
-  const paare = [...umbenannte];
-  let steps = vorlage.steps;
-  paare.forEach(([alt], i) => (steps = funktionInSchrittenUmbenennen(steps, alt, `\u0000${i}`)));
-  paare.forEach(([, neu], i) => (steps = funktionInSchrittenUmbenennen(steps, `\u0000${i}`, neu)));
-  return { ...vorlage, steps };
-}
+  const eigener = vorlage.id === run.templateId;
+  const gegenstuecke = vorlage.steps.map((_, i) => (eigener ? gegenstueck(vorlage, i, run) : undefined));
+  /** Name im Workflow und am Gegenstück im Lauf – für jeden Schritt und jede E-Mail-Regel (gleiche Kennung). */
+  const paare = vorlage.steps.flatMap((s, i) => {
+    const g = gegenstuecke[i];
+    if (!g) return [];
+    const regeln = regelnVon(g);
+    return [
+      { name: s.roleName, imLauf: g.roleName },
+      ...regelnVon(s).flatMap((r) => {
+        const x = regeln.find((y) => y.id === r.id);
+        return x ? [{ name: r.roleName, imLauf: x.roleName }] : [];
+      }),
+    ];
+  });
+  const tragende = run.steps.filter((s) => !s.abweichung);
 
-/**
- * Grundlage für den Neustart eines Laufs mit dem gewählten Workflow: dieser mit
- * den heutigen Bezeichnungen des Projekts, dazu die ersetzten (früher → heute).
- * In einem anderen Workflow als dem des Laufs (`eigene`) wird nur ersetzt, was
- * das Projekt im Gewerk nicht mehr führt – sonst meint er die Funktion, die
- * heute so heißt.
- */
-export function vorlageFuerNeustart(
-  run: PlanRun,
-  gewaehlt: ProcessTemplate,
-  eigene: ProcessTemplate | undefined,
-  rollen: Role[],
-  gewerk: string,
-): { vorlage: ProcessTemplate; umbenannte: Map<string, string> } {
-  let umbenannte: Map<string, string>;
-  if (gewaehlt.id === run.templateId) umbenannte = umbenannteFunktionen(run, gewaehlt, rollen, gewerk);
-  else {
-    const bekannt = eigene ? [...umbenannteFunktionen(run, eigene, rollen, gewerk)] : [];
-    umbenannte = new Map();
-    for (const alt of funktionsNamen(gewaehlt)) {
-      const neu = bekannt.find(([a]) => gleicherName(a, alt))?.[1] ?? nameNachProtokoll(run, alt);
-      if (umbenannt(alt, neu) && !rolleFuerSchritt(rollen, alt, gewerk) && rolleFuerSchritt(rollen, neu, gewerk)) umbenannte.set(alt, neu);
+  /** Heutiger Name für eine Stelle des Workflows, sonst der bisherige. */
+  const ersatz = (name: string, imLauf: string | undefined): string => {
+    const neu = heute.get(schluessel(name));
+    if (!neu) return name;
+    const gefuehrt = Boolean(rolleFuerSchritt(rollen, name, gewerk));
+    if (!eigener) {
+      const belegt = tragende.some((s) => gleicherName(s.roleName, neu)) && !tragende.some((s) => gleicherName(s.roleName, name));
+      return !gefuehrt && belegt && rolleFuerSchritt(rollen, neu, gewerk) ? neu : name;
     }
-  }
-  return { vorlage: vorlageMitProjektnamen(gewaehlt, umbenannte), umbenannte };
+    if (gefuehrt) {
+      const mitgezogen = paare.some((p) => gleicherName(p.name, neu) && gleicherName(p.imLauf, neu));
+      if (vorlage.projectId !== null || mitgezogen) return name;
+      return imLauf !== undefined && gleicherName(imLauf, neu) ? neu : name;
+    }
+    if (imLauf !== undefined && gleicherName(imLauf, name)) return name;
+    if (imLauf !== undefined && gleicherName(imLauf, neu)) return neu;
+    const gleiche = paare.filter((p) => gleicherName(p.name, name));
+    return gleiche.some((p) => gleicherName(p.imLauf, neu)) && !gleiche.some((p) => gleicherName(p.imLauf, name)) ? neu : name;
+  };
+
+  const umbenannte = new Map<string, [string, string]>();
+  const steps = vorlage.steps.map((s, i) => {
+    const g = gegenstuecke[i];
+    const regeln = g ? regelnVon(g) : [];
+    const regelnNeu = (mails: MailRegel[] | undefined) =>
+      (mails ?? []).map((r) => ({ ...r, roleName: ersatz(r.roleName, regeln.find((x) => x.id === r.id)?.roleName) }));
+    const roleName = ersatz(s.roleName, g?.roleName);
+    if (roleName !== s.roleName) umbenannte.set(schluessel(s.roleName), [s.roleName, roleName]);
+    return {
+      ...s,
+      roleName,
+      mails: regelnNeu(s.mails),
+      antworten: s.antworten.map((a) => ({ ...a, mails: regelnNeu(a.mails) })),
+    };
+  });
+  return { vorlage: { ...vorlage, steps }, umbenannte: [...umbenannte.values()] };
 }
 
 /** „„Planprüfer“ heißt in diesem Projekt „Prüfer Statik“ – …“ – ein Satz je Umbenennung, jede einmal. */

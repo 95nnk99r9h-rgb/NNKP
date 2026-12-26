@@ -21,7 +21,7 @@
  * Verzeichnisses (paketBetroffene in domain/bestand.ts): Sie ziehen mit, wenn
  * das Verzeichnis gewählt ist, und bleiben sonst unverändert.
  */
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   DOCUMENT_KIND_LABEL,
   PLANUNGSPHASEN,
@@ -31,7 +31,6 @@ import {
   type ID,
   type PlanDocument,
   type PlanRun,
-  type ProcessTemplate,
   type Project,
 } from '../domain/types';
 import {
@@ -46,7 +45,7 @@ import {
   vorlagenSchritte,
 } from '../domain/engine';
 import { istErledigt } from '../domain/ablauf';
-import { umbenennungsTexte, vorlageFuerNeustart } from '../domain/bestand';
+import { umbenennungsTexte, vorlageMitProjektnamen } from '../domain/bestand';
 import {
   EINGANG_SOLL_GRUND,
   eingangSollStand,
@@ -844,7 +843,7 @@ export function NeuerIndexSammelDialog({
  * Einträge ihren ersten Schritt dann sofort überfällig hätten). Schritte für
  * einen einzelnen Lauf anpassen lässt sich nur im Planlauf selbst. Im Projekt
  * umbenannte Funktionen behalten je Lauf ihren heutigen Namen
- * (`vorlageFuerNeustart`).
+ * (`vorlageMitProjektnamen`).
  */
 export function WorkflowAendernDialog({
   project,
@@ -870,18 +869,24 @@ export function WorkflowAendernDialog({
   const mitlaufend = ohneLauf.filter((d) => d.kind === 'plan' && !hatEigenenPlanlauf(d, data.documents)).length;
   const ohne = ohneLauf.length - mitlaufend;
 
-  /** Der gewählte Workflow mit den heutigen Bezeichnungen der Funktionen – je Lauf, nach seinem Gewerk. */
-  const grundlageVon = (doc: PlanDocument, run: PlanRun, gewaehlt: ProcessTemplate) =>
-    vorlageFuerNeustart(run, gewaehlt, vorlagen.find((t) => t.id === run.templateId), rollen, doc.gewerk);
-  const umbenennungen = vorlage
-    ? umbenennungsTexte(moeglich.flatMap(({ doc, run }) => [...grundlageVon(doc, run, vorlage).umbenannte]))
-    : [];
+  /** Der gewählte Workflow mit den heutigen Bezeichnungen der Funktionen – je Lauf (Kennung), nach seinem Gewerk. */
+  const grundlagen = useMemo(
+    () =>
+      new Map(
+        vorlage
+          ? moeglich.map(({ doc, run }) => [run.id, vorlageMitProjektnamen(run, vorlage, data.runs, rollen, doc.gewerk)])
+          : [],
+      ),
+    // Alles Übrige folgt aus Bestand, Auswahl und Workflow – beim Tippen im Feld „Grund“ wird nicht neu gerechnet
+    [data, ids, templateId],
+  );
+  const umbenennungen = umbenennungsTexte([...grundlagen.values()].flatMap((g) => g.umbenannte));
 
   /** Schritte der neuen Läufe – Kennungen vor dem Store erzeugt, dieselben für Meldung und Start. */
   const neueLaeufe = () =>
     vorlage
       ? moeglich.map(({ doc, run }) => {
-          const grundlage = grundlageVon(doc, run, vorlage).vorlage;
+          const grundlage = grundlagen.get(run.id)?.vorlage ?? vorlage;
           const schritte = laufSchritteAusVorlage(
             grundlage,
             vorlagenSchritte(grundlage, newId),
