@@ -596,7 +596,7 @@ export function umbenennungsTexte(umbenannte: Iterable<[string, string]>): strin
  * der Planliste): Gilt eine Umbenennung nicht in allen, nennt der Satz die Zahl
  * der Läufe. `warnung` zählt die übrigen, deren Gewerk im Projekt die alte
  * Bezeichnung nicht mehr führt – ihre Schritte bekommen niemanden. Führt es sie
- * weiter, haben die Schritte dort ihre eigene Person.
+ * weiter, gilt dort die Besetzung dieser Funktion.
  */
 export function umbenennungsTexteFuerLaeufe(
   laeufe: { umbenannte: [string, string][]; gewerk: string }[],
