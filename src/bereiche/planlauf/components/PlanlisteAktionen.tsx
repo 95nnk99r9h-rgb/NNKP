@@ -45,7 +45,7 @@ import {
   vorlagenSchritte,
 } from '../domain/engine';
 import { istErledigt } from '../domain/ablauf';
-import { umbenennungsTexte, vorlageMitProjektnamen } from '../domain/bestand';
+import { umbenennungsTexteFuerLaeufe, vorlageMitProjektnamen } from '../domain/bestand';
 import {
   EINGANG_SOLL_GRUND,
   eingangSollStand,
@@ -880,7 +880,10 @@ export function WorkflowAendernDialog({
     // Alles Übrige folgt aus Bestand, Auswahl und Workflow – beim Tippen im Feld „Grund“ wird nicht neu gerechnet
     [data, ids, templateId],
   );
-  const umbenennungen = umbenennungsTexte([...grundlagen.values()].flatMap((g) => g.umbenannte));
+  const umbenennungen = umbenennungsTexteFuerLaeufe(
+    moeglich.map(({ doc, run }) => ({ umbenannte: grundlagen.get(run.id)?.umbenannte ?? [], gewerk: doc.gewerk })),
+    rollen,
+  );
 
   /** Schritte der neuen Läufe – Kennungen vor dem Store erzeugt, dieselben für Meldung und Start. */
   const neueLaeufe = () =>
@@ -984,9 +987,10 @@ export function WorkflowAendernDialog({
                 options={workflowOptionen(vorlagen)}
               />
             </Field>
-            {umbenennungen.map((satz) => (
+            {umbenennungen.map(({ satz, warnung }) => (
               <p key={satz} className="small muted">
                 {satz}
+                {warnung ? <span className="text-orange-text"> {warnung}</span> : null}
               </p>
             ))}
             <Field

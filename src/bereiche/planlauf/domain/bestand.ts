@@ -592,6 +592,36 @@ export function umbenennungsTexte(umbenannte: Iterable<[string, string]>): strin
 }
 
 /**
+ * Dasselbe für mehrere Läufe mit demselben neuen Workflow („Workflow ändern …“
+ * der Planliste): Gilt eine Umbenennung nicht in allen, nennt der Satz die Zahl
+ * der Läufe. `warnung` zählt die übrigen, deren Gewerk im Projekt die alte
+ * Bezeichnung nicht mehr führt – ihre Schritte bekommen niemanden. Führt es sie
+ * weiter, haben die Schritte dort ihre eigene Person.
+ */
+export function umbenennungsTexteFuerLaeufe(
+  laeufe: { umbenannte: [string, string][]; gewerk: string }[],
+  rollen: Role[],
+): { satz: string; warnung: string }[] {
+  const anzahl = (n: number) => `${n} ${n === 1 ? 'Planlauf' : 'Planläufen'}`;
+  const paare = new Map(laeufe.flatMap((l) => l.umbenannte).map((p) => [p.join('\u0000'), p]));
+  const gewarnt = new Set<string>();
+  return [...paare.values()].map(([alt, neu]) => {
+    const betroffen = laeufe.filter((l) => l.umbenannte.some(([a, b]) => a === alt && b === neu)).length;
+    if (betroffen === laeufe.length) return { satz: umbenennungsTexte([[alt, neu]])[0], warnung: '' };
+    const ohnePerson = laeufe.filter(
+      (l) => !l.umbenannte.some(([a]) => a === alt) && !rolleFuerSchritt(rollen, alt, l.gewerk),
+    ).length;
+    // Heißt die Funktion je Gewerk verschieden, steht die Warnung nur einmal
+    const warnen = ohnePerson > 0 && !gewarnt.has(alt);
+    gewarnt.add(alt);
+    return {
+      satz: `„${alt}“ heißt in diesem Projekt „${neu}“ – in ${anzahl(betroffen)} behalten die Schritte Bezeichnung und Person.`,
+      warnung: warnen ? `In ${anzahl(ohnePerson)} nennt der Workflow weiter „${alt}“; diese Schritte haben keine Person.` : '',
+    };
+  });
+}
+
+/**
  * Ändert eine projektübergreifende Funktion. Wird sie umbenannt und trägt
  * danach keine übergreifende Funktion mehr die alte Bezeichnung, ziehen die
  * übergreifenden Workflows mit (Schritte und E-Mail-Regeln „an Funktion“) –
