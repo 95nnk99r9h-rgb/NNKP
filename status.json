@@ -1,5 +1,5 @@
 {
- "at": "2026-12-26T22:34:27Z",
+ "at": "2026-12-27T02:15:58Z",
  "runde": 2,
  "phase": "Prüfen",
  "stufe": 2,
@@ -12,6 +12,12 @@
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T02:15:58Z",
+   "von": "chef",
+   "an": "pruefer-befunde",
+   "text": "weiter nach Pause"
+  },
   {
    "zeit": "2026-12-26T22:34:27Z",
    "von": "chef",
@@ -77,12 +83,6 @@
    "von": "entwickler",
    "an": "chef",
    "text": "Hinweis berichtigt"
-  },
-  {
-   "zeit": "2026-12-26T22:02:51Z",
-   "von": "chef",
-   "an": "entwickler",
-   "text": "Nachbessern: Hinweis"
   }
  ],
  "ergebnis": ""
