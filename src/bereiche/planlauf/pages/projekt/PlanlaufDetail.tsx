@@ -21,7 +21,7 @@
  * Dialoge merken sich nur IDs und lesen Lauf und Schritt nach jedem
  * Store-Update frisch – der Lauf kommt bei jeder Änderung neu aus `data`.
  */
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState, type MouseEvent } from 'react';
 import {
   ampelFuerSchritt,
   erledigteUebernehmen,
@@ -59,6 +59,7 @@ import { umbenennungsTexte, vorlageMitProjektnamen } from '../../domain/bestand'
 import { standardAntworten } from '../../domain/workflowGraph';
 import { versandSchrittVor } from '../../domain/email';
 import { wiederOeffnenArt, type Aenderung, type WiederOeffnenArt } from '../../domain/abschluss';
+import { ENTFAELLT_ABGEBROCHEN, sollNachAbbruch } from '../../domain/export';
 import { freigabeVon, hatFreigabeschritt, terminnachweis } from '../../domain/nachweis';
 import {
   basisVerzugText,
@@ -132,7 +133,7 @@ import { PlanDialog } from './Plaene';
 import { EmailDialog } from '../../components/EmailDialog';
 import { SammelErinnern } from '../../components/SammelErinnern';
 import { anEigenePerson, eigenerVersandschritt, uebergabeRegeln } from '../../domain/mailRegeln';
-import { antwortWeg, useSchrittStatus } from '../../components/SchrittStatus';
+import { DOPPELKLICK_SPERRE_MS, DOPPELKLICK_WEITE, antwortWeg, ohneTastenwiederholung, useSchrittStatus } from '../../components/SchrittStatus';
 import { PruefberichtDialog } from '../../components/PruefberichtDialog';
 import { pruefberichtMoeglich } from '../../domain/pruefbericht';
 import { LaufSchritte } from '../../components/AblaufVorschau';
@@ -228,13 +229,20 @@ export function PlanlaufDetail({
    * (Nachweis-Nr.) abgebrochen, bleibt das gewählte Ist stehen.
    */
   const [istWahl, setIstWahl] = useState<Record<ID, string>>({});
+  /**
+   * Wann und wo zuletzt ein Schritt abgeschlossen bzw. dafür der Dialog geöffnet wurde (siehe
+   * abschliessen); ohne Stelle aus einem Dialog heraus – dann gilt die Sperre überall.
+   */
+  const zuletztAbgeschlossen = useRef<{ zeit: number; stelle: { x: number; y: number } | null }>({ zeit: -Infinity, stelle: null });
   const { setzeStatus, nachweisDialog } = useSchrittStatus({
-    nachAbschluss: (_runId, stepId) =>
+    nachAbschluss: (_runId, stepId) => {
+      zuletztAbgeschlossen.current = { zeit: performance.now(), stelle: null };
       setIstWahl((alt) => {
         if (!(stepId in alt)) return alt;
         const { [stepId]: _weg, ...rest } = alt;
         return rest;
-      }),
+      });
+    },
   });
   /** Offener Dialog „Prüfbericht erstellen“ – für diesen Schritt „Formale Prüfung“. */
   const [berichtStepId, setBerichtStepId] = useState<ID | null>(null);
@@ -332,8 +340,14 @@ export function PlanlaufDetail({
    * Erledigt bzw. überspringt einen anstehenden Schritt mit dem Ist aus dem Feld daneben (Vorgabe heute).
    * Der Knopf verschwindet danach – der Tastaturfokus geht an den Knopf des nun anstehenden Schritts
    * (auch nach einem Rücksprung und erst nach einem Dialog), nicht verloren (fokusInListeHalten).
+   * Dieser rückt dabei unter den Mauszeiger: Ein Klick kurz nach dem vorigen Abschluss an derselben
+   * Stelle (Doppelklick) zählt deshalb nicht – ein zügiger an anderer Stelle (parallele Zweige) und
+   * jeder einzelne Tastendruck schon. Es gilt die Zeit des Klicks selbst, nicht die seiner Verarbeitung.
    */
-  const abschliessen = (step: RunStep, status: 'erledigt' | 'uebersprungen', ausloeser: HTMLElement) => {
+  const abschliessen = (step: RunStep, status: 'erledigt' | 'uebersprungen', e: MouseEvent<HTMLElement>) => {
+    const { zeit, stelle } = zuletztAbgeschlossen.current;
+    const nah = !stelle || Math.hypot(e.clientX - stelle.x, e.clientY - stelle.y) <= DOPPELKLICK_WEITE;
+    if (e.detail > 0 && nah && e.timeStamp - zeit < DOPPELKLICK_SPERRE_MS) return;
     const heute = today();
     const ist = istWahl[step.id] ?? heute;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(ist)) {
@@ -344,9 +358,9 @@ export function PlanlaufDetail({
       toast('Das Ist-Datum darf nicht in der Zukunft liegen.');
       return;
     }
-    fokusInListeHalten(ausloeser, '[data-schritt-aktion]');
+    fokusInListeHalten(e.currentTarget, '[data-schritt-aktion]');
     // Das Feld setzt nachAbschluss zurück – fehlt noch die Nachweis-Nr., bleibt es bis dahin stehen
-    setzeStatus(run, step, status, { istDatum: ist });
+    if (setzeStatus(run, step, status, { istDatum: ist })) zuletztAbgeschlossen.current = { zeit: performance.now(), stelle: { x: e.clientX, y: e.clientY } };
   };
 
   /* ---------------- Ein Schritt ---------------- */
@@ -364,7 +378,9 @@ export function PlanlaufDetail({
       imVerlauf &&
       (verlauf.vorgaenger.get(step.id) ?? []).length === 0 &&
       (step.durchlauf ?? 1) === 1;
-    const kuenftig = !erledigt && !istAktiv;
+    // Offene Schritte eines abgebrochenen Laufs entfallen – mit Soll nur, wenn es feststand
+    const entfaellt = !erledigt && run.status === 'abgebrochen';
+    const kuenftig = !erledigt && !istAktiv && !entfaellt;
     const verzugJetzt = istAktiv ? verzugBisHeute(step, rahmen) : 0;
     const abweichung = erledigt && step.sollDatum && step.istDatum ? tage(step.sollDatum, step.istDatum, rahmen) : 0;
     const erinnerungen = (step.erinnerungen ?? []).filter(
@@ -401,7 +417,7 @@ export function PlanlaufDetail({
           </span>
           <span className={kuenftig ? 'pl-voraussichtlich' : ''}>
             Soll: {kuenftig ? 'voraussichtlich ' : ''}
-            <b>{formatDate(step.sollDatum)}</b>
+            <b>{formatDate(entfaellt ? sollNachAbbruch(step) : step.sollDatum)}</b>
             {step.sollManuell ? (step.sollGrund ? ` (von Hand: ${step.sollGrund})` : ' (von Hand)') : ''}
           </span>
           {erledigt || step.istDatum ? (
@@ -490,7 +506,8 @@ export function PlanlaufDetail({
               type="button"
               className="btn btn-sm btn-primary"
               data-schritt-aktion=""
-              onClick={(e) => abschliessen(step, 'erledigt', e.currentTarget)}
+              onClick={(e) => abschliessen(step, 'erledigt', e)}
+              onKeyDown={ohneTastenwiederholung}
             >
               <Icon name="check" size={13} />{' '}
               {step.typ === 'entscheidung' && massgeblicheAntwort(step)
@@ -514,7 +531,8 @@ export function PlanlaufDetail({
               type="button"
               className="btn btn-sm"
               data-schritt-aktion=""
-              onClick={(e) => abschliessen(step, 'uebersprungen', e.currentTarget)}
+              onClick={(e) => abschliessen(step, 'uebersprungen', e)}
+              onKeyDown={ohneTastenwiederholung}
             >
               Überspringen
             </button>
@@ -557,6 +575,8 @@ export function PlanlaufDetail({
     const ampel = ampelFuerSchritt(step, vorlauf, istAktiv);
     const erledigt = istErledigt(step);
     const uebersprungen = step.status === 'uebersprungen';
+    const entfaellt = !erledigt && run.status === 'abgebrochen';
+    const festesSoll = entfaellt ? sollNachAbbruch(step) : null;
     // Eingeklappt: Ist bzw. „Übersprungen am …“, an der formalen Prüfung der Tag des Prüfberichts
     const kurzInfo = erledigt
       ? [
@@ -569,13 +589,15 @@ export function PlanlaufDetail({
         ]
           .filter(Boolean)
           .join(' · ')
-      : imVerlauf && step.sollDatum
-        ? `Soll voraussichtlich ${formatDate(step.sollDatum)}`
-        : (step.historie ?? []).length > 0
-          ? `${step.historie.length} frühere${step.historie.length === 1 ? 'r' : ''} Durchl${step.historie.length === 1 ? 'auf' : 'äufe'}`
-          : step.pruefberichtErstellt
-            ? `Prüfbericht erstellt am ${formatDate(step.pruefberichtErstellt)}`
-            : '';
+      : imVerlauf && entfaellt
+        ? [festesSoll ? `Soll ${formatDate(festesSoll)}` : '', ENTFAELLT_ABGEBROCHEN].filter(Boolean).join(' · ')
+        : imVerlauf && step.sollDatum
+          ? `Soll voraussichtlich ${formatDate(step.sollDatum)}`
+          : (step.historie ?? []).length > 0
+            ? `${step.historie.length} frühere${step.historie.length === 1 ? 'r' : ''} Durchl${step.historie.length === 1 ? 'auf' : 'äufe'}`
+            : step.pruefberichtErstellt
+              ? `Prüfbericht erstellt am ${formatDate(step.pruefberichtErstellt)}`
+              : '';
     // Anstehende Schritte sind stets offen; erledigte und künftige bleiben auf
     // Titel und Nummer reduziert und lassen sich per Klick aufklappen.
     const dauerhaftOffen = istAktiv && !beendet;
@@ -633,7 +655,13 @@ export function PlanlaufDetail({
             {details ? (
               <>
                 <StepTypBadge typ={step.typ} />
-                {step.status === 'uebersprungen' ? <Badge>Übersprungen</Badge> : <AmpelBadge ampel={ampel} />}
+                {uebersprungen ? (
+                  <Badge>Übersprungen</Badge>
+                ) : entfaellt ? (
+                  <Badge>{ENTFAELLT_ABGEBROCHEN}</Badge>
+                ) : (
+                  <AmpelBadge ampel={ampel} />
+                )}
                 {step.abweichung ? <Badge ton="orange">Abweichung</Badge> : null}
                 {(step.durchlauf ?? 1) > 1 ? <Badge ton="purple">{step.durchlauf}. Durchlauf</Badge> : null}
               </>

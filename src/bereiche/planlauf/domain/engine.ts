@@ -297,7 +297,7 @@ export function recalcRun(
     return run;
   }
   const feiertage = project?.settings.feiertage ?? [];
-  // Hält der Lauf das Eingang Soll seines Index fest (ersatzlos abgebrochen, danach ein neuer Index),
+  // Hält der Lauf sein Eingang Soll fest (ersatzlos abgebrochen, aufgeteilt, gebündelt),
   // gilt dieses – nicht das des Eintrags (eingangSollDesLaufs)
   const steps = recalcSollDaten(run.steps, run.start, feiertage, eingangSollDesLaufs(run, doc), heute);
   return steps === run.steps ? run : { ...run, steps };

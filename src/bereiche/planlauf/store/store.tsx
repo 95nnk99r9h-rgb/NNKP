@@ -77,7 +77,7 @@ import { useBenutzerAbgleich } from '../../../gemeinsam/useBenutzerAbgleich';
 import type { Benutzer } from '../../../gemeinsam/benutzer';
 import { SPEICHER_SCHLUESSEL, ladeDaten, speichereDaten, type LadeZustand, type SpeicherZustand } from './storage';
 import { formatDate, today } from '../../../shared/dates';
-import { funktionsName, hatEigenenPlanlauf, istAktuellerLauf, laufAbgeloest, neuerIndexVon } from '../domain/types';
+import { eingangSollDesLaufs, funktionsName, hatEigenenPlanlauf, istAktuellerLauf, laufAbgeloest, neuerIndexVon } from '../domain/types';
 import { ausgabeVermerk, laufAenderungenProtokollieren } from '../domain/protokoll';
 import type {
   AbbruchArt,
@@ -299,7 +299,7 @@ interface StoreValue {
   nacharbeitSeiteSetzen: (runId: ID, stepId: ID, durchlauf: number, seite: Seite | null) => void;
   /** Legt den Basisplan neu fest (protokolliert, mit Grund). */
   basisNeuFestlegen: (runId: ID, grund: string) => void;
-  /** Bricht einen Lauf mit Begründung ab; er bleibt im Projekt sichtbar. */
+  /** Bricht einen Lauf mit Begründung ab; er bleibt im Projekt sichtbar und behält sein Eingang Soll (`eingangSollFest`). */
   abbrechenRun: (runId: ID, grund: string, art: AbbruchArt, neuerIndex: string | null) => void;
   /**
    * Bricht mehrere laufende aktuelle Planläufe in einem Schritt ersatzlos ab –
@@ -409,12 +409,19 @@ export type StoreAktionen = Omit<
 /** Vorgang für Vorschauen auf dem angezeigten Stand. */
 const vorgangJetzt = (d: AppData): Vorgang => ({ zeitpunkt: new Date().toISOString(), bearbeiter: d.bearbeiter?.name ?? '', heute: today() });
 
-const abbruch = (art: AbbruchArt, grund: string, heute: ISODate) => ({
+/**
+ * Felder eines Laufs mit seinem Abbruch. Er behält das Eingang Soll, das bis
+ * dahin galt (`doc`: sein Eintrag vor der Änderung) – ein später geändertes des
+ * Eintrags ändert weder sein Soll noch seinen Terminnachweis.
+ */
+const abbruch = (run: PlanRun, doc: PlanDocument | undefined, art: AbbruchArt, grund: string, heute: ISODate) => ({
   status: 'abgebrochen' as const,
   abbruchArt: art,
   abbruchGrund: grund,
   abbruchDatum: heute,
   abbruchNeuerIndex: null,
+  // Ohne Eintrag ist nichts bekannt – null hieße „kein Eingang Soll“
+  ...(doc ? { eingangSollFest: eingangSollDesLaufs(run, doc) } : {}),
 });
 
 export function StoreProvider({ children }: { children: ReactNode }) {
@@ -990,7 +997,11 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
 
     abbrechenRun: (runId, grund, art, neuerIndex) =>
       mutate((d, v) =>
-        laufAendern(d, runId, (r) => ({ ...r, ...abbruch(art, grund, v.heute ?? today()), abbruchNeuerIndex: neuerIndex })),
+        laufAendern(d, runId, (r) => ({
+          ...r,
+          ...abbruch(r, d.documents.find((x) => x.id === r.documentId), art, grund, v.heute ?? today()),
+          abbruchNeuerIndex: neuerIndex,
+        })),
       ),
 
     laeufeAbbrechen: (runIds, grund) =>
@@ -1000,7 +1011,10 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
         const anzahl = d.runs.filter(abbrechen).length;
         if (anzahl === 0) return { daten: d, ergebnis: 0 };
         const heute = v.heute ?? today();
-        const runs = d.runs.map((r) => (abbrechen(r) ? { ...r, ...abbruch('ersatzlos', grund.trim(), heute) } : r));
+        const eintraege = new Map(d.documents.map((x) => [x.id, x]));
+        const runs = d.runs.map((r) =>
+          abbrechen(r) ? { ...r, ...abbruch(r, eintraege.get(r.documentId), 'ersatzlos', grund.trim(), heute) } : r,
+        );
         return { daten: { ...d, runs }, ergebnis: anzahl };
       }),
 
@@ -1062,7 +1076,7 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
         // Ein ersatzlos abgebrochener bleibt, wie er ist – ein schon festgehaltenes Eingang Soll eingeschlossen
         const ersetzt: PlanRun =
           alt.status === 'laufend'
-            ? { ...alt, ...abbruch('neuer_index', grund, heute), abbruchNeuerIndex: index, ...fest }
+            ? { ...alt, ...abbruch(alt, bisher, 'neuer_index', grund, heute), abbruchNeuerIndex: index }
             : alt.status === 'abgebrochen'
               ? alt.eingangSollFest !== undefined
                 ? alt
@@ -1147,9 +1161,8 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
               r.id === runId
                 ? {
                     ...r,
-                    ...abbruch('neu_gestartet', grund || `Mit Workflow „${neu.templateName}“ neu gestartet`, heute),
-                    // Ein neues Eingang Soll gilt nur für den neuen Lauf – der bisherige behält seins
-                    ...(bisher ? { eingangSollFest: bisher.eingangSoll ?? null } : {}),
+                    // Ein neues Eingang Soll gilt nur für den neuen Lauf – der bisherige behält seins (`bisher`)
+                    ...abbruch(r, bisher, 'neu_gestartet', grund || `Mit Workflow „${neu.templateName}“ neu gestartet`, heute),
                   }
                 : r,
             ),
@@ -1229,7 +1242,9 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
             ),
             runs: [
               ...d.runs.map((r) =>
-                quelle && r.id === quelle.id ? { ...r, ...abbruch('aufgeteilt', 'In Einzelläufe der Pläne aufgeteilt', v.heute ?? today()) } : r,
+                quelle && r.id === quelle.id
+                  ? { ...r, ...abbruch(r, verzeichnis, 'aufgeteilt', 'In Einzelläufe der Pläne aufgeteilt', v.heute ?? today()) }
+                  : r,
               ),
               ...neue,
             ],
@@ -1282,7 +1297,18 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
             }),
             runs: [
               ...d.runs.map((r) =>
-                beendete.has(r.id) ? { ...r, ...abbruch('gebuendelt', 'Wieder im Planlauf des Verzeichnisses gebündelt', v.heute ?? today()) } : r,
+                beendete.has(r.id)
+                  ? {
+                      ...r,
+                      ...abbruch(
+                        r,
+                        d.documents.find((x) => x.id === r.documentId),
+                        'gebuendelt',
+                        'Wieder im Planlauf des Verzeichnisses gebündelt',
+                        v.heute ?? today(),
+                      ),
+                    }
+                  : r,
               ),
               ...(neuerLauf ? [neuerLauf] : []),
             ],

@@ -31,8 +31,14 @@
  * offenen Schritten verschiebt (`kalenderLauf`; im parallelen Block ein Posten
  * der Art `kalender` an der Ausführung). Bei einem Lauf aus der Zeit vor
  * Fassung 20 in Kalendertagen steckt darin auch der Unterschied der Zählweise.
+ *
+ * Ein abgebrochener Lauf hat kein Ende und keinen Gesamtverzug; seine Posten
+ * zeigen den Verzug bis zum Abbruch. Gerechnet wird wie beim laufenden Lauf,
+ * mit dem Tag des Abbruchs statt heute (der Verzug wächst danach nicht mehr) –
+ * dann entfällt alles Künftige: Es bleiben die abgeschlossenen Ausführungen und
+ * die, deren Soll beim Abbruch überschritten war (`offen_bei_abbruch`).
  */
-import { addDays, naechsterArbeitstag, today } from '../../../shared/dates';
+import { addDays, formatDate, naechsterArbeitstag, today } from '../../../shared/dates';
 import { tage, zeitrahmen, type Zeitrahmen } from './zaehlweise';
 import { aktuelleSchritte, istErledigt, nachfolger, strukturVon, verfolgen, type Struktur } from './ablauf';
 import { kontaktName, seiteFuerSchritt } from './engine';
@@ -92,8 +98,12 @@ export const AUSFUEHRUNGS_ART_LABEL: Record<AusfuehrungsArt, string> = {
   planaenderung: 'Planänderung',
 };
 
-/** `laufend`: steht an, Ende voraussichtlich; `prognose`: künftige Ausführung laut Prognose. */
-export type AusfuehrungsZustand = 'erledigt' | 'uebersprungen' | 'laufend' | 'prognose';
+/**
+ * `laufend`: steht an, Ende voraussichtlich; `prognose`: künftige Ausführung laut
+ * Prognose; `offen_bei_abbruch`: stand beim Abbruch des Laufs an, das Soll war
+ * überschritten – ohne Ist und ohne Dauer, die Abweichung reicht bis zum Abbruch.
+ */
+export type AusfuehrungsZustand = 'erledigt' | 'uebersprungen' | 'laufend' | 'prognose' | 'offen_bei_abbruch';
 
 export interface NachweisAusfuehrung {
   /** Schlüssel der Ausführung: `<stepId>#<durchlauf>` (Grundlage der Zuordnung von Hand). */
@@ -116,14 +126,14 @@ export interface NachweisAusfuehrung {
   sollGrund: string;
   /** Auf Wunsch welcher Seite das Soll von Hand gesetzt wurde (siehe RunStep.sollSeite). */
   sollSeite: Seite | null;
-  /** Ist bzw. bei laufenden und künftigen Ausführungen das voraussichtliche Ende. */
+  /** Ist bzw. bei laufenden und künftigen Ausführungen das voraussichtliche Ende; null, wenn beim Abbruch offen. */
   ist: ISODate | null;
   frist: number;
   /** Frist laut Basisplan; null = Schritt nicht im Basisplan. */
   basisFrist: number | null;
-  /** tage(Eingang, Ist); null beim ersten Schritt mit Eingang Soll (keine Dauer). */
+  /** tage(Eingang, Ist); null beim ersten Schritt mit Eingang Soll (keine Dauer) und ohne Ist. */
   dauer: number | null;
-  /** tage(Soll, Ist) – bei laufenden Ausführungen nur ein Überschreiten. */
+  /** tage(Soll, Ist) – bei laufenden Ausführungen nur ein Überschreiten, beim Abbruch offene bis zum Abbruch. */
   abweichung: number;
   art: AusfuehrungsArt;
   antwort: string | null;
@@ -417,7 +427,7 @@ export function terminnachweis(
   const anfang = new Set<ID>(
     steps.length === 0 ? [] : st.lage[0] ? st.lage[0].block.zweige.map((z) => steps[z[0]].id) : [steps[0].id],
   );
-  // Trat ein neuer Index an die Stelle des Laufs, gilt das Eingang Soll von damals (eingangSollFest)
+  // Nach einem Abbruch oder neuen Index gilt das Eingang Soll von damals (eingangSollFest)
   const eingangSoll = eingangSollDesLaufs(run, doc);
   const seiteOffen = (s: Pick<RunStep, 'roleName'>) => seiteFuerSchritt(s.roleName, rollen, gewerk);
   /** Person mit Firma (personMitFirma) – Momentaufnahme `name`, sonst der heutige Name. */
@@ -441,7 +451,7 @@ export function terminnachweis(
     const e = a.eingang ?? a.soll ?? ist;
     const istAnfang = anfang.has(a.stepId) && a.durchlauf === 1 && a.blockDurchgang === 1;
     const mitEingangSoll = istAnfang && eingangSoll !== null;
-    const offen = a.zustand === 'laufend' || a.zustand === 'prognose';
+    const offen = a.zustand !== 'erledigt' && a.zustand !== 'uebersprungen';
     const abw = a.soll ? t(a.soll, ist) : 0;
     roh.push({
       ...a,
@@ -524,17 +534,32 @@ export function terminnachweis(
       seq: (verlaufIndex.get(s.id) ?? steps.length + k) + 1e6,
     });
   });
-  // Laufende und künftige Ausführungen laut Prognose
+  // Laufende und künftige Ausführungen laut Prognose – bei einem abgebrochenen Lauf
+  // mit dem Stand am Tag des Abbruchs; was dann nicht überschritten war, entfällt unten
   const laufend = run.status === 'laufend';
+  const abgebrochen = run.status === 'abgebrochen';
+  const stichtag = laufend ? heute : abgebrochen ? run.abbruchDatum : null;
   /** Die Prognose reicht nicht bis zum Ende – was noch kommt, ist dann unbekannt. */
   let prognoseOffen = false;
-  if (laufend) {
-    const pg = prognose(run, project, doc ?? undefined, heute);
-    if (pg.fehler) {
+  /** Der Verzug der beim Abbruch offenen Schritte lässt sich nicht bestimmen. */
+  let offeneFehlen = abgebrochen && !stichtag;
+  if (stichtag) {
+    // Mit dem Abbruch gab es keine Antwort mehr: Eine nur vorgemerkte lenkt den Weg nicht und zählt nicht
+    const stand = abgebrochen
+      ? { ...run, steps: steps.map((s) => (istErledigt(s) || !s.gewaehlteAntwortId ? s : { ...s, gewaehlteAntwortId: null })) }
+      : run;
+    const pg = prognose(stand, project, { eingangSoll }, stichtag);
+    if (pg.fehler && laufend) {
       prognoseOffen = true;
       warnungen.push('Die Prognose endet nicht (Schleife bzw. zu viele Schritte) – das Ende ist unsicher.');
     }
     const anstehend = new Set(aktuelleSchritte(run).map((s) => s.id));
+    // Bricht die Prognose vorher ab (Schleife), kann ein überschrittener Schritt darin fehlen
+    offeneFehlen =
+      abgebrochen &&
+      aktuelleSchritte(run).some(
+        (s) => s.sollDatum && s.sollDatum < stichtag && !pg.ausfuehrungen.some((a) => a.stepId === s.id && a.durchlauf === (s.durchlauf ?? 1)),
+      );
     pg.ausfuehrungen.forEach((a, k) => {
       const s = schrittVon.get(a.stepId);
       const imDurchlauf = Boolean(s && (s.durchlauf ?? 1) === a.durchlauf);
@@ -551,7 +576,7 @@ export function terminnachweis(
         seite: seiteOffen(a),
         kontaktName: s ? person(s.contactId) : '',
         parallel: a.parallel ?? s?.parallel ?? null,
-        zustand: jetzt ? 'laufend' : 'prognose',
+        zustand: !jetzt ? 'prognose' : laufend ? 'laufend' : a.soll < stichtag ? 'offen_bei_abbruch' : 'prognose',
         eingang: a.eingang,
         eingangGeschaetzt: jetzt ? (s?.eingangGeschaetzt ?? false) : false,
         soll: a.soll,
@@ -560,9 +585,9 @@ export function terminnachweis(
         sollSeite: vonHand ? (s?.sollSeite ?? null) : null,
         ist: a.ist,
         frist: a.frist,
-        antwort: a.antwort,
-        antwortNacharbeit: a.antwortNacharbeit,
-        nacharbeitSeite: a.antwortNacharbeit ? 'planer' : null,
+        antwort: laufend ? a.antwort : null,
+        antwortNacharbeit: laufend && a.antwortNacharbeit,
+        nacharbeitSeite: laufend && a.antwortNacharbeit ? 'planer' : null,
         verzugZuordnung: jetzt ? (s?.verzugZuordnung ?? []) : [],
         seq: k + 2e6,
       });
@@ -720,6 +745,11 @@ export function terminnachweis(
     }
     liste.push({ art, schluessel: a.schluessel, text, tage: wert, gezaehlt: 0, seite, prognose: prognoseVon(a) });
   };
+
+  /** Bei einem abgebrochenen Lauf entfallen die Ausführungen, zu denen es nicht mehr kam. */
+  const entfaellt = (a: Roh) => abgebrochen && a.zustand === 'prognose';
+  /** Beim Abbruch war der Block nicht fertig – ein Zeitgewinn aus seinem Ende wäre nur erwartet. */
+  const unfertig = (u: Einheit) => abgebrochen && u.ausf.some((a) => a.zustand === 'prognose' || a.zustand === 'offen_bei_abbruch');
 
   /** Summe der Kalender-Abweichungen außerhalb paralleler Blöcke (geht in `kalenderLauf` ein). */
   let kalenderAusfuehrungen = 0;
@@ -997,7 +1027,7 @@ export function terminnachweis(
         p.gezaehlt = Math.min(p.tage, rest);
         rest -= p.gezaehlt;
       }
-    } else {
+    } else if (!unfertig(u)) {
       blockListe.push({
         art: 'zeitgewinn',
         schluessel: ersteAusf.schluessel,
@@ -1076,11 +1106,18 @@ export function terminnachweis(
     }
   }
 
+  /* -------- Abgebrochener Lauf: Künftiges entfällt -------- */
+
+  // Erst hier: Kette, Blockverzug und Puffer sind mit dem Stand am Tag des Abbruchs gerechnet
+  const gefuehrt = roh.filter((a) => !entfaellt(a));
+  const gefuehrteSchluessel = new Set(gefuehrt.map((a) => a.schluessel));
+  const gefuehrtePosten = posten.filter((p) => gefuehrteSchluessel.has(p.schluessel));
+
   /* -------- Zuordnung von Hand und Summen -------- */
 
   const verteilung: Verteilung[] = [];
-  for (const a of roh) {
-    const eigene = posten.filter(
+  for (const a of gefuehrt) {
+    const eigene = gefuehrtePosten.filter(
       (p) => p.schluessel === a.schluessel && p.art !== 'zeitgewinn' && p.gezaehlt > 0,
     );
     const kapazitaet = eigene.reduce((s, p) => s + p.gezaehlt, 0);
@@ -1108,11 +1145,15 @@ export function terminnachweis(
 
   const basisEnde = basis?.planEnde ?? null;
   // Ein abgebrochener Lauf hat kein Ende: Die Posten zeigen den Verzug bis zum Abbruch, ein Gesamtverzug fehlt
-  const abgebrochen = run.status === 'abgebrochen';
   if (abgebrochen) {
     warnungen.push(
-      `Der Planlauf wurde abgebrochen${run.abbruchDatum ? ` (${run.abbruchDatum})` : ''} – er hat kein Ende; die Posten zeigen den Verzug bis zum Abbruch, ein Gesamtverzug lässt sich nicht bestimmen.`,
+      `Der Planlauf wurde abgebrochen${run.abbruchDatum ? ` (${formatDate(run.abbruchDatum)})` : ''} – er hat kein Ende; die Posten zeigen den Verzug bis zum Abbruch, ein Gesamtverzug lässt sich nicht bestimmen.`,
     );
+    if (offeneFehlen) {
+      warnungen.push(
+        `Der Verzug der beim Abbruch offenen Schritte fehlt${run.abbruchDatum ? '' : ' – das Abbruchdatum ist nicht gespeichert'}.`,
+      );
+    }
   }
   // Altbestand: Durchläufe vor der Umstellung (ohne Historie) fehlen in der Kette
   if (steps.some((s) => (s.durchlauf ?? 1) > (s.historie ?? []).length + 1)) {
@@ -1146,19 +1187,20 @@ export function terminnachweis(
   // „Kalender geändert“ des Laufs zählt zum Auftraggeber, weniger Tage (freie Tage entfallen) als Zeitgewinn
   if (kalenderLauf > 0) summen.auftraggeber += kalenderLauf;
   const zeitgewinn =
-    posten.filter((p) => p.art === 'zeitgewinn').reduce((s, p) => s + p.gezaehlt, 0) + Math.max(0, -kalenderLauf);
+    gefuehrtePosten.filter((p) => p.art === 'zeitgewinn').reduce((s, p) => s + p.gezaehlt, 0) + Math.max(0, -kalenderLauf);
   const erklaert = Object.values(summen).reduce((s, n) => s + n, 0) + seiteFehlt - zeitgewinn;
   const nichtErklaert = gesamtverzug === null ? null : gesamtverzug - erklaert;
 
-  const ausfuehrungen: NachweisAusfuehrung[] = roh.map((a) => {
+  const ausfuehrungen: NachweisAusfuehrung[] = gefuehrt.map((a) => {
     const { seq: _s, e: _e, i: _i, ende: _en, fertig: _f, mitEingangSoll: _m, anfang: _a, pos: _p, endeGrund: _g, ...rest } = a;
-    return rest;
+    // Der Tag des Abbruchs ist kein Ist
+    return a.zustand === 'offen_bei_abbruch' ? { ...rest, ist: null, dauer: null } : rest;
   });
 
   return {
     ausfuehrungen,
-    posten,
-    bloecke,
+    posten: gefuehrtePosten,
+    bloecke: bloecke.filter((b) => gefuehrt.some((a) => a.parallel?.block === b.block && a.blockDurchgang === b.blockDurchgang)),
     verteilung,
     summen,
     seiteFehlt,
@@ -1309,7 +1351,8 @@ export function hatFreigabeschritt(run: Pick<PlanRun, 'steps'>): boolean {
  * Laufs (erledigt, laufend oder laut Prognose) eines Schritts mit Nachweis
  * „Freigabe-Nr.“ (`nachweis === 'freigabe'`, hatFreigabeschritt), die nicht
  * übersprungen wurde und nicht mit einer Nacharbeit-Antwort endete (ein
- * „Nein“ oder eine verlangte Nachreichung ist keine Freigabe). null, wenn der
+ * „Nein“ oder eine verlangte Nachreichung ist keine Freigabe) – auch kein beim
+ * Abbruch offener Schritt (ohne Ist). null, wenn der
  * Workflow keinen solchen Schritt hat – oder der Lauf ihn nicht erreicht: Die
  * Prognose eines laufenden führt nicht hin, ein beendeter erledigte ihn nicht
  * (abgebrochen, übersprungen).

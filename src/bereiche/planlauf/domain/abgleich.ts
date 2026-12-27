@@ -32,6 +32,7 @@ import {
   DOCUMENT_KIND_LABEL,
   funktionsName,
   hatEigenenPlanlauf,
+  eingangSollDesLaufs,
   istAktuellerLauf,
   type Antwort,
   type AppData,
@@ -1123,9 +1124,11 @@ export function laufVereinigen(bestand: PlanRun, sicherung: PlanRun): PlanRun {
 
 const laufGleich = (b: PlanRun, s: PlanRun) => laufUnterschiede(b, s).length === 0;
 
-function laufBeenden(r: PlanRun, v: Vermerk): PlanRun {
+/** Beendet einen Lauf des Bestands; `doc` ist sein Eintrag vor der Übernahme – dessen Eingang Soll behält er. */
+function laufBeenden(r: PlanRun, doc: PlanDocument | undefined, v: Vermerk): PlanRun {
   return {
     ...r,
+    ...(doc ? { eingangSollFest: eingangSollDesLaufs(r, doc) } : {}),
     status: 'abgebrochen',
     abbruchArt: 'aus_sicherung',
     abbruchGrund: `Durch den Stand der ${v.quelle} ersetzt`,
@@ -1161,7 +1164,7 @@ function einheitUebernehmen(d: AppData, b: Einheit | undefined, s: Einheit, v: V
       if (doc && hatEigenenPlanlauf(doc, documents) && allein) return r;
     }
     beendet++;
-    return laufBeenden(r, v);
+    return laufBeenden(r, d.documents.find((x) => x.id === r.documentId), v);
   });
   return { daten: { ...d, documents, runs }, beendet };
 }

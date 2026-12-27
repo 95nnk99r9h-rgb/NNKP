@@ -62,7 +62,18 @@ const ZUSTAND_LABEL: Record<AusfuehrungsZustand, string> = {
   uebersprungen: 'übersprungen',
   laufend: 'läuft – Ende voraussichtlich',
   prognose: 'Prognose',
+  offen_bei_abbruch: 'offen bei Abbruch',
 };
+
+/** Kennzeichen einer Ausführung ohne Abschluss in „Verzug je Ausführung“ (Karte und PDF); null = abgeschlossen. */
+function offenText(a: Pick<NachweisAusfuehrung, 'zustand'>): string | null {
+  if (a.zustand === 'offen_bei_abbruch') return ZUSTAND_LABEL.offen_bei_abbruch;
+  return a.zustand === 'prognose' || a.zustand === 'laufend' ? 'voraussichtlich' : null;
+}
+
+/** Leerzustand von „Verzug je Ausführung“ (Karte und PDF). */
+const keinVerzugText = (run: Pick<PlanRun, 'status'>) =>
+  run.status === 'abgebrochen' ? 'Bis zum Abbruch kein Verzug.' : 'Kein Verzug – der Planlauf liegt im Basisplan.';
 
 /** Kurzform der Einheit: Arbeitstage. */
 const AT = 'AT';
@@ -191,7 +202,7 @@ export function TerminnachweisKarte({
           ) : null}
         </div>
         {sichtbar.length === 0 && !nw.kalenderLauf ? (
-          <p className="small muted">Kein Verzug – der Planlauf liegt im Basisplan.</p>
+          <p className="small muted">{keinVerzugText(run)}</p>
         ) : (
           <div>
             {nw.kalenderLauf ? (
@@ -225,7 +236,7 @@ export function TerminnachweisKarte({
                     <span className="row wrap" style={{ gap: 6 }}>
                       <strong>{ausfuehrungsName(a)}</strong>
                       {a.art !== 'regel' ? <Badge ton={a.art === 'nacharbeit' ? 'purple' : 'orange'}>{AUSFUEHRUNGS_ART_LABEL[a.art]}</Badge> : null}
-                      {a.zustand === 'prognose' || a.zustand === 'laufend' ? <Badge>voraussichtlich</Badge> : null}
+                      {offenText(a) ? <Badge>{offenText(a)}</Badge> : null}
                     </span>
                     {posten.map((p, i) => (
                       <PostenZeile key={i} p={p} />
@@ -1057,7 +1068,7 @@ export function nachweisHtml(
     : '';
   const verzug =
     sichtbar.length === 0 && !kalenderZeile
-      ? '<p class="grau">Kein Verzug – der Planlauf liegt im Basisplan.</p>'
+      ? `<p class="grau">${html(keinVerzugText(run))}</p>`
       : kalenderZeile +
         sichtbar
           .map(({ a, posten }) => {
@@ -1072,7 +1083,7 @@ export function nachweisHtml(
             return `<div class="posten"><div class="posten-text">
               <span class="name"><strong>${html(ausfuehrungsName(a))}</strong>${
                 a.art !== 'regel' ? badgeHtml(AUSFUEHRUNGS_ART_LABEL[a.art], a.art === 'nacharbeit' ? 'purple' : 'orange') : ''
-              }${a.zustand === 'prognose' || a.zustand === 'laufend' ? badgeHtml('voraussichtlich') : ''}</span>
+              }${offenText(a) ? badgeHtml(offenText(a)!) : ''}</span>
               ${posten.map((p) => postenHtml(p)).join('')}
               ${
                 a.ausloeser
