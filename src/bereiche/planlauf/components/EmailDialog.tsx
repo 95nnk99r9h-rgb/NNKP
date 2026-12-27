@@ -15,6 +15,7 @@
 import { useState } from 'react';
 import { EMAIL_ANLASS_LABEL, type ID, type PlanRun, type Project, type RunStep } from '../domain/types';
 import {
+  einzelplanHinweis,
   fehlendeAngaben,
   mailLinks,
   mailVorbereiten,
@@ -160,6 +161,7 @@ export function EmailDialog({
   };
 
   const luecken = fehlendeAngaben(text);
+  const nurEinPlan = template ? einzelplanHinweis(template, eintraege) : null;
 
   if (!erster) {
     return (
@@ -216,6 +218,11 @@ export function EmailDialog({
           <Callout ton="warn" icon="!">
             Für diese E-Mail ist keine Person unter „Funktion“ hinterlegt – bitte Empfänger von Hand
             eintragen.
+          </Callout>
+        ) : null}
+        {nurEinPlan ? (
+          <Callout ton="warn" icon="!">
+            {nurEinPlan}
           </Callout>
         ) : null}
         {luecken.length > 0 ? (

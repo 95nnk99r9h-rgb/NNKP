@@ -22,7 +22,7 @@
  */
 import { istErledigt, nachfolger, strukturVon, verfolgen, type AblaufSchritt, type Struktur } from './ablauf';
 import { kontaktFuerRolleUndGewerk } from './engine';
-import { versandmailVorbereitet, versandPosten, versandSchrittVor, vorlageVorschlagen } from './email';
+import { nenntAllePlaene, versandmailVorbereitet, versandPosten, versandSchrittVor, vorlageVorschlagen } from './email';
 import {
   EIGENE_ROLLE,
   type Antwort,
@@ -312,7 +312,7 @@ export interface MailEreignis {
   neu: ID[];
 }
 
-/** Eine vorgesehene E-Mail: eine je Empfänger und Vorlage. */
+/** Eine vorgesehene E-Mail: eine je Empfänger und Vorlage – bei einer Vorlage für einen Plan je Planlauf (mailVorschlaege). */
 export interface MailVorschlag {
   schluessel: string;
   /**
@@ -352,7 +352,9 @@ const istVersandVorlage = (v: Pick<EmailTemplate, 'text'>) => /\{\{\s*versandlis
  *   danach (im Verlauf) bzw. an eine Funktion.
  *
  * Gleicher Empfänger und gleiche Vorlage ergeben eine E-Mail über alle
- * betroffenen Schritte. An die eigene Person (Planlaufmanagement) geht nichts.
+ * betroffenen Schritte – außer die Regel nennt fest eine Vorlage ohne
+ * {{liste}} und {{versandliste}} (etwa „Rückmeldung mit Prüfvermerken“): Sie
+ * ist für einen Plan geschrieben und ergibt je Planlauf eine E-Mail. An die eigene Person (Planlaufmanagement) geht nichts.
  * Eine Versandmail (Vorlage mit {{versandliste}} oder ohne Vorlage der Regel –
  * dann wählt vorlageFuerVorschlag nach einem Versandschritt die Vorlage
  * „Versand“), die für den Schritt schon vorbereitet ist
@@ -380,7 +382,9 @@ export function mailVorschlaege(
     if (versandSchonVorbereitet(v)) return;
     const kontakt = v.contactId ? data.contacts.find((c) => c.id === v.contactId) : undefined;
     const contactId = kontakt ? kontakt.id : null;
-    const schluessel = `${v.art}|${contactId ?? `ohne:${v.roleName.trim().toLowerCase()}`}|${v.vorlageId ?? ''}`;
+    const vorlage = data.emailVorlagen.find((x) => x.id === v.vorlageId);
+    const jeLauf = vorlage && !nenntAllePlaene(vorlage) ? `|${v.posten[0].runId}` : '';
+    const schluessel = `${v.art}|${contactId ?? `ohne:${v.roleName.trim().toLowerCase()}`}|${v.vorlageId ?? ''}${jeLauf}`;
     const vorhanden = liste.find((x) => x.schluessel === schluessel);
     if (!vorhanden) {
       liste.push({ ...v, contactId, schluessel });

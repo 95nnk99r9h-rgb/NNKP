@@ -3,7 +3,8 @@
  * bietet der Dialog die E-Mails an, die die E-Mail-Regeln des Workflows jetzt
  * vorsehen (`mailVorschlaege` in domain/mailRegeln.ts) – nach dem Erledigen
  * des Schritts bzw. mit der gewählten Antwort und für jeden Schritt, der
- * dadurch neu ansteht. Je Empfänger und Vorlage eine Zeile mit dem Anlass, den
+ * dadurch neu ansteht. Je Empfänger und Vorlage – bei einer fest gewählten
+ * Vorlage für einen einzelnen Plan je Planlauf – eine Zeile mit dem Anlass, den
  * betroffenen Schritten, der Vorlage und einer E-Mail (bei mehreren Schritten
  * als Sammel-E-Mail); ein Haken zeigt, welche E-Mail schon vorbereitet ist.
  * Eine Versandmail, die vorher schon über „Versandmail …“ vorbereitet wurde,
