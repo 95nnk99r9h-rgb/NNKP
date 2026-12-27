@@ -1,10 +1,23 @@
 {
- "at": "2026-12-27T12:32:22Z",
- "runde": 6,
- "phase": "Fertig",
- "stufe": 0,
- "aktiv": [],
+ "at": "2026-12-27T12:35:34Z",
+ "runde": 7,
+ "phase": "Umsetzen",
+ "stufe": 3,
+ "aktiv": [
+  {
+   "name": "entwickler",
+   "mit": "chef",
+   "tut": "baut Import einfacher",
+   "seit": "2026-12-27T12:35:34Z"
+  }
+ ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T12:35:34Z",
+   "von": "chef",
+   "an": "entwickler",
+   "text": "drei Punkte vergeben"
+  },
   {
    "zeit": "2026-12-27T12:32:22Z",
    "von": "chef",
@@ -70,13 +83,7 @@
    "von": "einstufer",
    "an": "chef",
    "text": "14 Punkte bewertet"
-  },
-  {
-   "zeit": "2026-12-27T08:27:30Z",
-   "von": "chef",
-   "an": "einstufer",
-   "text": "14 Punkte bewerten"
   }
  ],
- "ergebnis": "2 online, 1 zurück"
+ "ergebnis": ""
 }
