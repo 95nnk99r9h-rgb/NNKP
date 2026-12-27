@@ -28,7 +28,7 @@
  * Anlegen zu sperren. Gegen das Schema des Pflichtenhefts prüft KaPlan die
  * Codierung nicht; sein Beispiel steht nur als Platzhalter im Feld.
  */
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import {
   abbruchHinweis,
   belegtEintrag,
@@ -1538,6 +1538,66 @@ export function PlanDialog({
       </Callout>
     ) : null;
 
+  /**
+   * Hinweis bzw. Frage zum gewählten Planverzeichnis oder Index: steht im Formular unter der
+   * auslösenden Eingabe (.pl-frage) und rollt ins Bild – am Ende des Formulars bliebe sie ungesehen.
+   */
+  const frage = verlaesstLauf ? (
+    <Callout ton="warn" icon="!">
+      Der Plan lief bisher im Planlauf „{verlaesstLauf.name}“ des Verzeichnisses mit. Als Einzelplan nimmt er
+      dessen Stand nicht mit{braucheLauf ? ' – sein neuer Planlauf beginnt von vorn' : ''}.
+      {verlaesstLauf.status === 'laufend' ? (
+        <>
+          {' '}
+          Soll der Stand mitgehen, wählen Sie wieder das bisherige Planverzeichnis und dann „Aus dem
+          Verzeichnislauf herauslösen …“.
+        </>
+      ) : null}
+    </Callout>
+  ) : wahlNoetig && eltern ? (
+    <AbgeschlossenesVerzeichnis
+      hinweis={`Der Planlauf des Planverzeichnisses „${eltern.nummer || eltern.titel}“ ist schon abgeschlossen. ${
+        bleibtImVerzeichnis ? `Wie soll Index ${texte.index} gelten?` : 'Wie soll der Plan laufen?'
+      }`}
+      wahl={planlaufWahl}
+      onWahl={setPlanlaufWahl}
+      eigen={
+        <>
+          <strong>Eigener Planlauf</strong> –{' '}
+          {vorhandenerLauf && !bleibtImVerzeichnis
+            ? 'sein bisheriger ist ersatzlos abgebrochen; ein neuer startet mit einem neuen Index.'
+            : `der Plan bleibt im Verzeichnis und durchläuft den Planlauf${bleibtImVerzeichnis ? ` mit Index ${texte.index}` : ''} selbst.`}
+          {braucheLauf && form.eingangSoll && form.eingangSoll < today()
+            ? ` Das Eingang Soll ${formatDate(form.eingangSoll)} liegt zurück – bitte prüfen.`
+            : ''}
+        </>
+      }
+      mit={
+        bleibtImVerzeichnis ? (
+          <>
+            <strong>Nur berichtigen – läuft im Verzeichnis mit</strong> – nur der Index ändert sich, der Plan gilt
+            weiter als abgeschlossen.
+          </>
+        ) : (
+          <>
+            <strong>Läuft im Verzeichnis mit</strong> – der Plan gilt sofort als abgeschlossen, etwa für
+            Nachgetragenes.
+          </>
+        )
+      }
+    />
+  ) : null;
+  const frageRef = useRef<HTMLDivElement>(null);
+  const frageZu = frage ? (form.parentId ?? 'einzelplan') : null;
+  useEffect(() => {
+    if (frageZu) frageRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [frageZu]);
+  const frageFeld = frage ? (
+    <div ref={frageRef} className="full pl-frage">
+      {frage}
+    </div>
+  ) : null;
+
   return (
     <>
       <Modal
@@ -1575,7 +1635,7 @@ export function PlanDialog({
         <div className="stack" style={{ gap: 16 }}>
           {/* Wo ein vorhandener Eintrag im Planlauf steht, steht oben – mit „Planlauf öffnen“ */}
           {doc ? laufStand : null}
-          <div className="form-grid">
+          <div className="form-grid pl-eintrag">
             <Field label="Art">
               <Select
                 value={form.kind}
@@ -1614,6 +1674,7 @@ export function PlanDialog({
                 />
               </Field>
             ) : null}
+            {neuerIndexImVerzeichnis ? null : frageFeld}
             <Field
               label="Planpaket"
               hint={
@@ -1662,6 +1723,7 @@ export function PlanDialog({
             >
               <TextInput value={form.index} onChange={(v) => set('index', v)} placeholder="ohne" />
             </Field>
+            {neuerIndexImVerzeichnis ? frageFeld : null}
             <Field label="Titel" full>
               <TextInput value={form.titel} onChange={(v) => set('titel', v)} />
             </Field>
@@ -1750,54 +1812,6 @@ export function PlanDialog({
               <TextArea value={form.bemerkung} onChange={(v) => set('bemerkung', v)} rows={2} />
             </Field>
           </div>
-
-          {verlaesstLauf ? (
-            <Callout ton="warn" icon="!">
-              Der Plan lief bisher im Planlauf „{verlaesstLauf.name}“ des Verzeichnisses mit. Als Einzelplan nimmt er
-              dessen Stand nicht mit{braucheLauf ? ' – sein neuer Planlauf beginnt von vorn' : ''}.
-              {verlaesstLauf.status === 'laufend' ? (
-                <>
-                  {' '}
-                  Soll der Stand mitgehen, wählen Sie wieder das bisherige Planverzeichnis und dann „Aus dem
-                  Verzeichnislauf herauslösen …“.
-                </>
-              ) : null}
-            </Callout>
-          ) : null}
-
-          {wahlNoetig && eltern ? (
-            <AbgeschlossenesVerzeichnis
-              hinweis={`Der Planlauf des Planverzeichnisses „${eltern.nummer || eltern.titel}“ ist schon abgeschlossen. ${
-                bleibtImVerzeichnis ? `Wie soll Index ${texte.index} gelten?` : 'Wie soll der Plan laufen?'
-              }`}
-              wahl={planlaufWahl}
-              onWahl={setPlanlaufWahl}
-              eigen={
-                <>
-                  <strong>Eigener Planlauf</strong> –{' '}
-                  {vorhandenerLauf && !bleibtImVerzeichnis
-                    ? 'sein bisheriger ist ersatzlos abgebrochen; ein neuer startet mit einem neuen Index.'
-                    : `der Plan bleibt im Verzeichnis und durchläuft den Planlauf${bleibtImVerzeichnis ? ` mit Index ${texte.index}` : ''} selbst.`}
-                  {braucheLauf && form.eingangSoll && form.eingangSoll < today()
-                    ? ` Das Eingang Soll ${formatDate(form.eingangSoll)} liegt zurück – bitte oben prüfen.`
-                    : ''}
-                </>
-              }
-              mit={
-                bleibtImVerzeichnis ? (
-                  <>
-                    <strong>Nur berichtigen – läuft im Verzeichnis mit</strong> – nur der Index ändert sich, der Plan gilt
-                    weiter als abgeschlossen.
-                  </>
-                ) : (
-                  <>
-                    <strong>Läuft im Verzeichnis mit</strong> – der Plan gilt sofort als abgeschlossen, etwa für
-                    Nachgetragenes.
-                  </>
-                )
-              }
-            />
-          ) : null}
 
           {braucheLauf ? (
             <>
