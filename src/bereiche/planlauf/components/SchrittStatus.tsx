@@ -244,7 +244,7 @@ type Stufe = { art: 'schritt' } | { art: 'antwort'; stepId: ID } | { art: 'datum
 
 /** Zweiter Klick eines Doppelklicks am Haken: so kurz nach dem vorigen und so nah daran (Pixel). */
 const DOPPELKLICK_MS = 500;
-const DOPPELKLICK_WEITE = 10;
+export const DOPPELKLICK_WEITE = 10;
 
 /**
  * Nach einem Klick am Haken oder in seinem Menü: Der zweite Klick eines Doppelklicks geht ins
