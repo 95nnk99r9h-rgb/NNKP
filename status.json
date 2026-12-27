@@ -1,17 +1,35 @@
 {
- "at": "2026-12-27T07:31:46Z",
+ "at": "2026-12-27T07:41:59Z",
  "runde": 4,
- "phase": "Umsetzen",
- "stufe": 4,
+ "phase": "Abnahme",
+ "stufe": 5,
  "aktiv": [
   {
-   "name": "entwickler",
-   "mit": "chef",
-   "tut": "Index im Excel-Import",
-   "seit": "2026-12-27T07:31:46Z"
+   "name": "abnahme-code",
+   "mit": "entwickler",
+   "tut": "liest drei Änderungen",
+   "seit": "2026-12-27T07:41:59Z"
+  },
+  {
+   "name": "abnahme-nutzer",
+   "mit": "entwickler",
+   "tut": "prüft im Browser",
+   "seit": "2026-12-27T07:41:59Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T07:41:59Z",
+   "von": "entwickler",
+   "an": "abnahme-nutzer",
+   "text": "3 Punkte umgesetzt"
+  },
+  {
+   "zeit": "2026-12-27T07:41:59Z",
+   "von": "entwickler",
+   "an": "abnahme-code",
+   "text": "3 Punkte umgesetzt"
+  },
   {
    "zeit": "2026-12-27T07:31:46Z",
    "von": "chef",
@@ -71,18 +89,6 @@
    "von": "entwickler",
    "an": "abnahme-nutzer",
    "text": "Suche fertig"
-  },
-  {
-   "zeit": "2026-12-27T03:56:23Z",
-   "von": "einstufer",
-   "an": "chef",
-   "text": "17 Punkte eingestuft"
-  },
-  {
-   "zeit": "2026-12-27T03:52:44Z",
-   "von": "chef",
-   "an": "einstufer",
-   "text": "17 Punkte einstufen"
   }
  ],
  "ergebnis": ""
