@@ -35,6 +35,8 @@
  * und Wiederholen) und gibt sie erst mit „Speichern“ bzw. „Übernehmen“ zurück.
  * „Drucken / PDF …“ im Kopf druckt diesen Stand – auch ungespeichert
  * (components/WorkflowDruck.tsx).
+ * „Zurück“ des Browsers wirkt wie Escape – mit Änderungen fragt der Editor
+ * nach –, beim Neuladen fragt der Browser (`useVerlassenAbfangen`).
  * Er wird über ein Portal an `document.body` gehängt, weil er auch aus einem
  * Dialog heraus geöffnet wird, dessen Hintergrundfilter fest positionierte
  * Elemente sonst einschließt.
@@ -109,6 +111,7 @@ import {
 } from '../domain/mailRegeln';
 import { tageEinheit, tageText } from '../domain/zaehlweise';
 import { newId, useStore } from '../store/store';
+import { useVerlassenAbfangen } from '../lib/verlassen';
 import { KATALOG_GEWERKE, artVon, gewerkRang, kuerzelDerBezeichnung } from '../../../gemeinsam/funktionskatalog';
 import { FunktionsAuswahl, type FunktionsWahl } from './FunktionsAuswahl';
 import { useToast } from '../../../shared/toast';
@@ -375,6 +378,18 @@ export function WorkflowEditor({
     else onClose();
   }, [geaendert, onClose]);
 
+  /** Escape und „Zurück“ des Browsers: schließt, was zuoberst offen ist – zuletzt den Editor (mit Rückfrage). */
+  const einenSchrittZurueck = useCallback(() => {
+    if (verwerfenFrage) setVerwerfenFrage(false);
+    else if (druckOffen) setDruckOffen(false);
+    else if (menuOffen) setMenuOffen(false);
+    // Liegen die Schrittdetails als Blatt (schmal) oder Schublade (mittel) über der Fläche,
+    // schließen sich zuerst sie – wie in der Baubetriebsplanung
+    else if ((schmal || mittel) && auswahl) setAuswahl(null);
+    else schliessen();
+  }, [auswahl, druckOffen, menuOffen, mittel, schliessen, schmal, verwerfenFrage]);
+  useVerlassenAbfangen(geaendert, einenSchrittZurueck);
+
   /* ---------------------------------------------------------------- */
   /* Tastatur                                                          */
   /* ---------------------------------------------------------------- */
@@ -386,13 +401,7 @@ export function WorkflowEditor({
         if (e.target instanceof Element && e.target.closest('[role="combobox"][aria-expanded="true"]')) return;
         // Der Editor liegt über anderen Dialogen – Escape gilt nur ihm
         e.stopPropagation();
-        if (verwerfenFrage) setVerwerfenFrage(false);
-        else if (druckOffen) setDruckOffen(false);
-        else if (menuOffen) setMenuOffen(false);
-        // Liegen die Schrittdetails als Blatt (schmal) oder Schublade (mittel) über der Fläche,
-        // schließt Escape zuerst sie – wie in der Baubetriebsplanung
-        else if ((schmal || mittel) && auswahl) setAuswahl(null);
-        else schliessen();
+        einenSchrittZurueck();
         return;
       }
       const mod = e.ctrlKey || e.metaKey;
@@ -409,7 +418,7 @@ export function WorkflowEditor({
     };
     window.addEventListener('keydown', taste, true);
     return () => window.removeEventListener('keydown', taste, true);
-  }, [auswahl, druckOffen, menuOffen, mittel, rueckgaengig, schliessen, schmal, verwerfenFrage, wiederholen]);
+  }, [druckOffen, einenSchrittZurueck, rueckgaengig, verwerfenFrage, wiederholen]);
 
   /* ---------------------------------------------------------------- */
   /* Darstellung                                                       */
