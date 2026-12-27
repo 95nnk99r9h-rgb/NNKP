@@ -3,6 +3,23 @@
 Neueste Runde oben. Je Runde: Datum, Schwerpunkt, Befunde (gemeldet / bestätigt), umgesetzte Punkte
 mit den Noten der beiden Abnahmen, Zurückgenommenes mit Grund, Pull Request.
 
+## Runde 8 – 27.12.2026
+
+**Schwerpunkt:** E-Mail-Vorlagen (aus dem Backlog, ohne neue Tests; Daten-Fassung 23).
+
+**Befunde:** keine neuen gemeldet; umgesetzt sind zwei bestätigte Punkte aus Runde 5.
+
+| Umgesetzt | Code | Nutzer |
+| --- | --- | --- |
+| Erinnerung, Mahnung, „Freigabe erteilt“, „Versand / Übergabe“ und „Rückmeldung mit Prüfvermerken“ nennen den Plan mit Index bzw. Ausgabe; unveränderte Vorlagen vorhandener Bestände werden umgestellt, Betreff und Text je für sich (Nr. 66) | 5 | 5 |
+| Neue Vorlage „Sammelmahnung“; beim gesammelten Erinnern je Person vorgewählt, wenn etwas überfällig ist; „unter 1 Arbeitstag“ statt „0 Arbeitstage“ (Nr. 64) | 4 | 5 |
+
+**Nachgebessert:** Beide Punkte einmal (Nr. 66 zuerst Code 3, Nr. 64 zuerst Code 3 und Nutzer 3): Die Mahnung aus
+Beständen bis Fassung 13 blieb beim alten Text; Schritte, die im Plan sind, standen nach einer
+Sammelmahnung als „Mahnung“ im Vermerk und in der Chronik.
+
+**Zurückgenommen:** nichts. **Offen:** Backlog Nr. 85 und 86 neu.
+
 ## Runde 7 – 27.12.2026
 
 **Schwerpunkt:** Funktionen-Import, Übersicht, E-Mails (aus dem Backlog, ohne neue Tests).

@@ -721,8 +721,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   * `domain/erinnerung.ts` vorbereitete E-Mails an einem Schritt: Wie eine heißt, sagt für
     Fristenliste, Planlauf, Änderungsprotokoll und Chronik allein `emailArt`; wann zuletzt erinnert
     wurde, allein `letzteErinnerungVon` (Versand-, Übergabe- und Freigabemails zählen nicht) – nicht
-    `RunStep.letzteErinnerung`, das die letzte E-Mail jeder Art nennt; welchen Anlass eine E-Mail über
-    mehrere Schritte an jedem vermerkt, allein `vermerkAnlass` (Mahnung nur am Überfälligen),
+    `RunStep.letzteErinnerung`, das die letzte E-Mail jeder Art nennt; welchen Anlass `SammelErinnern`
+    je Schritt vermerkt, allein `vermerkAnlass` (Mahnung nur am Überfälligen),
   * `domain/abgleich.ts` selektiver Abgleich mit einer Sicherung; Verweise zwischen Objekten
     stehen zentral in `VERWEISFELDER`. Funktionen ordnet er über die Kennung zu, dann über die
     Kennung ohne angehängtes „~Gewerk“ bei gleichem Gewerk (`kennungOhneGewerk`, auch für
