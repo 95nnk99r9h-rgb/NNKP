@@ -704,11 +704,11 @@ function TodoGruppe({
             aria-label={projekt ? `Neue Aufgabe zu ${projektText(projekt)}` : 'Neue Aufgabe ohne Projekt'}
             autoFocus
           />
-          <input
+          <TextInput
             type="date"
             className="input w-auto flex-none"
             value={neu.termin}
-            onChange={(e) => setNeu((n) => ({ ...n, termin: e.target.value }))}
+            onChange={(termin) => setNeu((n) => ({ ...n, termin }))}
             aria-label="Fällig am"
             title="Fällig am"
           />

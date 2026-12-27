@@ -189,7 +189,11 @@ sie erst an, sobald Bezeichnung, Frist, Funktion oder Art vom Schritt abweichen
 (im Dialog „Schritt einfügen“ stets) – nach derselben Prüfung (`weichtAb` in `SchrittDialog`,
 `src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx`), nach der beim
 Speichern `abweichung` gesetzt wird; Person, Nachweis, Bemerkung, Eingang, Ist
-und ein Soll von Hand zählen nicht. Ein Soll von Hand
+und ein Soll von Hand zählen nicht. Was das Speichern sperrt (`fehler` in `SchrittDialog`), steht
+nach dem ersten Versuch am Feld (`.pll-fehlt`, `role="alert"`, das Feld mit `aria-invalid`), und der
+Fokus geht an das erste dieser Felder: Bezeichnung, Texte der Antworten, Frist (`fristLesen`: ganze
+Zahl von 0 bis 999), Eingang und Ist (höchstens heute), Freigabedatum, Soll-Termin – Meldungen siehe
+Abschnitt 6. Frist, Eingang sowie Ist und Freigabedatum in der Zukunft sperren nur, wenn sie geändert sind. Ein Soll von Hand
 setzt `abweichung` nicht. Der Grund steht im Änderungsprotokoll („Soll von „…“
 von Hand gesetzt: …“ mit „(Grund: …)“ – bei einer Seite aus einer früheren Fassung auch „auf
 Wunsch von …“ –, geänderte Angaben:
@@ -643,6 +647,12 @@ Feiertage … und …“; die verschobenen Soll-Termine stehen dort nie.
   dafür `data-fokus-liste` (`Card` in `src/shared/ui.tsx` reicht weitere Attribute durch).
   Öffnet der Abschluss einen Dialog – etwa „E-Mail senden“ –, greift das erst, wenn er
   geschlossen ist, ob mit Escape oder „Schließen“.
+* **Datumsfelder** (alle Bereiche; `TextInput` mit `type="date"` in `src/shared/ui.tsx`): Ein
+  zweistellig getipptes Jahr (im Feld „0027“) wird zu 20JJ (`jahrhundertErgaenzen` in
+  `src/shared/dates.ts`) – beim Verlassen des Feldes, bei Enter und bei Tab, nicht beim Tippen.
+  Verlässt ein Mausklick das Feld, geschieht es beim Loslassen der Taste vor dem `click`
+  (`beimVerlassen`), spätestens nach 500 ms; über einem gesperrten Knopf schon bei `pointerup`, damit
+  dieser Klick zählt.
 * **Dialoge** (alle Bereiche; `Modal` in `src/shared/ui.tsx`, `role="dialog"` mit
   `aria-modal` und `aria-labelledby` auf den Titel; der Fuß `.modal-footer` bricht
   bei vielen oder langen Knöpfen um, `flex-wrap` in `src/shared/global.css`): Beim Öffnen behält ein Feld mit
@@ -1066,10 +1076,14 @@ Verwendet werden ausschließlich die von Vite bereitgestellten Werte:
 | „Bitte einen Grund angeben.“ | `src/bereiche/planlauf/components/AbbruchDialog.tsx`, `src/bereiche/planlauf/components/Terminnachweis.tsx` | Abbruch bzw. „Basis neu festlegen“ ohne Begründung. |
 | „Bitte einen Grund für … angeben.“ | `src/bereiche/planlauf/components/Terminnachweis.tsx` | „Verzug zuordnen“: Tage für eine Seite ohne Grund. |
 | „Bitte den Eingang des neuen Durchlaufs angeben.“ | `src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx` | „Wieder öffnen …“ als erneute Bearbeitung ohne Eingang. |
-| „Bitte ein Ist-Datum angeben – zum Zurücknehmen „Wieder öffnen“ verwenden.“ | `src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx` | „Schritt anpassen“: Ist eines erledigten Schritts geleert. |
-| „Bitte den Soll-Termin angeben.“ | `src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx` | „Soll-Termin festsetzen“ ohne Datum. |
+| „Bitte einen Namen angeben.“ | `src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx` | „Schritt anpassen“/„Schritt einfügen“ ohne Bezeichnung; am Feld. |
+| „Bitte eine ganze Zahl von 0 bis 999 angeben.“ | `src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx` | „Schritt anpassen“/„Schritt einfügen“: Frist leer oder ungültig (etwa „2,5“); am Feld. |
+| „Der Eingang darf nicht in der Zukunft liegen.“ / „Das Ist-Datum darf nicht in der Zukunft liegen.“ | `src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx` | „Schritt anpassen“: Eingang bzw. Ist auf einen Tag nach heute geändert; am Feld. |
+| „Bitte den Eingang angeben.“ | `src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx` | „Schritt anpassen“: Eingang geleert; am Feld. |
+| „Bitte ein Ist-Datum angeben – zum Zurücknehmen „Wieder öffnen“ verwenden.“ | `src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx` | „Schritt anpassen“: Ist eines erledigten Schritts geleert; am Feld. |
+| „Bitte den Soll-Termin angeben.“ | `src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx` | „Soll-Termin festsetzen“ ohne Datum; am Feld. |
 | „Bitte eine Stelle zum Einfügen wählen.“ | `src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx` | „Schritt einfügen“ ohne Einfügestelle. |
-| „Eine Entscheidung braucht mindestens zwei Antworten.“ / „Bitte jeder Antwort einen Text geben.“ / „Zwei Antworten haben denselben Text.“ | `src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx` | „Schritt einfügen“ einer Entscheidung: zu wenige, leere oder doppelte Antworten. |
+| „Eine Entscheidung braucht mindestens zwei Antworten.“ / „Bitte jeder Antwort einen Text geben.“ / „Zwei Antworten haben denselben Text.“ | `src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx` | „Schritt einfügen“ einer Entscheidung: zu wenige (Kurzmeldung), leere oder doppelte Antworten (an den Antworten). |
 | „Dort lässt sich kein Schritt einfügen – dahinter ist schon etwas erledigt.“ | `src/bereiche/planlauf/domain/abschluss.ts` | Die gewählte Stelle ist nicht (mehr) zulässig (`einfuegenMoeglich`). |
 | „Bitte ein Planpaket wählen.“ | `src/bereiche/planlauf/components/PlanlisteAktionen.tsx` | „Planpaket zuweisen“ ohne Ziel. |
 | „Bitte ein Planverzeichnis wählen.“ | `src/bereiche/planlauf/components/PlanlisteAktionen.tsx` | „Planverzeichnis zuordnen“ ohne Ziel. |

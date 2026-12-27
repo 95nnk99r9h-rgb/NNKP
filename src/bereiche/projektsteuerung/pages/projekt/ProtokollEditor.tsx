@@ -831,11 +831,11 @@ export function ProtokollEditor({
                         {istA ? (
                           <>
                             <div className="ps-termin">
-                              <input
+                              <TextInput
                                 type="date"
                                 className={`input ps-kompakt ${spaet ? 'ps-spaet' : ''}`}
                                 value={e.termin}
-                                onChange={(ev) => patch({ termin: ev.target.value })}
+                                onChange={(termin) => patch({ termin })}
                                 aria-label="Termin"
                               />
                             </div>
@@ -1316,11 +1316,11 @@ function ZeileArt({
       ) : null}
       {z.typ === 'A' ? (
         <>
-          <input
+          <TextInput
             type="date"
             className={`input ps-kompakt ${spaet ? 'ps-spaet' : ''}`}
             value={z.termin}
-            onChange={(ev) => onAendern({ termin: ev.target.value })}
+            onChange={(termin) => onAendern({ termin })}
             aria-label="Termin der Ergänzung"
           />
           {entfaellt ? (

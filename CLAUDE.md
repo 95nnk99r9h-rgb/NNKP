@@ -212,6 +212,11 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   `vorschlag` an `TextInput` (bzw. `EntwurfFeld`; an einem eigenen `<input>` die Klasse
   `input vorschlag`) – in Schriftfarbe, nicht grau. Gesperrte Felder (`:disabled`) zeigen ihren
   Wert in Schriftfarbe auf `--bg-subtle`, nicht blass (beides in `global.css`).
+  **Datumsfelder immer über `TextInput type="date"`**, kein eigenes `<input type="date">`: Nur dort
+  wird aus einem zweistellig getippten Jahr 20JJ (`jahrhundertErgaenzen` in `src/shared/dates.ts`) –
+  beim Verlassen, bei Enter und Tab, nicht beim Tippen und nicht in `parseISO`. Bei Enter geschieht
+  es, bevor `onKeyDown` des Feldes läuft, bei einem Mausklick beim Loslassen vor dem `click` – so
+  speichert der Knopf das ergänzte Datum und rückt nicht unter dem Zeiger weg.
 * **Knöpfe:** `.btn` weiße Pille mit feiner Linie, `.btn-primary` blaue Pille – **ein** Hauptknopf
   je Ansicht –, `.btn-ghost`, `.btn-outline`, `.btn-icon` (rund). Löschen: der Auslöser ist
   `.btn-danger` (rote Schrift), die Bestätigung `.btn-primary.btn-rot` (rot gefüllt) – nicht per
@@ -1152,7 +1157,11 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   danach von der Fristenrechnung nicht mehr geändert, nur noch ausdrücklich – außer am ersten
   Schritt im ersten Durchlauf (`istErsterSchritt`): Solange er offen ist, folgt sein Eingang dem
   früheren Datum aus Start und Eingang Soll, fest wird er erst beim Erledigen (in „Schritt
-  anpassen“ hat er kein Feld „Eingang“).
+  anpassen“ hat er kein Feld „Eingang“). Was in „Schritt anpassen“/„Schritt einfügen“ das Speichern
+  sperrt, steht als Meldung am Feld (`fehler` in `SchrittDialog`), der Fokus geht an das erste: Frist
+  ganze Arbeitstage von 0 bis 999 (`fristLesen`, nichts still umrechnen), Ist und Eingang höchstens
+  heute – Frist, Ist und Eingang nur, wenn sie geändert sind, damit ein älterer Bestand bearbeitbar
+  bleibt. Ein Soll vor dem Eingang sperrt nicht.
 * Wer löscht, hinterlässt einen Löschvermerk in `AppData.geloescht` (`loeschvermerk` bzw. die
   Löschfunktionen in `domain/bestand.ts`) – der Abgleich braucht ihn. Neue Verweisfelder in `VERWEISFELDER`
   (`domain/abgleich.ts`) eintragen.

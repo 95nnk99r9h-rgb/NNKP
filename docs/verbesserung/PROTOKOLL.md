@@ -3,6 +3,25 @@
 Neueste Runde oben. Je Runde: Datum, Schwerpunkt, Befunde (gemeldet / bestätigt), umgesetzte Punkte
 mit den Noten der beiden Abnahmen, Zurückgenommenes mit Grund, Pull Request.
 
+## Runde 5 – 27.12.2026
+
+**Schwerpunkt:** Übersicht, Fristen und Erinnerungen, E-Mails.
+
+**Befunde:** 20 gemeldet, zu 15 Punkten zusammengefasst: 13 ganz oder teilweise bestätigt (Backlog ab
+Nr. 62), einer verworfen (Zählung „Angekündigt“ im Projekt ist beschriebene Absicht), einer ein Wunsch.
+Gut: Alle nachgerechneten Fristen stimmen, Kacheln, Seitenleiste und Fristenliste zählen dasselbe.
+
+| Umgesetzt | Code | Nutzer |
+| --- | --- | --- |
+| Datumsfelder: „20.01.27“ wird zu 2027 statt 1927, in allen drei Bereichen (Nr. 38) | 4 | 4 |
+| „Schritt anpassen“ und „Schritt einfügen“ melden eine ungültige Frist sowie Ist und Eingang in der Zukunft am Feld (Nr. 20) | 4 | 5 |
+
+**Nachgebessert:** Nach der Abnahme drei Kleinigkeiten, vom Chef im Browser nachgeprüft: Der erste Klick auf
+einen noch gesperrten Knopf zählt, ein geleerter Eingang wird gemeldet, ein unverändertes Freigabedatum
+in der Zukunft sperrt nicht.
+
+**Zurückgenommen:** nichts. **Offen:** Backlog Nr. 62 bis 80 neu, Fragen 10 bis 13.
+
 ## Runde 4 – 27.12.2026
 
 **Schwerpunkt:** Pläne und Planverzeichnisse – Import und Zuordnung (aus dem Backlog, ohne neue Tests).

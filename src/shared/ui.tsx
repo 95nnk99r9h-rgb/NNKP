@@ -4,8 +4,10 @@
  */
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ChangeEvent, CSSProperties, HTMLAttributes, ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { motion } from 'framer-motion';
 import { BalkenFuellung, FEDER_STRAFF, Zaehler, hoverLift } from './bewegung';
+import { jahrhundertErgaenzen } from './dates';
 import { Icon, type IconName } from './icons';
 
 /** Karte; weitere Attribute gehen an das Element (etwa `data-fokus-liste`, src/shared/fokus.ts). */
@@ -117,13 +119,62 @@ export type TextInputProps = {
   vorschlag?: string;
 } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>;
 
+/**
+ * Führt `aktion` beim Verlassen eines Feldes aus – verlässt es ein Mausklick, erst beim Loslassen der
+ * Taste und noch vor dessen `click`. Ändert die Aktion die Höhe des Formulars (ein Hinweis kommt oder
+ * geht), rückte der gedrückte Knopf sonst unter dem Zeiger weg, und der Klick ginge verloren. Ein
+ * gesperrter Knopf meldet nur `pointerup`: Hebt die Aktion seine Sperre dort auf, zählt der Klick noch.
+ */
+function beimVerlassen(aktion: () => void) {
+  if (!document.documentElement.matches(':active')) {
+    aktion();
+    return;
+  }
+  const ausfuehren = () => {
+    window.removeEventListener('mouseup', ausfuehren, true);
+    window.removeEventListener('pointerup', beiGesperrtem, true);
+    window.clearTimeout(frist);
+    flushSync(aktion);
+  };
+  const beiGesperrtem = (e: PointerEvent) => {
+    if (e.target instanceof Element && e.target.closest(':disabled')) ausfuehren();
+  };
+  window.addEventListener('mouseup', ausfuehren, true);
+  window.addEventListener('pointerup', beiGesperrtem, true);
+  // Bleibt das Loslassen aus (Ziehen, Kontextmenü), gilt die Eingabe trotzdem
+  const frist = window.setTimeout(ausfuehren, 500);
+}
+
+/**
+ * Eingabefeld. Ein Datumsfeld (`type="date"`) ergänzt beim Verlassen und bei Enter oder Tab das
+ * Jahrhundert eines zweistelligen Jahres (`jahrhundertErgaenzen`) – nicht beim Tippen. Deshalb kein
+ * eigenes `<input type="date">` in den Ansichten.
+ */
 export function TextInput({ value, onChange, vorschlag, ...rest }: TextInputProps) {
+  const jahrErgaenzen = (feld: HTMLInputElement) => {
+    const datum = jahrhundertErgaenzen(feld.value);
+    if (datum !== feld.value) onChange(datum);
+  };
   return (
     <input
       className="input"
       value={value}
       onChange={(e: ChangeEvent<HTMLInputElement>) => onChange(e.target.value)}
       {...rest}
+      {...(rest.type === 'date'
+        ? {
+            // In der Capture-Phase und sofort gezeichnet: `onKeyDown` des Feldes (`beiEnter`) läuft
+            // danach und sieht schon das ergänzte Datum – sonst speicherte Enter das alte
+            onBlurCapture: (e: React.FocusEvent<HTMLInputElement>) => {
+              const feld = e.currentTarget;
+              if (jahrhundertErgaenzen(feld.value) !== feld.value) beimVerlassen(() => jahrErgaenzen(feld));
+            },
+            onKeyDownCapture: (e: React.KeyboardEvent<HTMLInputElement>) => {
+              const feld = e.currentTarget;
+              if (e.key === 'Enter' || e.key === 'Tab') flushSync(() => jahrErgaenzen(feld));
+            },
+          }
+        : null)}
       {...(vorschlag ? { className: `${rest.className ?? 'input'} vorschlag`, placeholder: vorschlag } : null)}
     />
   );

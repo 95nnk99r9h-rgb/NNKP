@@ -1309,7 +1309,10 @@ noch ergänzen, ändern oder entfernen – **individuelle Abweichungen** wirken 
 jeweiligen Lauf und sind als solche gekennzeichnet. Als Abweichung zählen eine geänderte
 Bezeichnung, Art, Funktion oder Frist und ein eingefügter Schritt; nur dann nennt der Dialog
 *Schritt anpassen* die Änderung „(individuelle Abweichung)“. Ein Soll von Hand samt Grund,
-Person, Nachweis, Bemerkung oder Ist sind keine Abweichung.
+Person, Nachweis, Bemerkung oder Ist sind keine Abweichung. Die Frist ist eine ganze Zahl von 0 bis
+999, Ist und Eingang liegen höchstens heute: Passt eine Eingabe nicht, steht die Meldung am Feld, und
+gespeichert wird erst nach dem Berichtigen. Ein unveränderter Wert aus einem älteren Bestand sperrt
+nicht; ein Soll vor dem Eingang bleibt mit Hinweis erlaubt.
 
 **Zurück** oben im Planlauf führt dorthin, woher er geöffnet wurde – zur Planliste, zu *Fristen &
 Erinnerungen* oder zur Übersicht (der Tooltip sagt, wohin) –, sonst in den Reiter *Planläufe*. Die
@@ -3335,6 +3338,8 @@ Menüleiste, die selbst eine Karte ist:
   Antworten „Ja“/„Nein“, im Terminnachweis die Tage „0“ –, steht in Schriftfarbe wie ein
   Eintrag (`vorschlag` an `TextInput`). Gesperrte Felder (etwa der Projektname im Assistenten des
   Pflichtenhefts) zeigen ihren Wert ebenfalls in Schriftfarbe, auf grauer Fläche.
+  In Datumsfeldern genügt ein zweistelliges Jahr: „20.01.27“ wird beim Verlassen des Feldes, mit Enter
+  oder Tab zum 20.01.2027 (in allen drei Bereichen, `TextInput`).
 * **Symbole:** Lucide-Icons (`lucide-react`) über `Icon` in `src/shared/icons.tsx`.
 * **Bewegung** (`framer-motion`, `src/shared/bewegung.tsx`): Anklickbare Karten und Kennzahlen
   heben sich beim Überfahren an, Kennzahlen zählen hoch, Fortschrittsbalken wachsen, die Fläche des

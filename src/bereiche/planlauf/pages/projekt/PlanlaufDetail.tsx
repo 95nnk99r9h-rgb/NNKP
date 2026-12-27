@@ -21,7 +21,8 @@
  * Dialoge merken sich nur IDs und lesen Lauf und Schritt nach jedem
  * Store-Update frisch – der Lauf kommt bei jeder Änderung neu aus `data`.
  */
-import { useMemo, useRef, useState, type MouseEvent } from 'react';
+import { useId, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { flushSync } from 'react-dom';
 import {
   ampelFuerSchritt,
   erledigteUebernehmen,
@@ -532,12 +533,11 @@ export function PlanlaufDetail({
             </button>
             <label className="pl-ist-feld" title="Tag der Erledigung – höchstens heute">
               <span>Ist</span>
-              <input
+              <TextInput
                 type="date"
-                className="input"
                 value={istWahl[step.id] ?? today()}
                 max={today()}
-                onChange={(e) => setIstWahl((alt) => ({ ...alt, [step.id]: e.target.value }))}
+                onChange={(ist) => setIstWahl((alt) => ({ ...alt, [step.id]: ist }))}
               />
             </label>
             {step.eingangIst && (istWahl[step.id] ?? today()) < step.eingangIst ? (
@@ -1755,7 +1755,8 @@ type SchrittForm = {
   contactId: string | null;
   /** Person von Hand gewählt – sie bleibt trotz neuer Besetzung stehen. */
   contactManuell: boolean;
-  fristTage: number;
+  /** Frist, wie sie im Feld steht – gelesen mit `fristLesen`. */
+  frist: string;
   sollManuell: boolean;
   sollDatum: string;
   /** Freiwillig: Grund eines Solls von Hand (siehe RunStep.sollGrund). */
@@ -1770,6 +1771,15 @@ type SchrittForm = {
   versandAnliegen: VersandAnliegen | null;
 };
 
+/** Felder des Schritts, an denen eine Meldung das Speichern sperren kann. */
+type PruefFeld = 'name' | 'antworten' | 'frist' | 'eingangIst' | 'istDatum' | 'freigabeDatum' | 'sollDatum';
+
+/** Frist aus dem Eingabefeld: ganze Arbeitstage von 0 bis 999 wie im Workflow-Editor, sonst `null` – umgerechnet wird nichts. */
+function fristLesen(text: string): number | null {
+  const frist = text.trim();
+  return /^\d+$/.test(frist) && Number(frist) <= 999 ? Number(frist) : null;
+}
+
 /**
  * Schritt anpassen (mit `stepId`) bzw. einfügen. Kein Statusfeld – der Status
  * ändert sich nur über Erledigt, Überspringen und Wieder öffnen. Das Ist ist
@@ -1779,7 +1789,9 @@ type SchrittForm = {
  * Abweichung. Beim Einfügen: Antworten einer Entscheidung („Ja“ weiter, „Nein“
  * zurück mit Nacharbeit), Hinweis hinter einem Versandschritt und E-Mail-Regeln
  * wie `uebergabeRegeln`. Alles in einem Schritt über `aenderungenAnwenden` bzw.
- * `schrittImLaufEinfuegen`.
+ * `schrittImLaufEinfuegen`. Was das Speichern sperrt (`fehler`), steht am Feld;
+ * Frist, Ist, Eingang und Freigabedatum nur, wenn sie geändert sind – ein älterer Bestand mit
+ * einem Tag in der Zukunft bleibt so bearbeitbar.
  */
 function SchrittDialog({
   project,
@@ -1809,7 +1821,7 @@ function SchrittDialog({
     roleName: step?.roleName ?? '',
     contactId: step?.contactId ?? null,
     contactManuell: step?.contactManuell ?? false,
-    fristTage: step?.fristTage ?? 5,
+    frist: String(step?.fristTage ?? 5),
     sollManuell: step?.sollManuell ?? false,
     sollDatum: step?.sollDatum ?? today(),
     sollGrund: step?.sollGrund ?? '',
@@ -1822,6 +1834,10 @@ function SchrittDialog({
     versandAnliegen: step?.versandAnliegen ?? null,
   });
   const [frage, setFrage] = useState(false);
+  /** Nach dem ersten gesperrten Speichern stehen die Meldungen an den Feldern. */
+  const [geprueft, setGeprueft] = useState(false);
+  const formular = useRef<HTMLDivElement>(null);
+  const meldungId = useId();
 
   // Einfügeposition: Vorgabe direkt hinter dem (ersten) anstehenden Schritt
   const mitEingangSoll = Boolean(data.documents.find((d) => d.id === run.documentId)?.eingangSoll);
@@ -1944,6 +1960,46 @@ function SchrittDialog({
       .sort()
       .pop() ?? null;
 
+  /** Frist in Arbeitstagen – unverändert wie gespeichert, `null` bei einer ungültigen Eingabe. */
+  const fristTage = step && form.frist === String(step.fristTage) ? step.fristTage : fristLesen(form.frist);
+
+  /** Texte der Antworten, die fehlen oder doppelt sind. */
+  const antwortFehler = (a: AntwortEntwurf): string => {
+    const text = a.text.trim().toLowerCase();
+    if (!text) return 'Bitte jeder Antwort einen Text geben.';
+    return antworten.some((b) => b.id !== a.id && b.text.trim().toLowerCase() === text) ? 'Zwei Antworten haben denselben Text.' : '';
+  };
+
+  // Was das Speichern sperrt – je Feld eine Meldung
+  const fehler: Partial<Record<PruefFeld, string>> = {};
+  if (!form.name.trim()) fehler.name = 'Bitte einen Namen angeben.';
+  if (!step && form.typ === 'entscheidung') fehler.antworten = antworten.map(antwortFehler).find(Boolean);
+  if (fristTage === null) fehler.frist = 'Bitte eine ganze Zahl von 0 bis 999 angeben.';
+  if (step && eingangAenderbar && form.eingangIst !== step.eingangIst) {
+    if (!form.eingangIst) fehler.eingangIst = 'Bitte den Eingang angeben.';
+    else if (form.eingangIst > today()) fehler.eingangIst = 'Der Eingang darf nicht in der Zukunft liegen.';
+  }
+  if (step && erledigt) {
+    if (!form.istDatum) fehler.istDatum = 'Bitte ein Ist-Datum angeben – zum Zurücknehmen „Wieder öffnen“ verwenden.';
+    else if (form.istDatum !== step.istDatum && form.istDatum > today()) {
+      fehler.istDatum = 'Das Ist-Datum darf nicht in der Zukunft liegen.';
+    }
+    if (step.nachweis === 'freigabe' && form.freigabeDatum !== (step.freigabeDatum ?? '') && form.freigabeDatum > today()) {
+      fehler.freigabeDatum = 'Das Freigabedatum darf nicht in der Zukunft liegen.';
+    }
+  }
+  if (form.sollManuell && !form.sollDatum) fehler.sollDatum = 'Bitte den Soll-Termin angeben.';
+
+  /** Meldung unter dem Feld und die Kennzeichnung am Feld selbst (`markiert`). */
+  const meldung = (feld: PruefFeld) =>
+    geprueft && fehler[feld] ? (
+      <span id={`${meldungId}-${feld}`} className="pll-fehlt" role="alert">
+        {fehler[feld]}
+      </span>
+    ) : null;
+  const markiert = (feld: PruefFeld) =>
+    geprueft && fehler[feld] ? { 'aria-invalid': true, 'aria-describedby': `${meldungId}-${feld}` } : {};
+
   /**
    * Ob die Änderung vom Workflow abweicht: Bezeichnung, Frist, Funktion oder Art –
    * ein eingefügter Schritt stets. Ein Soll von Hand (samt Grund) ist keine
@@ -1954,19 +2010,19 @@ function SchrittDialog({
   const weichtAb =
     !step ||
     form.name.trim() !== step.name ||
-    form.fristTage !== step.fristTage ||
+    fristTage !== step.fristTage ||
     form.roleName !== step.roleName ||
     form.typ !== step.typ;
 
   const anwenden = (mitNachfolgern: boolean) => {
-    if (!step) return;
+    if (!step || fristTage === null) return;
     const patch: Partial<RunStep> = {
       name: form.name.trim(),
       typ: form.typ,
       roleName: form.roleName,
       contactId: form.contactId,
       contactManuell: form.contactManuell,
-      fristTage: Number(form.fristTage) || 0,
+      fristTage,
       sollManuell: form.sollManuell,
       sollDatum: form.sollManuell ? form.sollDatum : step.sollDatum,
       sollGrund: form.sollManuell && form.sollGrund.trim() ? form.sollGrund.trim() : undefined,
@@ -2019,7 +2075,8 @@ function SchrittDialog({
     roleName: form.roleName,
     contactId: form.contactId,
     contactManuell: form.contactManuell,
-    fristTage: Number(form.fristTage) || 0,
+    // Eine ungültige Frist sperrt das Speichern – hier zählt sie nur für die Vorschau
+    fristTage: fristTage ?? 0,
     bemerkung: form.bemerkung,
     abweichung: true,
     antworten: form.typ === 'entscheidung' ? antworten.map((a) => ({ ...a, text: a.text.trim(), mails: [] })) : [],
@@ -2073,19 +2130,9 @@ function SchrittDialog({
       toast('Bitte eine Stelle zum Einfügen wählen.');
       return;
     }
-    if (form.typ === 'entscheidung') {
-      if (antworten.length < 2) {
-        toast('Eine Entscheidung braucht mindestens zwei Antworten.');
-        return;
-      }
-      if (antworten.some((a) => !a.text.trim())) {
-        toast('Bitte jeder Antwort einen Text geben.');
-        return;
-      }
-      if (new Set(antworten.map((a) => a.text.trim().toLowerCase())).size < antworten.length) {
-        toast('Zwei Antworten haben denselben Text.');
-        return;
-      }
+    if (form.typ === 'entscheidung' && antworten.length < 2) {
+      toast('Eine Entscheidung braucht mindestens zwei Antworten.');
+      return;
     }
     const neu = neuMitRegeln ?? entwurf;
     const ergebnis = schrittImLaufEinfuegen(run.id, ort.nachId, neu, ort.position);
@@ -2102,24 +2149,14 @@ function SchrittDialog({
   };
 
   const speichern = () => {
-    if (!form.name.trim()) {
-      toast('Bitte einen Namen angeben.');
-      return;
-    }
-    if (form.sollManuell && !form.sollDatum) {
-      toast('Bitte den Soll-Termin angeben.');
+    if (Object.values(fehler).some(Boolean)) {
+      // Erst zeichnen, dann an das erste gekennzeichnete Feld – in der Reihenfolge des Dialogs
+      flushSync(() => setGeprueft(true));
+      formular.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
       return;
     }
     if (!step) {
       einfuegen();
-      return;
-    }
-    if (erledigt && !form.istDatum) {
-      toast('Bitte ein Ist-Datum angeben – zum Zurücknehmen „Wieder öffnen“ verwenden.');
-      return;
-    }
-    if (erledigt && step.nachweis === 'freigabe' && form.freigabeDatum > today()) {
-      toast('Das Freigabedatum darf nicht in der Zukunft liegen.');
       return;
     }
     if (erledigt && form.istDatum !== step.istDatum && nachfolgerMitAltemIst.length > 0) {
@@ -2179,9 +2216,10 @@ function SchrittDialog({
         </>
       }
     >
-      <div className="form-grid">
+      <div className="form-grid" ref={formular}>
         <Field label="Bezeichnung" full>
-          <TextInput value={form.name} onChange={(v) => set('name', v)} />
+          <TextInput value={form.name} onChange={(v) => set('name', v)} {...markiert('name')} />
+          {meldung('name')}
         </Field>
         <Field label="Art">
           <Select
@@ -2246,6 +2284,7 @@ function SchrittDialog({
                     onChange={(v) => antwortAendern(a.id, { text: v })}
                     placeholder={STANDARD_ANTWORTEN[n] ?? `Antwort ${n + 1}`}
                     aria-label={`Antwort ${n + 1}`}
+                    {...(antwortFehler(a) ? markiert('antworten') : null)}
                   />
                   <Select
                     value={a.ziel ?? ''}
@@ -2277,6 +2316,7 @@ function SchrittDialog({
                   </button>
                 </div>
               ))}
+              {meldung('antworten')}
               <button
                 type="button"
                 className="btn btn-sm btn-outline"
@@ -2333,10 +2373,12 @@ function SchrittDialog({
         {/* Fristen zählen in Arbeitstagen (zaehlweise.ts) */}
         <Field label={`Frist (${tageEinheit()})`} hint="ab dem tatsächlichen Eingang">
           <TextInput
-            value={String(form.fristTage)}
-            onChange={(v) => set('fristTage', Number(v.replace(/\D/g, '')) || 0)}
+            value={form.frist}
+            onChange={(v) => set('frist', v)}
             inputMode="numeric"
+            {...markiert('frist')}
           />
+          {meldung('frist')}
         </Field>
         {step && eingangAenderbar ? (
           <Field
@@ -2355,12 +2397,26 @@ function SchrittDialog({
                   : 'Tatsächlicher Eingang – ab hier zählt die Frist.'
             }
           >
-            <TextInput value={form.eingangIst} onChange={(v) => set('eingangIst', v)} type="date" />
+            <TextInput
+              value={form.eingangIst}
+              onChange={(v) => set('eingangIst', v)}
+              type="date"
+              max={today()}
+              {...markiert('eingangIst')}
+            />
+            {meldung('eingangIst')}
           </Field>
         ) : null}
         {step && erledigt ? (
-          <Field label="Ist-Termin" hint="Tag der Erledigung">
-            <TextInput value={form.istDatum} onChange={(v) => set('istDatum', v)} type="date" />
+          <Field label="Ist-Termin" hint="Tag der Erledigung – höchstens heute">
+            <TextInput
+              value={form.istDatum}
+              onChange={(v) => set('istDatum', v)}
+              type="date"
+              max={today()}
+              {...markiert('istDatum')}
+            />
+            {meldung('istDatum')}
           </Field>
         ) : null}
         {step && erledigt && step.nachweis !== 'keine' ? (
@@ -2370,7 +2426,14 @@ function SchrittDialog({
         ) : null}
         {step && erledigt && step.nachweis === 'freigabe' ? (
           <Field label="Freigabedatum" hint="Datum auf der Freigabe – leer: das Ist; ändert nichts am Ablauf">
-            <TextInput value={form.freigabeDatum} onChange={(v) => set('freigabeDatum', v)} type="date" max={today()} />
+            <TextInput
+              value={form.freigabeDatum}
+              onChange={(v) => set('freigabeDatum', v)}
+              type="date"
+              max={today()}
+              {...markiert('freigabeDatum')}
+            />
+            {meldung('freigabeDatum')}
           </Field>
         ) : null}
         {istVorEingang ? (
@@ -2402,7 +2465,9 @@ function SchrittDialog({
                   onChange={(v) => set('sollDatum', v)}
                   type="date"
                   aria-label="Soll-Termin"
+                  {...markiert('sollDatum')}
                 />
+                {meldung('sollDatum')}
                 {sollHinweis ? <div className="pl-soll-warnung" style={{ marginTop: 6 }}>{sollHinweis}</div> : null}
               </div>
             ) : null}

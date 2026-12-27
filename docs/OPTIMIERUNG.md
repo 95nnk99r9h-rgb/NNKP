@@ -1117,6 +1117,8 @@ Ampelpunkt und -marke unter U-1 und U-10, der Haken-Knopf unter O-2.
   (Schrittdetails und Tabelle „Schritte und Fristen“) beim Tippen leer sein und nehmen höchstens
   drei Ziffern (`FristEingabe` in `src/bereiche/planlauf/components/WorkflowEditor.tsx`). Die
   übrigen Stellen und das gemeinsame Feld sind offen.
+* **Stand 27.12.2026:** Auch das Feld „Frist“ in „Schritt anpassen“ und „Schritt einfügen“ darf leer
+  sein und nimmt ganze Zahlen von 0 bis 999; Ungültiges wird am Feld gemeldet.
 * **Entscheidung:** ☐ umsetzen · ☐ später · ☐ nicht umsetzen
 
 ### W-4 · Geänderte Standard-Workflows: in der Baubetriebsplanung bleiben sie, im Planlaufmanagement nicht
