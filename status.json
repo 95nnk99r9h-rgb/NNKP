@@ -1,29 +1,23 @@
 {
- "at": "2026-12-27T13:42:33Z",
+ "at": "2026-12-27T14:02:52Z",
  "runde": 9,
- "phase": "Testen",
- "stufe": 1,
+ "phase": "Prüfen",
+ "stufe": 2,
  "aktiv": [
   {
-   "name": "tester-planlaufmanager",
-   "mit": "chef",
-   "tut": "testet Terminnachweis",
-   "seit": "2026-12-27T13:42:33Z"
-  },
-  {
-   "name": "tester-projektleiter",
-   "mit": "chef",
-   "tut": "testet Prognose",
-   "seit": "2026-12-27T13:42:33Z"
-  },
-  {
-   "name": "tester-einsteiger",
-   "mit": "chef",
-   "tut": "testet Terminrechner",
-   "seit": "2026-12-27T13:42:33Z"
+   "name": "pruefer-befunde",
+   "mit": "tester-projektleiter",
+   "tut": "stellt Befunde nach",
+   "seit": "2026-12-27T14:02:52Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T14:02:52Z",
+   "von": "tester-projektleiter",
+   "an": "pruefer-befunde",
+   "text": "24 Befunde"
+  },
   {
    "zeit": "2026-12-27T13:42:33Z",
    "von": "chef",
@@ -89,12 +83,6 @@
    "von": "chef",
    "an": "entwickler",
    "text": "Import für Runde 7"
-  },
-  {
-   "zeit": "2026-12-27T12:26:14Z",
-   "von": "abnahme-nutzer",
-   "an": "chef",
-   "text": "Noten 5, 5 und 5"
   }
  ],
  "ergebnis": ""
