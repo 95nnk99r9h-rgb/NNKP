@@ -925,7 +925,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Ablaufprüfung `pruefen` (`domain/workflowGraph.ts`) meldet mit `FunktionsBestand` unbekannte
     Funktionen (Vorschlag aus `aehnlicheBezeichnung`; eine unbekannte Bezeichnung eines älteren
     Bestands steht weiter im Feld; die Besetzung im Projekt prüft sie nicht) und Regeln mit
-    gelöschter Vorlage (`vorlageFehlt`) – als Hinweis, der das Speichern nicht sperrt;
+    gelöschter Vorlage (`vorlageFehlt`) – als Hinweis, der das Speichern nicht sperrt; ebenso Wege, die
+    meist ein Versehen sind (`wegeHinweise`: Nacharbeit ohne eigenes Ziel, übersprungene Schritte,
+    E-Mail an „Nächste Zuständige“ ohne Empfänger) – die Standard-Workflows dürfen dort keinen Hinweis
+    ergeben, umgelenkt wird nichts von selbst; eine Antwort ohne Text heißt überall `antwortName`;
     der „Hinweis zum Schritt“ ist `beschreibung` am Workflow-Schritt. Im Reiter „Workflows“ eines
     Projekts öffnet ein projektübergreifender Workflow nur als Kopie („Für dieses Projekt
     anpassen …“, gespeichert als Projektvariante, `pages/Workflows.tsx`); bearbeitet und gelöscht
@@ -1008,7 +1011,13 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Einträge statt je Zeile); `PlanlaufListe` klappt Treffer über die Prop `filter` auf,
   * `components/workflowAuswahl.ts` die Auswahl des Workflows für neue Planläufe
     (`workflowOptionen`: Projektvarianten zuerst und gekennzeichnet; `zuletztVerwendeterWorkflow`:
-    der des jüngsten Planlaufs im Projekt) – Eintragsdialog, „Neuer Index“ und Import nutzen sie,
+    der des jüngsten Planlaufs im Projekt) – Eintragsdialog, „Neuer Index“, „Workflow ändern …“ und
+    Import nutzen sie. Eine Variante darf heißen wie der übergreifende Workflow: Den Namen für die Anzeige
+    liefern allein `workflowName` und `laufWorkflowName` („… (Projektvariante)“, nie so gespeichert);
+    welchen Workflow ein Name in einer Excel-Liste meint, sagen `nenntWorkflowDesLaufs` (bei neuem
+    Index und nach ersatzlosem Abbruch gilt der des bisherigen Laufs) und `workflowZurBezeichnung`
+    (Variante vor übergreifendem) – nicht selbst über `name` suchen,
+  * `lib/verlassen.ts` „Zurück“ (wirkt wie Escape) und Neuladen im offenen Workflow-Editor,
   * `lib/router.ts` Hash-Router, `pages/` Ansichten, `components/` fachliche Bausteine. Die
     Fristenliste `pages/Fristen.tsx` (Menüpunkt „Fristen & Erinnerungen“ unter „Übersicht“) zeigt
     dieselben Projekte wie Übersicht und Zähler (`sichtbareProjekte`); ihr Statusfilter steht in

@@ -3,6 +3,25 @@
 Neueste Runde oben. Je Runde: Datum, Schwerpunkt, Befunde (gemeldet / bestätigt), umgesetzte Punkte
 mit den Noten der beiden Abnahmen, Zurückgenommenes mit Grund, Pull Request.
 
+## Runde 13 – 27.12.2026
+
+**Schwerpunkt:** Workflows und Workflow-Editor.
+
+**Befunde:** 26 gemeldet, 25 ganz oder teilweise bestätigt, einer nicht nachgestellt.
+
+| Umgesetzt | Code | Nutzer |
+| --- | --- | --- |
+| Gleichnamige Projektvarianten: überall mit „(Projektvariante)“ gekennzeichnet; der Import der Planliste bleibt bei einem neuen Index beim Workflow des bisherigen Planlaufs, statt still zum übergreifenden zu wechseln | 5 | 4 |
+| Workflow-Editor: Hinweise auf Wege, die meist ein Versehen sind – Nacharbeit ohne eigenes Ziel, übersprungene Schritte, E-Mail ohne Empfänger; sie sperren nichts | 4 | 5 |
+| Workflow-Editor: „Zurück“ des Browsers und Neuladen verwerfen Änderungen nicht mehr ohne Rückfrage | 4 | 5 |
+
+**Nachgebessert:** Die Hinweise einmal (zuerst Code 3): Zwei Ratschläge führten in bestimmten Fällen zum nächsten
+Hinweis oder nannten ein Verschieben, das nicht geht.
+
+**Von Hand zu prüfen:** die echte Zurück-Taste und die Wischgeste am Telefon, Firefox und Safari.
+
+**Zurückgenommen:** nichts. **Offen:** Backlog Nr. 111 bis 123 neu, Fragen 15 und 16 neu, Frage 6 ergänzt.
+
 ## Runde 12 – 27.12.2026
 
 **Schwerpunkt:** Terminmatrix, freie Tage, Planlauf (aus dem Backlog, ohne neue Tests).

@@ -22,8 +22,8 @@ Wer die Runden anhalten will, legt eine leere Datei `docs/verbesserung/PAUSE` an
    Soll nach dem Erledigen nur zählen, was genutzt wurde – auch bei einer geänderten Frist?
    *Empfehlung: ja; solange der Schritt offen ist, wie heute.*
 6. **Verschiebung durch einen neuen Index.** Der neue Lauf beginnt „im Plan“; dass das geplante Ende
-   gegenüber dem Vorindex später liegt, nennt keine Stelle. Soll er es nennen? *Empfehlung: ja, als reine
-   Angabe ohne Zurechnung.*
+   gegenüber dem Vorindex später liegt, nennt keine Stelle. Dasselbe bei „Workflow ändern …“, wenn sich die
+   Fristen ändern. Soll der neue Planlauf es nennen? *Empfehlung: ja, als reine Angabe ohne Zurechnung.*
 7. **Eingefügte und künftige Schritte.** Einen irrtümlich eingefügten Schritt entfernen, künftige vorab
    überspringen? *Empfehlung: nur das Entfernen eines eingefügten, noch nicht begonnenen Schritts.*
 8. **Plan kam vor dem Tag, an dem er angelegt wurde.** Der erste Schritt bekommt das frühere Ist, die Frist
@@ -49,10 +49,16 @@ Wer die Runden anhalten will, legt eine leere Datei `docs/verbesserung/PAUSE` an
     Sammelaktion „Eingang Soll …“ lehnt genau das ab. Soll der erledigte Eingang an dem Termin gemessen bleiben,
     der beim Erledigen galt? *Empfehlung: ja; „Eingang Soll gegenüber dem Basisplan verschoben“ zählt dann nur
     für Änderungen vor dem Eingang. Zusammen mit Frage 5 entscheiden.*
+15. **Gesamtdauer im Pflichtenheft.** Die Anlage „Planläufe“ nennt eine Gesamtdauer von 41 Arbeitstagen; darin
+    stecken 10 bis zum Eingang der Pläne, während der Text daneben sagt, Planungszeiten seien nicht
+    berücksichtigt. *Empfehlung: Zahl lassen und „davon 10 Arbeitstage bis zum Eingang der Pläne“ dazuschreiben.*
+16. **E-Mail an neuen Schritten im Workflow-Editor.** „Schritt einfügen“ im Planlauf belegt eine E-Mail an die
+    nächsten Zuständigen vor, der Workflow-Editor nicht („ohne Regel keine E-Mail“). Soll er es auch tun?
+    *Empfehlung: ja, nur an neu eingefügten Schritten.*
 
 ## Offen
 
-Schwierigkeit und Risiko nach der Einstufung in Runde 1 (Nr. 1 bis 15), Runde 2 (Nr. 16 bis 34), Runde 3 (ab Nr. 39), Runde 5 (ab Nr. 62) und Runde 9 (ab Nr. 88). Pfade ab `src/bereiche/planlauf/`.
+Schwierigkeit und Risiko nach der Einstufung in Runde 1 (Nr. 1 bis 15), Runde 2 (Nr. 16 bis 34), Runde 3 (ab Nr. 39), Runde 5 (ab Nr. 62) Runde 9 (ab Nr. 88) und Runde 13 (ab Nr. 111). Pfade ab `src/bereiche/planlauf/`.
 
 | Nr. | Punkt | Nutzen | Schwierigkeit | Risiko | Stand |
 | --- | --- | --- | --- | --- | --- |
@@ -143,6 +149,19 @@ Schwierigkeit und Risiko nach der Einstufung in Runde 1 (Nr. 1 bis 15), Runde 2 
 | 108 | Dialog „Verzug zuordnen“: Beim Leeren einer gespeicherten Zuordnung verschwindet „Danach“, statt die Vorbelegung zu zeigen; bei 400 px steht die Kopfzeile „Grund“ allein in einer Zeile | 1 | leicht | niedrig | Abnahme Runde 11 |
 | 109 | Einstellungen, freie Tage: Bei 400 px bricht das Kennzeichen eines Zeitraums mit längerer Bezeichnung nicht um; das Kreuz liegt außerhalb der Karte und lässt sich nicht antippen (`components/FreieTage.tsx`) | 3 | leicht | niedrig | Abnahme Runde 12 |
 | 110 | Einstellungen, Rückfrage beim Entfernen freier Tage: Entfernt ein anderes Fenster denselben Eintrag, bleibt der Dialog mit widersprüchlichem Text stehen und meldet danach „Feiertag entfernt.“ (Dialog schließen, wenn kein Tag des Eintrags mehr eingetragen ist). Dazu: „ein späteres oder früheres Soll“ ist beim Entfernen unscharf, lange Listen brechen das Datum zweizeilig um | 1 | leicht | niedrig | Abnahme Runde 12 |
+| 111 | Workflow-Editor: Das Menü „Schritt hinzufügen“ liegt bis 480 px Breite halb außerhalb des Bildschirms, Pfeiltasten und Fokus fehlen – `AufklappMenue` verwenden; im parallelen Zweig den Eintrag „Parallele Zweige“ weglassen (`components/WorkflowEditor.tsx`) | 4 | leicht | niedrig | bestätigt, als Nächstes |
+| 112 | „Workflow ändern …“: Der Satz zum Verzug stimmt nicht, wenn sich Fristen ändern (`VERZUG_NACH_NEUSTART` in `components/PlanlisteAktionen.tsx`); bisheriges und neues geplantes Ende zeigen, Schritte ohne Person in der Kurzmeldung nennen, „1 erledigte Schritt“ berichtigen | 4 | leicht bis mittel | niedrig | bestätigt, als Nächstes |
+| 113 | Hinweis auf eine frühere Fassung des Workflows: falscher Alarm bei individuell entfernten Schritten und falsche Zahl (`alteFassung` in `pages/projekt/PlanlaufDetail.tsx`, `laufSchritteAusVorlage` in `domain/engine.ts`); erst danach geänderte Fristen melden und sagen, was abweicht. Mit Nr. 19 | 4 | schwer | mittel | bestätigt, eigene Runde |
+| 114 | Neustart nachvollziehbar: Änderungsprotokoll nennt ihn nicht als Neustart mit Grund; „zuletzt erinnert“ des früheren Laufs fehlt am offenen Schritt (anzeigen, nicht kopieren) | 3 | mittel | mittel | teilweise bestätigt |
+| 115 | Workflow-Editor: Das Ablaufbild folgt der Auswahl beim Blättern nicht; nach „Entfernen“, „Antwort entfernen“ und „Details schließen“ geht der Fokus verloren; nach „Entfernen“ bleibt die Übersicht heruntergerollt. Mit Nr. 111 | 3 | leicht | niedrig | bestätigt |
+| 116 | Neuer Eintrag und „Workflow ändern …“: Ein anderer Workflow oder das Schließen verwirft die individuelle Anpassung ohne Rückfrage (`pages/projekt/Plaene.tsx`). Mit Nr. 74 | 3 | leicht | niedrig | bestätigt |
+| 117 | E-Mail-Regel an eine Funktion ohne eigene Vorlage nimmt eine mit „anbei“ und Frist; eine mitgelieferte Vorlage mit Anlass „Allgemein“ fehlt (`DATEN_VERSION`) | 3 | mittel | niedrig | bestätigt |
+| 118 | Workflow-Druck: Name und Seitenzahl auf jeder Seite, Nummern im Ablaufbild. Mit Nr. 96 | 2 | leicht | niedrig | bestätigt |
+| 119 | „Workflow löschen?“ nennt weder laufende Planläufe noch das Pflichtenheft, dem dadurch eine Anlage fehlt (`pages/Workflows.tsx`) | 2 | leicht | niedrig | bestätigt |
+| 120 | Planlauf, Schritt erledigen: „zurück zu …“ steht auch bei einem Weg nach vorn (`components/SchrittStatus.tsx`) – häufiger, seit der Editor rät, den Weg nach einer Nachreichung über einen eingefügten Schritt zu führen | 3 | leicht | niedrig | bestätigt, als Nächstes |
+| 121 | Ablaufprüfung: Umgehungen innerhalb eines parallelen Zweigs und „Parallel dazu ausführen“ mit Ausstieg meldet sie nicht; „Schritt einfügen“ im laufenden Planlauf warnt nicht, wenn der Weg nach einer Nachreichung den neuen Schritt überspringt | 3 | mittel | niedrig | Rest aus Runde 13 |
+| 122 | Zwei gleichnamige Projektvarianten sind in Importvorschau, Kopf und Kurzmeldung nicht zu unterscheiden (Schrittzahl dazu); „vorher Workflow „…““ nach einem Neustart nennt die Variante nicht; „Wie bisher: …“ im Dialog „Neuer Index“ ist bei 400 px abgeschnitten | 2 | leicht | niedrig | Abnahme Runde 13 |
+| 123 | Workflow-Druck: „Stand“ nennt kurz nach Mitternacht den Vortag (Datum nach UTC statt Ortszeit); andere Stellen prüfen, die ein Datum aus einem Zeitpunkt abschneiden | 2 | leicht | niedrig | Abnahme Runde 13, Ursache nicht geprüft |
 
 Weitere Ideen aus einer früheren Durchsicht stehen in `docs/OPTIMIERUNG.md` (nicht neu geprüft).
 
@@ -161,6 +180,6 @@ Reihum, der am längsten zurückliegende zuerst. „Zuletzt“ nennt die Runde.
 | Übersicht, Fristen und Erinnerungen, E-Mails | 5 |
 | Projekt anlegen, Funktionen und Beteiligte | 1 |
 | Terminnachweis, Terminrechner, Prognose | 9 |
-| Workflows und Workflow-Editor | – |
+| Workflows und Workflow-Editor | 13 |
 | Pflichtenheft und Plancodierung | – |
 | Export, Druck, Prüfbericht, Sicherung und Abgleich | – |
