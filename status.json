@@ -1,17 +1,29 @@
 {
- "at": "2026-12-27T22:16:29Z",
+ "at": "2026-12-27T22:23:50Z",
  "runde": 12,
- "phase": "Umsetzen",
- "stufe": 4,
+ "phase": "Abnehmen",
+ "stufe": 5,
  "aktiv": [
   {
-   "name": "entwickler",
-   "mit": "chef",
-   "tut": "setzt 3 Punkte um",
-   "seit": "2026-12-27T22:16:29Z"
+   "name": "abnahme-code",
+   "mit": "entwickler",
+   "tut": "prüft den Code",
+   "seit": "2026-12-27T22:23:50Z"
+  },
+  {
+   "name": "abnahme-nutzer",
+   "mit": "entwickler",
+   "tut": "prüft im Browser",
+   "seit": "2026-12-27T22:23:50Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T22:23:50Z",
+   "von": "entwickler",
+   "an": "chef",
+   "text": "3 Punkte fertig"
+  },
   {
    "zeit": "2026-12-27T22:16:29Z",
    "von": "chef",
@@ -77,12 +89,6 @@
    "von": "abnahme-nutzer",
    "an": "chef",
    "text": "Noten 5 und 4"
-  },
-  {
-   "zeit": "2026-12-27T18:27:58Z",
-   "von": "abnahme-code",
-   "an": "entwickler-schwer",
-   "text": "Anzeige uneinheitlich"
   }
  ],
  "ergebnis": ""
