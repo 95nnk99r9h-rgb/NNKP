@@ -1,17 +1,29 @@
 {
- "at": "2026-12-27T18:16:49Z",
+ "at": "2026-12-27T18:22:04Z",
  "runde": 10,
- "phase": "Umsetzen",
- "stufe": 4,
+ "phase": "Abnehmen",
+ "stufe": 5,
  "aktiv": [
   {
-   "name": "entwickler",
+   "name": "abnahme-code",
    "mit": "entwickler-schwer",
-   "tut": "klärt Darstellung",
-   "seit": "2026-12-27T18:16:49Z"
+   "tut": "rechnet alles nach",
+   "seit": "2026-12-27T18:22:04Z"
+  },
+  {
+   "name": "abnahme-nutzer",
+   "mit": "entwickler",
+   "tut": "prüft im Browser",
+   "seit": "2026-12-27T18:22:04Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T18:22:04Z",
+   "von": "entwickler",
+   "an": "abnahme-nutzer",
+   "text": "Darstellung fertig"
+  },
   {
    "zeit": "2026-12-27T18:16:49Z",
    "von": "entwickler-schwer",
@@ -77,12 +89,6 @@
    "von": "tester-projektleiter",
    "an": "pruefer-befunde",
    "text": "24 Befunde"
-  },
-  {
-   "zeit": "2026-12-27T13:42:33Z",
-   "von": "chef",
-   "an": "tester-projektleiter",
-   "text": "Termine testen"
   }
  ],
  "ergebnis": ""
