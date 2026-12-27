@@ -1,17 +1,35 @@
 {
- "at": "2026-12-27T12:35:34Z",
+ "at": "2026-12-27T12:48:03Z",
  "runde": 7,
- "phase": "Umsetzen",
- "stufe": 3,
+ "phase": "Abnahme",
+ "stufe": 5,
  "aktiv": [
   {
-   "name": "entwickler",
-   "mit": "chef",
-   "tut": "baut Import einfacher",
-   "seit": "2026-12-27T12:35:34Z"
+   "name": "abnahme-code",
+   "mit": "entwickler",
+   "tut": "liest die Änderungen",
+   "seit": "2026-12-27T12:48:03Z"
+  },
+  {
+   "name": "abnahme-nutzer",
+   "mit": "entwickler",
+   "tut": "testet im Browser",
+   "seit": "2026-12-27T12:48:03Z"
+  },
+  {
+   "name": "chef",
+   "mit": "entwickler",
+   "tut": "liest mit",
+   "seit": "2026-12-27T12:48:03Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T12:48:03Z",
+   "von": "entwickler",
+   "an": "abnahme-code",
+   "text": "drei Punkte fertig"
+  },
   {
    "zeit": "2026-12-27T12:35:34Z",
    "von": "chef",
@@ -77,12 +95,6 @@
    "von": "abnahme-nutzer",
    "an": "chef",
    "text": "Noten 4 und 5"
-  },
-  {
-   "zeit": "2026-12-27T08:30:30Z",
-   "von": "einstufer",
-   "an": "chef",
-   "text": "14 Punkte bewertet"
   }
  ],
  "ergebnis": ""
