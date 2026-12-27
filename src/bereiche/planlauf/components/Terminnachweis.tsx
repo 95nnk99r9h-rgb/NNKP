@@ -97,6 +97,18 @@ function kapazitaet(nw: Terminnachweis, schluessel: string): number {
     .reduce((s, p) => s + p.gezaehlt, 0);
 }
 
+/**
+ * Schon gespeicherte Zuordnung von Hand an einer Ausführung, die noch nicht
+ * begonnen hat (etwa aus einer früheren Fassung) – der Nachweis zählt sie erst,
+ * sobald der Schritt ansteht; die Karte nennt sie bis dahin.
+ */
+function vorgemerkteZuordnung(run: PlanRun, a: NachweisAusfuehrung): string {
+  const s = run.steps.find((x) => x.id === a.stepId && (x.durchlauf ?? 1) === a.durchlauf);
+  return (s?.verzugZuordnung ?? [])
+    .map((z) => `${SEITE_LABEL[z.seite]} ${z.tage} ${AT}${z.grund ? ` (${z.grund})` : ''}`)
+    .join(', ');
+}
+
 function ausfuehrungsName(a: Pick<NachweisAusfuehrung, 'name' | 'durchlauf'>): string {
   return a.durchlauf > 1 ? `${a.name} (${a.durchlauf}. Durchlauf)` : a.name;
 }
@@ -230,6 +242,9 @@ export function TerminnachweisKarte({
             {sichtbar.map(({ a, posten }) => {
               const verteilt = nw.verteilung.filter((v) => v.schluessel === a.schluessel);
               const zuordenbar = kapazitaet(nw, a.schluessel) > 0;
+              // Noch nicht begonnen: Der Durchlauf besteht noch nicht bzw. zählt keine Zuordnung
+              const nochNicht = a.zustand === 'prognose';
+              const vorgemerkt = zuordenbar && nochNicht ? vorgemerkteZuordnung(run, a) : '';
               return (
                 <div className="pl-posten-zeile" key={a.schluessel}>
                   <div className="pl-posten-text">
@@ -262,7 +277,11 @@ export function TerminnachweisKarte({
                         ),
                       )}
                     </span>
-                    {zuordenbar ? (
+                    {zuordenbar && nochNicht ? (
+                      <span className="small tertiary max-w-60 text-right">
+                        {vorgemerkt ? `Gespeichert: ${vorgemerkt} – gilt, sobald der Schritt ansteht` : 'Zuordnen, sobald der Schritt ansteht'}
+                      </span>
+                    ) : zuordenbar ? (
                       <button type="button" className="btn btn-sm" onClick={() => setZuordnen(a.schluessel)}>
                         Zuordnen …
                       </button>
@@ -588,10 +607,13 @@ function BasisDialog({ run, nw, onClose }: { run: PlanRun; nw: Terminnachweis; o
       <div className="stack" style={{ gap: 12 }}>
         <Callout ton="warn" icon="!">
           Der Basisplan ist der Maßstab des Terminnachweises. Neu festgelegt, wird er mit dem heutigen Stand berechnet:
-          Beginn am Eingang Soll des Eintrags (ohne Eingang Soll am Start des Planlaufs), mit den heutigen Schritten,
-          Fristen und freien Tagen. Geänderte Fristen, zusätzliche Schritte, ein verschobenes Eingang Soll und geänderte
-          freie Tage zählen danach nicht mehr als Verzug. Überschrittene Fristen, Nacharbeit und Soll von Hand bleiben
-          im Terminnachweis. Der Vorgang wird mit Grund protokolliert.
+          Beginn am Eingang Soll des Eintrags (ohne Eingang Soll am Start des Planlaufs), mit den heutigen{' '}
+          {run.status === 'laufend'
+            ? 'Schritten, Fristen und freien Tagen'
+            : 'Schritten und Fristen und den freien Tagen beim Abschluss des Planlaufs'}
+          . Geänderte Fristen, zusätzliche Schritte, ein verschobenes Eingang Soll und geänderte freie Tage zählen danach
+          nicht mehr als Verzug. Überschrittene Fristen, Nacharbeit und Soll von Hand bleiben im Terminnachweis. Der
+          Vorgang wird mit Grund protokolliert.
         </Callout>
         {unveraendert ? (
           <p className="small" style={{ margin: 0 }}>

@@ -22,7 +22,7 @@ import {
 } from './ablauf';
 import { anEigenePerson } from './mailRegeln';
 import { prognose } from './simulation';
-import { tage, vorlaufVon, type Vorlauf } from './zaehlweise';
+import { tage, vorlaufVon, zeitrahmenDesLaufs, type Vorlauf } from './zaehlweise';
 import {
   EIGENE_ROLLE,
   INDEX_LABEL,
@@ -308,7 +308,8 @@ export function recalcRun(
   ) {
     return run;
   }
-  const feiertage = project?.settings.feiertage ?? [];
+  // Ein beendeter Lauf rechnet mit den freien Tagen von damals (freieTageFest)
+  const { feiertage } = zeitrahmenDesLaufs(run, project);
   // Hält der Lauf sein Eingang Soll fest (ersatzlos abgebrochen, aufgeteilt, gebündelt),
   // gilt dieses – nicht das des Eintrags (eingangSollDesLaufs)
   const steps = recalcSollDaten(run.steps, run.start, feiertage, eingangSollDesLaufs(run, doc), heute);
@@ -705,8 +706,9 @@ export const UEBERNAHME_VERMERK = 'Stand übernommen aus';
  * Übernimmt einen Planlauf samt Stand für einen anderen Eintrag – etwa wenn
  * ein Plan aus dem gebündelten Lauf seines Verzeichnisses herausgelöst wird.
  * Erledigte Schritte bleiben erledigt, der offene Schritt bleibt offen, Start
- * und Termine laufen weiter; frühere Durchläufe, Erinnerungen, Basisplan und
- * Protokoll gehen mit. Schritte und Antworten erhalten neue Kennungen;
+ * und Termine laufen weiter; frühere Durchläufe, Erinnerungen, Basisplan,
+ * Protokoll und die freien Tage eines beendeten Laufs gehen mit. Schritte und
+ * Antworten erhalten neue Kennungen;
  * Verweise (Nachfolger, Antwortziele, gewählte Antwort, Protokoll, Basis-
  * Fristen) werden umgebogen. Das Protokoll erhält den Eintrag „Stand
  * übernommen aus …“.
@@ -757,6 +759,9 @@ export function laufUebernehmen(
     basis,
     // Das übernommene Soll erledigter Schritte kann noch in Kalendertagen stehen (Terminnachweis)
     ...(quelle.kalendertageVorFassung20 ? { kalendertageVorFassung20: true } : {}),
+    // Bleibt der Lauf beendet (Verzeichnis gelöscht), gelten weiter die freien Tage von damals –
+    // läuft er wieder, nimmt `freieTageFesthalten` sie heraus
+    ...(quelle.freieTageFest ? { freieTageFest: quelle.freieTageFest } : {}),
     steps: quelle.steps.map((s) => {
       const antwortIds = new Map(s.antworten.map((a) => [a.id, neueId('ant')]));
       return {

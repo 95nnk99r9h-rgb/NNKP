@@ -535,7 +535,8 @@ const formEintrag = (d: PlanDocument) => ({
  * der Umstellung fest, Bestand und ältere Sicherung unterscheiden sich sonst stets.
  */
 const formLauf = (r: PlanRun) => ({
-  ...ohne(r, 'protokoll', 'basis', 'kalendertageVorFassung20'),
+  // Festgehaltene freie Tage (freieTageFest) entstehen beim Laden – eine Sicherung vor Fassung 24 hält ihre eigenen fest
+  ...ohne(r, 'protokoll', 'basis', 'kalendertageVorFassung20', 'freieTageFest'),
   basis: r.basis ? ohne(r.basis, 'festgelegtAm') : r.basis,
   steps: r.steps.map((s) => ({
     ...ohne(s, 'eingangDatum', 'historie', 'erinnerungen', 'letzteErinnerung', 'sollDatum', 'sollFest', 'contactId', 'eingangIst', 'eingangGeschaetzt'),

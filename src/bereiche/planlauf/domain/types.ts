@@ -52,8 +52,12 @@ export type ISODate = string;
  * Ausgabe ({{plan.bezeichnung}}) – Betreff und Text je für sich, nur bei
  * unverändertem Stand der Fassung 22 (`vorlagenMitIndexFassung23` in
  * store/storage.ts); neu ist die Vorlage „Sammelmahnung“ (`vorlagenFassung13`).
+ * Fassung 24: Beendete Planläufe halten die freien Tage des Projekts fest
+ * (`PlanRun.freieTageFest`) – vorhandene beim Laden die heutigen
+ * (`freieTageFesthalten` in domain/bestand.ts, aufgerufen von `durchrechnen` in
+ * store/storage.ts); an ihren Zahlen ändert das nichts.
  */
-export const DATEN_VERSION = 23;
+export const DATEN_VERSION = 24;
 
 /**
  * Fassung der mitgelieferten Stammdaten (Funktionen und Standard-Prozess-
@@ -1000,6 +1004,16 @@ export interface PlanRun {
    * abgebrochen) = es gilt das des Eintrags (eingangSollDesLaufs).
    */
   eingangSollFest?: ISODate | null;
+  /**
+   * Freie Tage des Projekts in dem Augenblick, in dem der Lauf endete
+   * (abgeschlossen, abgebrochen, durch einen neuen Index ersetzt) – später
+   * geänderte freie Tage ändern seinen Terminnachweis nicht mehr
+   * (`zeitrahmenDesLaufs` in zaehlweise.ts). Gesetzt und beim Wieder öffnen
+   * entfernt allein von `freieTageFesthalten` (bestand.ts). Die ganze Liste, kein
+   * Ausschnitt: Gezählt wird auch ab einem später geänderten Eingang Soll und in
+   * der Prognose eines abgebrochenen Laufs. Fehlt = laufend, es gelten die des Projekts.
+   */
+  freieTageFest?: ISODate[];
   /**
    * Der Lauf gehört zu einem Projekt, das bis Fassung 20 in Kalendertagen
    * rechnete (gesetzt von `arbeitstageFassung20` in store/storage.ts; in der

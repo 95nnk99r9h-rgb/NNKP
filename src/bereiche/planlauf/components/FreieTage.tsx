@@ -460,7 +460,8 @@ function FolgenKurz({ folgen, anzahl }: { folgen: Folgen; anzahl: number }) {
  * Projekts mit der neuen Liste ein anderes Soll bekommen (erledigte behalten
  * ihr Soll, `RunStep.sollFest`), und wie der Terminnachweis das zeigt (siehe
  * domain/nachweis.ts: Posten „Kalender geändert“, dem Auftraggeber
- * zugerechnet).
+ * zugerechnet). Beendete Läufe behalten die freien Tage von damals
+ * (`PlanRun.freieTageFest`).
  */
 function Verschiebungen({ folgen }: { folgen: Folgen }) {
   if (!folgen) return null;
@@ -530,6 +531,7 @@ function Verschiebungen({ folgen }: { folgen: Folgen }) {
           {'Im Änderungsprotokoll jedes laufenden Planlaufs steht eine Zeile.'}
         </Callout>
       ) : null}
+      <p className="small muted">Beendete Planläufe bleiben samt Terminnachweis unverändert.</p>
     </div>
   );
 }

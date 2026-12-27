@@ -15,7 +15,7 @@
  * bleibt den anderen Bereichen.
  */
 import { diffArbeitstage, diffDays, formatDate, today } from '../../../shared/dates';
-import type { ISODate, Project, RunStep } from './types';
+import type { ISODate, PlanRun, Project, RunStep } from './types';
 
 /** Wie Tage gezählt werden: Arbeitstage ohne die freien Tage des Projekts. */
 export interface Zeitrahmen {
@@ -25,6 +25,21 @@ export interface Zeitrahmen {
 /** Zählweise eines Projekts (ohne Projekt: Arbeitstage ohne freie Tage). */
 export function zeitrahmen(project?: Pick<Project, 'settings'> | null): Zeitrahmen {
   return { feiertage: project?.settings.feiertage ?? [] };
+}
+
+/**
+ * Zählweise eines Laufs: mit den freien Tagen des Projekts, ein beendeter mit
+ * denen, die beim Beenden galten (`PlanRun.freieTageFest`). Alles, was an einem
+ * Lauf auch nach seinem Ende noch gezählt wird, fragt hier und nicht
+ * `zeitrahmen` – Terminnachweis, Fristenrechnung, Prognose, Basisplan,
+ * Abweichungen im Planlauf und in der Langfassung. Nicht die E-Mails
+ * (domain/email.ts): Sie zählen den Abstand bis heute.
+ */
+export function zeitrahmenDesLaufs(
+  run: Pick<PlanRun, 'freieTageFest'>,
+  project?: Pick<Project, 'settings'> | null,
+): Zeitrahmen {
+  return run.freieTageFest ? { feiertage: run.freieTageFest } : zeitrahmen(project);
 }
 
 /**

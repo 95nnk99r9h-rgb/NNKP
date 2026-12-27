@@ -3,6 +3,25 @@
 Neueste Runde oben. Je Runde: Datum, Schwerpunkt, Befunde (gemeldet / bestätigt), umgesetzte Punkte
 mit den Noten der beiden Abnahmen, Zurückgenommenes mit Grund, Pull Request.
 
+## Runde 9 – 27.12.2026
+
+**Schwerpunkt:** Terminnachweis, Terminrechner, Prognose (erstmals getestet, alle drei Tester; Daten-Fassung 24).
+
+**Befunde:** 27 gemeldet, zu 24 zusammengefasst; 21 bestätigt, 3 teilweise, keiner verworfen. Laufende Planläufe
+rechnen bis auf Sonderfälle richtig, Planlauf, Nachweis, Exporte und Terminrechner stimmen überein.
+
+| Umgesetzt | Code | Nutzer |
+| --- | --- | --- |
+| Terminnachweise abgeschlossener, ersetzter und abgebrochener Planläufe bleiben stehen, wenn später freie Tage eingetragen oder entfernt werden; bei abgebrochenen entfällt eine erfundene Zeile „Kalender geändert“ | 4 | 5 |
+| „Zuordnen …“ im Terminnachweis nur noch, wo die Zuordnung auch zählt; sonst sagt die Karte, ab wann, und nennt schon Gespeichertes | 5 | 5 |
+
+**Nachgebessert:** Der erste Punkt einmal (zuerst Nutzer 3): Der neue Hinweis im Dialog riet zum Wiederöffnen –
+mit dem vorbelegten heutigen Ist hätte das den Nachweis verfälscht. Der Rat ist gestrichen.
+
+**Nebenbei behoben:** Jede neue Daten-Fassung nahm an „Rückmeldung an Planer“ die Wahl „Vorlage automatisch wählen“ zurück.
+
+**Zurückgenommen:** nichts. **Offen:** Backlog Nr. 87 bis 103 neu, dazu Frage 14 (Eingang Soll nach dem Eingang).
+
 ## Runde 8 – 27.12.2026
 
 **Schwerpunkt:** E-Mail-Vorlagen (aus dem Backlog, ohne neue Tests; Daten-Fassung 23).

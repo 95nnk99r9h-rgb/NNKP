@@ -32,14 +32,22 @@
  * der Art `kalender` an der Ausführung). Bei einem Lauf aus der Zeit vor
  * Fassung 20 in Kalendertagen steckt darin auch der Unterschied der Zählweise.
  *
+ * Die „heutigen“ freien Tage sind die des Projekts nur, solange der Lauf läuft.
+ * Ein beendeter zählt überall mit denen, die beim Beenden galten
+ * (`zeitrahmenDesLaufs`, PlanRun.freieTageFest): Sein Nachweis ändert sich nicht
+ * mehr, wenn später Feiertage oder freie Zeiträume hinzukommen oder entfallen.
+ *
  * Ein abgebrochener Lauf hat kein Ende und keinen Gesamtverzug; seine Posten
  * zeigen den Verzug bis zum Abbruch. Gerechnet wird wie beim laufenden Lauf,
  * mit dem Tag des Abbruchs statt heute (der Verzug wächst danach nicht mehr) –
  * dann entfällt alles Künftige: Es bleiben die abgeschlossenen Ausführungen und
- * die, deren Soll beim Abbruch überschritten war (`offen_bei_abbruch`).
+ * die, deren Soll beim Abbruch überschritten war (`offen_bei_abbruch`). Ohne
+ * Ende gibt es auch kein nachgerechnetes Ende des Basisplans, mit dem sich das
+ * festgehaltene Soll verrechnen ließe – „Kalender geändert“ für den Lauf als
+ * Ganzes entfällt (`kalenderLauf` 0).
  */
 import { addDays, formatDate, naechsterArbeitstag, today } from '../../../shared/dates';
-import { tage, zeitrahmen, type Zeitrahmen } from './zaehlweise';
+import { tage, zeitrahmenDesLaufs, type Zeitrahmen } from './zaehlweise';
 import { aktuelleSchritte, istErledigt, nachfolger, strukturVon, verfolgen, type Struktur } from './ablauf';
 import { kontaktName, seiteFuerSchritt } from './engine';
 import { basisplanEnde, eingangSollDesBasisplans, planEndeImRegelweg, prognose } from './simulation';
@@ -256,6 +264,7 @@ export interface Terminnachweis {
    * paralleler Blöcke – vorzeichenbehaftet, 0 ohne Änderung. Mehr Tage zählen
    * zum Auftraggeber (in `summen`), weniger als Zeitgewinn; umordnen lässt er
    * sich nicht. Im Block steht die Verschiebung als Posten der Art `kalender`.
+   * Bei abgebrochenen Läufen stets 0.
    */
   kalenderLauf: number;
   /** Gesamtverzug − (Σ Seiten + Seite fehlt − Zeitgewinn); soll 0 sein. */
@@ -415,7 +424,7 @@ export function terminnachweis(
   doc: Pick<PlanDocument, 'eingangSoll' | 'gewerk'> | undefined,
   heute: ISODate = today(),
 ): Terminnachweis {
-  const rahmen = zeitrahmen(project);
+  const rahmen = zeitrahmenDesLaufs(run, project);
   const t = (a: ISODate, b: ISODate) => tage(a, b, rahmen);
   const gewerk = doc?.gewerk ?? '';
   const warnungen: string[] = [];
@@ -1188,7 +1197,9 @@ export function terminnachweis(
     const heutigeFreieTage = basisplanEnde(basis, run, eingangSollDesBasisplans(basis, run), rahmen.feiertage);
     if (heutigeFreieTage) kalenderBasis = t(basis.planEnde, heutigeFreieTage);
   }
-  const kalenderLauf = kalenderBasis + kalenderAusfuehrungen;
+  // Abgebrochen: Ohne Ende fehlt das Gegenstück aus dem Basisplan – das festgehaltene Soll allein
+  // ergäbe einen erfundenen Zeitgewinn (bzw. Verzug)
+  const kalenderLauf = abgebrochen ? 0 : kalenderBasis + kalenderAusfuehrungen;
 
   const summen: Record<Seite, number> = { planer: 0, pruefer: 0, auftraggeber: 0, plm: 0 };
   let seiteFehlt = 0;
@@ -1233,13 +1244,13 @@ export function terminnachweis(
 
 /**
  * Was der Terminnachweis aus Projekt und Eintrag liest – nur das entscheidet,
- * ob ein gemerkter Nachweis noch gilt: die freien Tage des Projekts
- * (`zeitrahmen`, auch in der Prognose), Eingang Soll und Gewerk des
+ * ob ein gemerkter Nachweis noch gilt: die freien Tage des Projekts bzw. des
+ * beendeten Laufs (`zeitrahmenDesLaufs`, auch in der Prognose), Eingang Soll und Gewerk des
  * Eintrags und der Tag. Andere Einstellungen (Absender, Vorlaufzeit) und
  * andere Felder des Eintrags (Bemerkung, Titel) rechnen ihn nicht neu.
  */
 interface Eingaben {
-  /** Das Feld selbst (nicht zeitrahmen, das ohne Feld eine neue leere Liste liefert). */
+  /** Das Feld selbst (nicht zeitrahmenDesLaufs, das ohne Feld eine neue leere Liste liefert). */
   feiertage: ISODate[] | undefined;
   eingangSoll: ISODate | null | undefined;
   gewerk: string | undefined;
@@ -1247,12 +1258,13 @@ interface Eingaben {
 }
 
 function eingabenVon(
+  run: Pick<PlanRun, 'freieTageFest'>,
   project: Pick<Project, 'settings'> | undefined,
   doc: Pick<PlanDocument, 'eingangSoll' | 'gewerk'> | undefined,
   heute: ISODate,
 ): Eingaben {
   return {
-    feiertage: project?.settings.feiertage,
+    feiertage: run.freieTageFest ?? project?.settings.feiertage,
     eingangSoll: doc?.eingangSoll,
     gewerk: doc?.gewerk,
     heute,
@@ -1323,7 +1335,7 @@ export function terminnachweisGemerkt(
   doc: Pick<PlanDocument, 'eingangSoll' | 'gewerk'> | undefined,
   heute: ISODate = today(),
 ): Terminnachweis {
-  const eingaben = eingabenVon(project, doc, heute);
+  const eingaben = eingabenVon(run, project, doc, heute);
   const rs = rollenSignatur(rollen);
   const ks = kontaktSignatur(kontakte);
   const alt = nachweisSpeicher.get(run);
@@ -1443,7 +1455,7 @@ export function laufTermineImProjekt(
   const docs = new Map(data.documents.filter((d) => d.projectId === projectId).map((d) => [d.id, d]));
   return (run) => {
     const doc = docs.get(run.documentId);
-    const eingaben = eingabenVon(project, doc, heute);
+    const eingaben = eingabenVon(run, project, doc, heute);
     const alt = termineSpeicher.get(run);
     if (alt && gleicheEingaben(alt.eingaben, eingaben)) return alt.t;
     rollen ??= data.roles.filter((r) => r.projectId === projectId);

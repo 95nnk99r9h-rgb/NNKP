@@ -51,7 +51,7 @@ import {
 import { freigabeNummer } from './email';
 import { laufTermineImProjekt, type LaufTermine } from './nachweis';
 import { prognoseNachVerlauf } from './simulation';
-import { basisVerzugText, relativText, tage, tageEinheit, verzugBisHeute, vorlaufVon, zeitrahmen, type Vorlauf } from './zaehlweise';
+import { basisVerzugText, relativText, tage, tageEinheit, verzugBisHeute, vorlaufVon, zeitrahmenDesLaufs, type Vorlauf } from './zaehlweise';
 import {
   DOCUMENT_KIND_LABEL,
   INDEX_LABEL,
@@ -668,7 +668,7 @@ const seiteText = (seite: Seite | null | undefined) => (seite ? SEITE_LABEL[seit
  */
 function langSchritte(data: AppData, project: Project, run: PlanRun, doc: PlanDocument | undefined): LangSchritt[] {
   const vorlauf = vorlaufVon(project);
-  const rahmen = zeitrahmen(project);
+  const rahmen = zeitrahmenDesLaufs(run, project);
   const heute = today();
   const rollen = data.roles.filter((r) => r.projectId === run.projectId);
   const gewerk = doc?.gewerk ?? '';
