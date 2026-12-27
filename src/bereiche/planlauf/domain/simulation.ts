@@ -21,6 +21,7 @@ import type {
   Project,
   RunStep,
 } from './types';
+import { zeitrahmenDesLaufs } from './zaehlweise';
 
 /** Höchstzahl der Abschlüsse einer Simulation (Schutz vor Endlosschleifen). */
 export const SIMULATION_GRENZE = 500;
@@ -279,7 +280,7 @@ export function prognose(
   const sim = simulieren(run.steps, {
     start: run.start,
     eingangSoll: doc?.eingangSoll ?? null,
-    feiertage: project?.settings.feiertage ?? [],
+    feiertage: zeitrahmenDesLaufs(run, project).feiertage,
     heute,
   });
   return {
@@ -362,10 +363,11 @@ function regelwegBeginn(start: ISODate, eingangSoll: ISODate | null): ISODate {
  * Basisplan eines Laufs – festgehalten beim Start: Anker (Eingang Soll bzw.
  * Start), Fristen aller Schritte und Plan-Ende im Regelweg (null bei Schleife).
  * Der Regelweg beginnt immer am Eingang Soll, wenn es eines gibt – auch vor dem
- * Start des Laufs.
+ * Start des Laufs. An einem abgeschlossenen Lauf („Basis neu festlegen …“)
+ * gelten die freien Tage von damals (`zeitrahmenDesLaufs`).
  */
 export function basisplanFestlegen(
-  run: Pick<PlanRun, 'start' | 'steps'>,
+  run: Pick<PlanRun, 'start' | 'steps' | 'freieTageFest'>,
   project: Pick<Project, 'settings'> | undefined,
   doc: { eingangSoll: ISODate | null } | undefined,
   grund: string,
@@ -375,7 +377,7 @@ export function basisplanFestlegen(
   const sim = planEndeImRegelweg(run.steps, {
     start: regelwegBeginn(run.start, eingangSoll),
     eingangSoll,
-    feiertage: project?.settings.feiertage ?? [],
+    feiertage: zeitrahmenDesLaufs(run, project).feiertage,
   });
   return {
     festgelegtAm,
@@ -403,7 +405,7 @@ export function eingangSollDesBasisplans(
 
 /**
  * Geplantes Ende eines Basisplans mit seinen eigenen Fristen ab einem Eingang
- * Soll (bzw. ohne eines ab dem Anker), mit den heutigen freien Tagen; Schritte,
+ * Soll (bzw. ohne eines ab dem Anker), mit den freien Tagen `feiertage`; Schritte,
  * die der Basisplan nicht kennt (später eingefügt), zählen mit Frist 0. Null,
  * wenn der Regelweg nicht endet; undefined, wenn ein Schritt des Basisplans im
  * Lauf fehlt – dann lässt er sich nicht nachrechnen.

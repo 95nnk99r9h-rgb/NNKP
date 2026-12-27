@@ -45,7 +45,7 @@ import {
 import { eigeneKontakteSichern, recalcRun, zustaendigkeitenNachziehen } from '../domain/engine';
 import { anstehendeSchritte, istErledigt, statusAbgleichen, verfolgen } from '../domain/ablauf';
 import { basisplanFestlegen, basisVerlegen, eingangSollDesBasisplans } from '../domain/simulation';
-import { basisNachtragen } from '../domain/bestand';
+import { basisNachtragen, freieTageFesthalten } from '../domain/bestand';
 import { pflichtenheftFassung20 } from '../domain/pflichtenheft';
 import { gliedern } from '../domain/workflowGraph';
 import { regelAnNaechste, uebergabeRegeln } from '../domain/mailRegeln';
@@ -252,9 +252,12 @@ export function sicherungLesen(text: string): AppData {
  * Laden stimmen und nicht erst nach der ersten Änderung. Ebenso legt
  * `basisNachtragen` einen Basisplan ohne Eingang Soll schon hier auf ein
  * inzwischen eingetragenes – wie nach jeder Änderung in `bestandAendern`;
- * sonst verlegte ihn erst die nächste, beliebige Änderung.
+ * sonst verlegte ihn erst die nächste, beliebige Änderung. Aus demselben Grund
+ * hält `freieTageFesthalten` hier die freien Tage beendeter Läufe fest: für die
+ * Demodaten, für Bestände und Sicherungen vor Fassung 24.
  */
-function durchrechnen(daten: AppData): AppData {
+function durchrechnen(roh: AppData): AppData {
+  const daten = freieTageFesthalten(roh);
   return {
     ...daten,
     runs: daten.runs.map((r) =>
@@ -908,8 +911,9 @@ const RUECKMELDUNG_SCHRITT = 'Rückmeldung an Planer';
  * Workflows (VORLAGE_NACH_SCHRITT in domain/seed.ts). Nicht, wenn es die
  * Vorlage nicht gibt (gelöscht, Löschvermerk `emailVorlage`). Schritte ohne
  * E-Mail-Regel bekommen keine, laufende Planläufe bleiben unverändert.
- * Idempotent: Regeln mit Vorlage bleiben, ohne Änderung kommt derselbe Bestand
- * zurück.
+ * Aufgerufen nur für Bestände vor Fassung 20 – jede spätere Umstellung nähme
+ * sonst ein bewusst gewähltes „Vorlage automatisch wählen“ zurück. Regeln mit
+ * Vorlage bleiben, ohne Änderung kommt derselbe Bestand zurück.
  */
 function rueckmeldungsVorlageInWorkflows(daten: AppData): AppData {
   const vorlageId = rueckmeldungVorlage().id;
@@ -1188,7 +1192,8 @@ function migriere(daten: AppData): AppData {
   // Fassung 20 – G-2e, A-53, R-26: mitgelieferte Vorlagen ohne Grußformel, mit Freigabe-Nr., ein Projekt je Sammel-E-Mail
   gehoben = vorlagenOhneGruss(gehoben);
   // Fassung 20 – R-41: „Rückmeldung mit Prüfvermerken“ an den E-Mail-Regeln der Schritte „Rückmeldung an Planer“
-  gehoben = rueckmeldungsVorlageInWorkflows(gehoben);
+  // – nur beim Umstieg von davor: Wer danach „Vorlage automatisch wählen“ einstellt, behält das
+  if ((daten.version ?? 0) < 20) gehoben = rueckmeldungsVorlageInWorkflows(gehoben);
   // Fassung 21 – A1: Basisplan ab Eingang Soll – Basispläne mit Eingang Soll vor dem Start ab dort nachgerechnet
   gehoben = basisplanAbEingangSollFassung21(gehoben, (daten.version ?? 0) < 21);
   // Fassung 21 – C: Vorlage Freigabe erteilt – nennt den Tag der Freigabe ({{freigabe.datum}}) statt {{heute}},
@@ -1200,6 +1205,7 @@ function migriere(daten: AppData): AppData {
   gehoben = ohnePruefberichte(gehoben);
   // Fassung 23 – Nr. 66: mitgelieferte Vorlagen nennen den Plan mit Index, Betreff und Text je für sich
   gehoben = vorlagenMitIndexFassung23(gehoben);
+  // Fassung 24: Die freien Tage beendeter Läufe hält danach `durchrechnen` fest – auch für die Demodaten
   return gehoben;
 }
 

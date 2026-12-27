@@ -588,10 +588,13 @@ function BasisDialog({ run, nw, onClose }: { run: PlanRun; nw: Terminnachweis; o
       <div className="stack" style={{ gap: 12 }}>
         <Callout ton="warn" icon="!">
           Der Basisplan ist der Maßstab des Terminnachweises. Neu festgelegt, wird er mit dem heutigen Stand berechnet:
-          Beginn am Eingang Soll des Eintrags (ohne Eingang Soll am Start des Planlaufs), mit den heutigen Schritten,
-          Fristen und freien Tagen. Geänderte Fristen, zusätzliche Schritte, ein verschobenes Eingang Soll und geänderte
-          freie Tage zählen danach nicht mehr als Verzug. Überschrittene Fristen, Nacharbeit und Soll von Hand bleiben
-          im Terminnachweis. Der Vorgang wird mit Grund protokolliert.
+          Beginn am Eingang Soll des Eintrags (ohne Eingang Soll am Start des Planlaufs), mit den heutigen{' '}
+          {run.status === 'laufend'
+            ? 'Schritten, Fristen und freien Tagen'
+            : 'Schritten und Fristen und den freien Tagen beim Abschluss des Planlaufs'}
+          . Geänderte Fristen, zusätzliche Schritte, ein verschobenes Eingang Soll und geänderte freie Tage zählen danach
+          nicht mehr als Verzug. Überschrittene Fristen, Nacharbeit und Soll von Hand bleiben im Terminnachweis. Der
+          Vorgang wird mit Grund protokolliert.
         </Callout>
         {unveraendert ? (
           <p className="small" style={{ margin: 0 }}>

@@ -87,11 +87,11 @@ export function laufAendern(daten: AppData, runId: ID, fn: (run: PlanRun) => Pla
 
 /**
  * Wendet eine Aktion an und zieht alles Abgeleitete nach: die eigene Person
- * in ihren markierten Projekten, Zuständigkeiten aus der Besetzung, den
- * Basisplan bei einem erstmals nachgetragenen Eingang Soll (`basisNachtragen`),
- * Termine aller Läufe, das Änderungsprotokoll der Läufe und den
- * Änderungszeitpunkt geänderter Objekte. `protokoll: false` (Ersetzen, Zurücksetzen, Abgleich)
- * lässt Protokoll und Änderungszeitpunkte aus. Liefert `alt`, wenn die Aktion
+ * in ihren markierten Projekten, Zuständigkeiten aus der Besetzung, die freien
+ * Tage beendeter Läufe (`freieTageFesthalten`), den Basisplan bei einem
+ * erstmals nachgetragenen Eingang Soll (`basisNachtragen`), Termine aller
+ * Läufe, das Änderungsprotokoll der Läufe und den Änderungszeitpunkt geänderter
+ * Objekte. `protokoll: false` (Ersetzen, Zurücksetzen, Abgleich) lässt Protokoll und Änderungszeitpunkte aus. Liefert `alt`, wenn die Aktion
  * nichts ändert.
  */
 export function bestandAendern(
@@ -104,10 +104,51 @@ export function bestandAendern(
   const roh = fn(alt, { zeitpunkt, heute, bearbeiter: alt.bearbeiter?.name ?? '' });
   if (roh === alt) return alt;
   const neu = zustaendigkeitenNachziehen(eigeneKontakteSichern(roh, neueId));
-  const gerechnet: AppData = { ...neu, runs: neu.runs.map((r) => laufRechnen(neu, basisNachtragen(neu, r), heute)) };
+  // Vor dem Rechnen: Ein eben beendeter Lauf rechnet schon mit den festgehaltenen freien Tagen
+  const fest = freieTageFesthalten(neu, alt);
+  const gerechnet: AppData = { ...fest, runs: fest.runs.map((r) => laufRechnen(fest, basisNachtragen(fest, r), heute)) };
   if (optionen.protokoll === false) return gerechnet;
   const mitProtokoll = protokollNachziehen(alt, gerechnet, gerechnet.bearbeiter?.name ?? '', zeitpunkt);
   return geaendertAmSetzen(alt, mitProtokoll, zeitpunkt);
+}
+
+/* ------------------------------------------------------------------ */
+/* Freie Tage beendeter Läufe                                          */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Hält die freien Tage des Projekts an jedem beendeten Lauf fest
+ * (`PlanRun.freieTageFest`: abgeschlossen, abgebrochen oder durch einen neuen
+ * Index ersetzt) – sein Terminnachweis bleibt, wie er endete, auch wenn sich
+ * die freien Tage danach ändern. Schon Festgehaltenes bleibt; läuft der Lauf
+ * wieder (Wieder öffnen), entfällt es, und es gelten wieder die des Projekts.
+ *
+ * Festgehalten wird der Stand `vorher` – der Bestand vor der Änderung: Endet
+ * ein Lauf in demselben Schritt, in dem sich die freien Tage ändern (Abgleich
+ * mit einer Sicherung), gelten für ihn die bisherigen. Nur ein Projekt, das es
+ * dort nicht gab, zählt mit seinen eigenen.
+ *
+ * Zustandsbasiert statt an jeder Stelle, die einen Lauf beendet: in jedem
+ * `bestandAendern` und beim Laden (`durchrechnen` in store/storage.ts) – ohne
+ * das Laden hielte ein vorhandener Lauf erst mit der ersten Änderung fest, und
+ * die kann gerade die der freien Tage sein.
+ */
+export function freieTageFesthalten(daten: AppData, vorher: Pick<AppData, 'projects'> = daten): AppData {
+  let geaendert = false;
+  const runs = daten.runs.map((r) => {
+    const beendet = r.status !== 'laufend' || Boolean(r.ersetztDurch);
+    if (beendet === Boolean(r.freieTageFest)) return r;
+    if (!beendet) {
+      geaendert = true;
+      const { freieTageFest: _entfaellt, ...lauf } = r;
+      return lauf;
+    }
+    const projekt = [vorher, daten].map((d) => d.projects.find((p) => p.id === r.projectId)).find(Boolean);
+    if (!projekt) return r;
+    geaendert = true;
+    return { ...r, freieTageFest: projekt.settings.feiertage ?? [] };
+  });
+  return geaendert ? { ...daten, runs } : daten;
 }
 
 /* ------------------------------------------------------------------ */

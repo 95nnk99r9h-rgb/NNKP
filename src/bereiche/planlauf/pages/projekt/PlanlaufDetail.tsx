@@ -70,7 +70,7 @@ import {
   tageText,
   verzugBisHeute,
   vorlaufVon,
-  zeitrahmen,
+  zeitrahmenDesLaufs,
   type Zeitrahmen,
 } from '../../domain/zaehlweise';
 import { formatDate, today } from '../../../../shared/dates';
@@ -288,7 +288,7 @@ export function PlanlaufDetail({
     [data.contacts, project.id],
   );
   const gewerk = doc?.gewerk ?? '';
-  const rahmen = zeitrahmen(project);
+  const rahmen = zeitrahmenDesLaufs(run, project);
   const verlauf = verlaufDerKette(run.steps);
   /** Laufende Nummer im Verlauf (Blöcke: Zweig 0, dann Zweig 1 …). */
   const nummer = new Map(verlauf.schritte.map((s, i) => [s.id, i + 1]));
