@@ -709,6 +709,15 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     wird nicht) und Vorschläge für eine neue Funktion, die kein Workflow nennt
     (`aehnlicheFunktionen`); nur für den Funktionen-Import (`pages/projekt/RollenImport.tsx`), der
     Import der Projektsteuerung sucht weiter mit `funktionSuchen`,
+  * `domain/personErkennen.ts` welche Person eine Zeile des Funktionen-Imports meint
+    (`personenErkennen`): Kennung ist die ID des Kontakts, nie die E-Mail – zwei Personen dürfen sich
+    ein Postfach teilen. Stimmt nur die E-Mail oder nur der Name, entscheidet die Wahl in der Vorschau
+    (`PersonenFall`, Vorwahl nach `aehnlichkeit` mit jedem Namen, der die Person schon meint; im
+    Zweifel „Neue Person“) – nie still überschreiben und nie still eine zweite
+    Person anlegen; Name und E-Mail nach dem Import liefert für Vorschau und Übernahme allein
+    `personNachImport`. Den Namen einer Person mit Vornamen ändert nur eine Zeile, die Vorname und
+    Name getrennt nennt (`nameUebernehmen`); ein voller Name in „Name“ wird nie zerlegt gespeichert
+    (`zerlegen` dient nur dem Vergleich) – die Vorschau sagt, dass der Name bleibt,
   * `domain/erinnerung.ts` vorbereitete E-Mails an einem Schritt: Wie eine heißt, sagt für
     Fristenliste, Planlauf, Änderungsprotokoll und Chronik allein `emailArt`; wann zuletzt erinnert
     wurde, allein `letzteErinnerungVon` (Versand-, Übergabe- und Freigabemails zählen nicht) – nicht
@@ -732,7 +741,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Antwort steht im `MailEreignis`, weil ein Rücksprung den Schritt sofort zurücksetzt; eine Regel
     mit Versand-Vorlage oder ohne gültige Vorlage schlägt es nicht noch einmal vor, wenn alle ihre
     Empfänger die Versandmail schon haben – `versandmailVorbereitet` in `domain/email.ts` –, und
-    ohne verbleibenden Vorschlag erscheint der Dialog nicht);
+    ohne verbleibenden Vorschlag erscheint der Dialog nicht; eine fest gewählte Vorlage ohne
+    `{{liste}}`/`{{versandliste}}` – `nenntAllePlaene` in `domain/email.ts` – ergibt je Planlauf einen
+    eigenen Vorschlag, alles andere bündelt je Empfänger und Vorlage);
     `uebergabeRegeln` ist die Vorbelegung der mitgelieferten Workflows, der Umstellung auf
     Fassung 15 und eines im Lauf eingefügten Schritts („Schritt einfügen“, berechnet an der Probe
     mit dem neuen Schritt) – mit Kennungen aus denen der Schritte, damit Bestand und Sicherung
