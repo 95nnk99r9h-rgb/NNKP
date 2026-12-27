@@ -1,17 +1,16 @@
 {
- "at": "2026-12-27T08:36:49Z",
+ "at": "2026-12-27T08:39:58Z",
  "runde": 5,
- "phase": "Mergen",
+ "phase": "Fertig",
  "stufe": 5,
- "aktiv": [
-  {
-   "name": "abnahme-code",
-   "mit": "chef",
-   "tut": "prüft Nachbesserung",
-   "seit": "2026-12-27T08:36:49Z"
-  }
- ],
+ "aktiv": [],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T08:39:58Z",
+   "von": "chef",
+   "an": "GitHub",
+   "text": "Runde 5 ist online"
+  },
   {
    "zeit": "2026-12-27T08:36:49Z",
    "von": "chef",
@@ -77,13 +76,7 @@
    "von": "tester-projektleiter",
    "an": "chef",
    "text": "7 Befunde gemeldet"
-  },
-  {
-   "zeit": "2026-12-27T08:18:08Z",
-   "von": "tester-einsteiger",
-   "an": "chef",
-   "text": "6 Befunde gemeldet"
   }
  ],
- "ergebnis": ""
+ "ergebnis": "Datumsfelder, Eingabeprüfung"
 }
