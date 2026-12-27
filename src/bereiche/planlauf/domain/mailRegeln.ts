@@ -47,7 +47,7 @@ export interface MailSchritt extends AblaufSchritt {
 const gleich = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /** Die eigene Funktion (Planlaufmanagement) – an sie geht keine E-Mail. */
-const istEigeneRolle = (roleName: string) => gleich(roleName, EIGENE_ROLLE);
+export const istEigeneRolle = (roleName: string) => gleich(roleName, EIGENE_ROLLE);
 
 /**
  * Ginge eine E-Mail an die eigene Person? So beim eigenen Kontakt (`eigen`)

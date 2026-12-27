@@ -21,7 +21,7 @@ import { html } from '../../../shared/print';
 import { zweigTitel } from './ablauf';
 import { MASSSTAB_MAX, ablaufDiagrammSvg } from './ablaufDiagramm';
 import { regelnVon, vorlageFehlt, type RegelOrt } from './mailRegeln';
-import { NACHWEIS_LABEL, type EmailTemplate, type ID, type ProcessTemplateStep } from './types';
+import { NACHWEIS_LABEL, antwortName, type EmailTemplate, type ID, type ProcessTemplateStep } from './types';
 import { anzahlBloecke, bildFolge, dauerImStandardverlauf, gliedern } from './workflowGraph';
 import { tageText } from './zaehlweise';
 
@@ -250,7 +250,7 @@ export function schrittTabelle(
       zusatz.push(`${b?.name || 'Parallel'} · ${zweigTitel(b?.zweige[s.parallel.zweig]?.name ?? '', s.parallel.zweig)}`);
     }
     if (s.typ === 'entscheidung') {
-      const antworten = s.antworten.map((a) => a.text.trim()).filter(Boolean);
+      const antworten = s.antworten.map(antwortName);
       zusatz.push(antworten.length > 0 ? `Entscheidung: ${antworten.join(' / ')}` : 'Entscheidung');
     }
     const regeln = regelnVon(s).map((ort) => `<div class="regel">${html(regelKurz(ort, s, o.vorlagen))}</div>`);

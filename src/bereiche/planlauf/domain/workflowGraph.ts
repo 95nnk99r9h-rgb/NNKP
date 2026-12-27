@@ -31,9 +31,9 @@ import {
   type Block,
   type Struktur,
 } from './ablauf';
-import { regelWannText, regelnBereinigen, regelnVon, vorlageFehlt } from './mailRegeln';
+import { folgeIndizes, istEigeneRolle, regelWannText, regelnBereinigen, regelnVon, vorlageFehlt } from './mailRegeln';
 import { verlaufDerKette } from './engine';
-import { STANDARD_ANTWORTEN, istPrueferRolle, type Antwort, type EmailTemplate, type ID, type ProcessTemplateStep, type StepType } from './types';
+import { STANDARD_ANTWORTEN, antwortName, istPrueferRolle, type Antwort, type EmailTemplate, type ID, type ProcessTemplateStep, type StepType } from './types';
 
 export type NeueId = (prefix: string) => string;
 
@@ -97,7 +97,7 @@ export interface Kante {
   nach: Ziel;
   /** Antwort einer Entscheidung; null bei „weiter mit“ einer Aufgabe. */
   antwortId: ID | null;
-  /** Antworttext, sonst null. */
+  /** Antworttext (`antwortName`), sonst null. */
   text: string | null;
   art: KantenArt;
   /** Im Zweig: Das Ziel liegt in einem anderen Zweig desselben Blocks – nicht zulässig, wirkt wie „Zweig beendet“. */
@@ -151,7 +151,7 @@ export function kantenVon(
     };
   };
   if (step.typ === 'entscheidung' && step.antworten.length > 0) {
-    return step.antworten.map((a) => kante(a.ziel, a.id, a.text));
+    return step.antworten.map((a, n) => kante(a.ziel, a.id, antwortName(a, n)));
   }
   return [kante(step.naechster, null, null)];
 }
@@ -719,12 +719,29 @@ function entfernenRoh(steps: ProcessTemplateStep[], id: ID): { steps: ProcessTem
  * War er der erste Schritt, beginnt der Ablauf bei seinem Ziel. Bei einem
  * Schritt eines Blocks gilt das innerhalb seines Zweigs; Verweise von außen
  * führen weiter in den Block. Zuletzt werden die Blockregeln wiederhergestellt
- * (ein Block mit nur noch einem Zweig wird aufgelöst).
+ * (ein Block mit nur noch einem Zweig wird aufgelöst). Führt eine Antwort in
+ * die Nacharbeit dadurch erstmals zum selben Ziel wie eine andere, sagt es der
+ * Hinweis – war der Schritt die Nacharbeit, liefe der Planlauf an ihr vorbei.
  */
 export function entfernenMitHinweis(steps: ProcessTemplateStep[], id: ID): Bearbeitung {
   if (!steps.some((s) => s.id === id)) return { steps, hinweis: null };
   const roh = entfernenRoh(steps, id);
-  return geordnet(roh.steps, roh.anschlussNeu ? ANSCHLUSS_HINWEIS : null);
+  const e = geordnet(roh.steps, roh.anschlussNeu ? ANSCHLUSS_HINWEIS : null);
+  // Verglichen über die Antworten – Schrittnummern verschieben sich
+  const vorher = new Set(gleicheZiele(steps).map((x) => x.kante.antwortId));
+  const neu = gleicheZiele(e.steps).filter((x) => !vorher.has(x.kante.antwortId));
+  if (neu.length === 0) return e;
+  const { step, kante, wie } = neu[0];
+  const wo = `${step.name.trim() ? `„${step.name.trim()}“` : `Schritt ${stelle(e.steps, step.id)}`}${
+    neu.some((x) => x.step !== step) ? ' und weiteren Entscheidungen' : ''
+  }`;
+  const folge =
+    kante.art === 'ende'
+      ? `beendet „${kante.text}“ den Planlauf jetzt genauso wie „${wie.text}“`
+      : kante.art === 'zweigende'
+        ? `beendet „${kante.text}“ den Zweig jetzt genauso wie „${wie.text}“`
+        : `führt „${kante.text}“ jetzt zum selben Schritt wie „${wie.text}“`;
+  return { ...e, hinweis: [`Bei ${wo} ${folge} – bitte das Ziel prüfen.`, e.hinweis].filter(Boolean).join(' ') };
 }
 
 export function entfernen(steps: ProcessTemplateStep[], id: ID): ProcessTemplateStep[] {
@@ -1092,6 +1109,10 @@ export interface Hinweis {
    * unbekannten Bezeichnung – die ähnlichste bekannte als Vorschlag.
    */
   funktion?: { text: string; vorschlag: string | null };
+  /** Text für die Schrittdetails, wo der Schritt schon genannt ist – sonst gilt `text`. */
+  amSchritt?: string;
+  /** Meldet nur ein leeres Feld (Bezeichnung, Funktion) – in den Schrittdetails sieht man es am Feld. */
+  leeresFeld?: boolean;
 }
 
 /** Was `pruefen` über die Funktionen weiß (Workflow-Editor). */
@@ -1142,6 +1163,161 @@ export function aehnlicheBezeichnung(name: string, bekannt: string[]): string | 
   return beste?.name ?? null;
 }
 
+/** Nummer eines Schritts in der Liste, zweistellig wie im Editor. */
+function stelle(steps: ProcessTemplateStep[], id: ID): string {
+  return String(steps.findIndex((s) => s.id === id) + 1).padStart(2, '0');
+}
+
+type Uebergang = Omit<Kante, 'standard'>;
+
+/**
+ * Antworten, die zu Nacharbeit führen und doch dasselbe Ziel haben wie eine
+ * ohne Nacharbeit (`wie`) – etwa jede neue Entscheidung, bis „Nein“ ein eigenes
+ * Ziel hat. Je Antwort ein Eintrag.
+ */
+function gleicheZiele(steps: ProcessTemplateStep[]): { step: ProcessTemplateStep; kante: Uebergang; wie: Uebergang }[] {
+  const struktur = strukturVon(steps);
+  return steps.flatMap((step, i) => {
+    if (step.typ !== 'entscheidung' || step.antworten.length < 2) return [];
+    const kanten = kantenVon(steps, i, struktur);
+    return kanten.flatMap((kante, n) => {
+      if (!step.antworten[n].nacharbeit || kante.unzulaessig) return [];
+      const wie = kanten.find((k, m) => !step.antworten[m].nacharbeit && !k.unzulaessig && k.nach === kante.nach && k.art === kante.art);
+      return wie ? [{ step, kante, wie }] : [];
+    });
+  });
+}
+
+/**
+ * Hinweise zu Wegen, die der Ablauf zulässt, die aber meist ein Versehen sind –
+ * sie sperren nie und lenken nichts um:
+ *  1. eine Antwort mit „führt zu Nacharbeit“ hat dasselbe Ziel wie eine ohne,
+ *  2. sie beendet den Planlauf,
+ *  3. der Weg nach der Nacharbeit trifft den Standardverlauf erst hinter dem
+ *     Schritt, der auf die Entscheidung folgt – das dazwischen entfällt
+ *     (Schritte innerhalb eines Zweigs prüft sie nicht),
+ *  4. eine E-Mail an die nächsten Zuständigen ginge an niemanden, weil danach
+ *     nur das Planlaufmanagement an der Reihe ist oder der Planlauf endet.
+ */
+function wegeHinweise(steps: ProcessTemplateStep[], g: Gliederung, struktur: Struktur): Hinweis[] {
+  const hinweise: Hinweis[] = [];
+  const schritt = (id: ID) => steps[struktur.index.get(id)!];
+  const nr = (id: ID) => stelle(steps, id);
+  /** „09 „Freigabe““, ohne Bezeichnung „09“. */
+  const nummerUndName = (id: ID) => (schritt(id).name.trim() ? `${nr(id)} „${schritt(id).name.trim()}“` : nr(id));
+  const melde = (id: ID, text: string, zusatz = '') =>
+    hinweise.push({
+      stepId: id,
+      text: `Schritt ${nummerUndName(id)}${zusatz ? `, ${zusatz}` : ''}: ${text}`,
+      amSchritt: zusatz ? `${zusatz}: ${text}` : text,
+      sperrt: false,
+    });
+  const kantenJe = new Map<ID, Kante[]>();
+  for (const k of g.kanten) kantenJe.set(k.von, [...(kantenJe.get(k.von) ?? []), k]);
+  /** Antworten, die Regel 1 oder 2 meldet. */
+  const gemeldet = new Set<ID | null>();
+
+  for (const { step, kante, wie } of gleicheZiele(steps)) {
+    gemeldet.add(kante.antwortId);
+    const befund =
+      kante.art === 'ende'
+        ? `„${kante.text}“ beendet den Planlauf genauso wie „${wie.text}“.`
+        : kante.art === 'zweigende'
+          ? `„${kante.text}“ beendet den Zweig genauso wie „${wie.text}“.`
+          : `„${kante.text}“ führt zum selben Schritt wie „${wie.text}“ (${nummerUndName(kante.nach)}).`;
+    melde(
+      step.id,
+      `${befund} Bitte bei „${kante.text}“ unter „Weiter mit“ den Schritt wählen, an dem nachgearbeitet wird. Sollen beide gleich weitergehen, „führt zu Nacharbeit“ abwählen.`,
+    );
+  }
+
+  // Stelle im Standardverlauf; alle Schritte eines Blocks teilen sich die ihres Blocks
+  const pos = new Map<ID, number>();
+  g.hauptAnzeige.forEach((e, k) => {
+    if (!istBlockAnzeige(e)) pos.set(e, k);
+    else for (const z of g.bloecke[e.block].zweige) for (const id of z.schritte) pos.set(id, k);
+  });
+  const vorbei = new Set<Kante>();
+  for (const s of steps) {
+    if (s.typ !== 'entscheidung') continue;
+    const eigene = kantenJe.get(s.id) ?? [];
+    s.antworten.forEach((a, n) => {
+      const k = eigene[n];
+      if (!a.nacharbeit || !k || k.unzulaessig || gemeldet.has(a.id)) return;
+      if (k.art === 'ende') {
+        gemeldet.add(a.id);
+        melde(
+          s.id,
+          `„${k.text}“ beendet den Planlauf, obwohl die Antwort zu Nacharbeit führt. Bitte unter „Weiter mit“ den Schritt wählen, an dem nachgearbeitet wird. Soll der Planlauf damit enden, „führt zu Nacharbeit“ abwählen.`,
+        );
+        return;
+      }
+      const ab = pos.get(s.id);
+      if (ab === undefined) return;
+      // Den Weg bis zur Rückkehr in den Standardverlauf verfolgen – über alle Antworten
+      const gesehen = new Set<ID>();
+      const offen: Kante[] = [k];
+      while (offen.length > 0) {
+        const e = offen.shift()!;
+        if (e.nach === 'ende') continue;
+        const p = pos.get(e.nach);
+        if (p === undefined) {
+          if (gesehen.has(e.nach)) continue;
+          gesehen.add(e.nach);
+          offen.push(...(kantenJe.get(e.nach) ?? []));
+          continue;
+        }
+        if (p <= ab + 1 || e.art === 'zweigende' || vorbei.has(e)) continue;
+        vorbei.add(e);
+        const entfallen = g.hauptAnzeige
+          .slice(ab + 1, p)
+          .flatMap((x) => (istBlockAnzeige(x) ? g.bloecke[x.block].zweige.flatMap((z) => z.standard) : [x]));
+        const erster = g.hauptAnzeige[ab + 1];
+        const ziel = istBlockAnzeige(erster) ? g.bloecke[erster.block].erster : erster;
+        const weitere = entfallen.length - 1;
+        melde(
+          e.von,
+          `${e.text ? `„${e.text}“` : 'Der Weg danach'} überspringt Schritt ${nummerUndName(ziel)}${
+            weitere > 0 ? ` und ${weitere} ${weitere === 1 ? 'weiteren' : 'weitere'}` : ''
+          }. Soll er auch nach einer Nacharbeit durchlaufen werden, bitte ${e.text ? `bei „${e.text}“ ` : ''}unter „Weiter mit“ Schritt ${nr(ziel)} wählen. Ist das so gewollt, kann der Hinweis stehen bleiben.`,
+        );
+      }
+    });
+  }
+
+  steps.forEach((s, i) => {
+    const entscheidung = s.typ === 'entscheidung' && s.antworten.length > 0;
+    for (const { regel, antwortId } of regelnVon(s)) {
+      if (regel.an !== 'naechste' || (antwortId && gemeldet.has(antwortId))) continue;
+      const n = s.antworten.findIndex((a) => a.id === antwortId);
+      const ziele = antwortId ? [s.antworten[n].ziel] : entscheidung ? s.antworten.map((a) => a.ziel) : [s.naechster];
+      const danach = ziele.flatMap((z) => folgeIndizes(steps, i, z, struktur)).map((j) => steps[j]);
+      if (danach.some((x) => !istEigeneRolle(x.roleName))) continue;
+      const zusatz = antwortId ? `Antwort „${antwortName(s.antworten[n], n)}“` : '';
+      if (danach.length === 0) {
+        melde(
+          s.id,
+          'Die E-Mail an die nächsten Zuständigen geht an niemanden, weil der Planlauf danach endet. Bitte eine Funktion als Empfänger wählen oder die E-Mail entfernen.',
+          zusatz,
+        );
+        continue;
+      }
+      const naechster = danach[0].name.trim() ? `„${danach[0].name.trim()}“` : `Schritt ${nr(danach[0].id)}`;
+      melde(
+        s.id,
+        `Die E-Mail an die nächsten Zuständigen entfällt in der Regel – danach ist mit ${naechster} das Planlaufmanagement an der Reihe, und an sich selbst schreibt KaPlan nicht. ${
+          // Ist der nächste Schritt selbst ein Versand, hülfe das Verschieben nicht
+          s.versandAnliegen && !danach[0].versandAnliegen
+            ? `Soll erst danach versandt werden, bitte ${naechster} vor diesen Schritt verschieben; sonst eine Funktion als Empfänger wählen oder die E-Mail entfernen.`
+            : 'Bitte eine Funktion als Empfänger wählen oder die E-Mail entfernen.'
+        }`,
+        zusatz,
+      );
+    }
+  });
+  return hinweise;
+}
+
 /**
  * Hinweise zum Workflow; das Speichern sperren nur die mit `sperrt`.
  * Mit `funktionen` prüft sie auch die verantwortlichen Funktionen – ohne zu
@@ -1151,7 +1327,8 @@ export function aehnlicheBezeichnung(name: string, bekannt: string[]): string | 
  * jemand die Funktion im Projekt ausfüllt, prüft sie nicht – in keinem Editor.
  * Verglichen wird wie bei der Zuständigkeit ohne Groß-/Kleinschreibung.
  * Mit `vorlagen` meldet sie E-Mail-Regeln, deren Vorlage es nicht mehr gibt
- * (ebenfalls ohne zu sperren).
+ * (ebenfalls ohne zu sperren). Dazu kommen die Hinweise zu Wegen, die meist
+ * ein Versehen sind (`wegeHinweise`).
  */
 export function pruefen(
   steps: ProcessTemplateStep[],
@@ -1166,12 +1343,12 @@ export function pruefen(
   const schluessel = (name: string) => name.trim().toLowerCase();
   const bekannt = funktionen ? new Set(funktionen.bekannt.map(schluessel)) : null;
   steps.forEach((s) => {
-    if (!s.name.trim()) hinweise.push({ stepId: s.id, text: `Schritt ${nr(s.id)} hat keine Bezeichnung.`, sperrt: true });
+    if (!s.name.trim()) hinweise.push({ stepId: s.id, text: `Schritt ${nr(s.id)} hat keine Bezeichnung.`, sperrt: true, leeresFeld: true });
     if (s.typ === 'entscheidung' && s.antworten.length === 0)
       hinweise.push({ stepId: s.id, text: `Entscheidung ${nr(s.id)} hat keine Antwort.`, sperrt: true });
     const rolle = s.roleName.trim();
     if (!rolle) {
-      hinweise.push({ stepId: s.id, text: `Schritt ${nr(s.id)} hat keine verantwortliche Funktion.`, sperrt: false });
+      hinweise.push({ stepId: s.id, text: `Schritt ${nr(s.id)} hat keine verantwortliche Funktion.`, sperrt: false, leeresFeld: true });
     } else if (bekannt && !bekannt.has(schluessel(rolle))) {
       const vorschlag = aehnlicheBezeichnung(rolle, funktionen!.bekannt);
       const text = vorschlag
@@ -1251,6 +1428,7 @@ export function pruefen(
       sperrt: false,
     });
   }
+  hinweise.push(...wegeHinweise(steps, g, st));
   return hinweise;
 }
 
@@ -1275,7 +1453,7 @@ export function bereinigen(steps: ProcessTemplateStep[]): ProcessTemplateStep[] 
         s.typ === 'entscheidung'
           ? s.antworten.map((a, i) => ({
               ...a,
-              text: a.text.trim() || STANDARD_ANTWORTEN[i] || `Antwort ${i + 1}`,
+              text: antwortName(a, i),
               nacharbeit: a.nacharbeit ?? i > 0,
             }))
           : [],
