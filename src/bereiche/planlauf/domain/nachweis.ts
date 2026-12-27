@@ -56,7 +56,7 @@
  */
 import { addDays, formatDate, naechsterArbeitstag, today } from '../../../shared/dates';
 import { abweichungVomSoll, tage, zeitrahmenDesLaufs, type Zeitrahmen } from './zaehlweise';
-import { aktuelleSchritte, istErledigt, nachfolger, strukturVon, verfolgen, type Struktur } from './ablauf';
+import { aktuelleSchritte, ersteSchritte, istErledigt, nachfolger, strukturVon, verfolgen, type Struktur } from './ablauf';
 import { kontaktName, seiteFuerSchritt } from './engine';
 import { basisplanEnde, eingangSollDesBasisplans, planEndeImRegelweg, prognose } from './simulation';
 import {
@@ -455,10 +455,7 @@ export function terminnachweis(
   const schrittVon = new Map(steps.map((s) => [s.id, s]));
   const verlauf = verfolgen(steps);
   const verlaufIndex = new Map(verlauf.schritte.map((s, i) => [s.id, i]));
-  // Erste Schritte des Laufs (ohne Vorgänger): Listenanfang bzw. Zweiganfänge eines Blocks am Anfang
-  const anfang = new Set<ID>(
-    steps.length === 0 ? [] : st.lage[0] ? st.lage[0].block.zweige.map((z) => steps[z[0]].id) : [steps[0].id],
-  );
+  const anfang = ersteSchritte(steps, st);
   // Nach einem Abbruch oder neuen Index gilt das Eingang Soll von damals (eingangSollFest)
   const eingangSoll = eingangSollDesLaufs(run, doc);
   const seiteOffen = (s: Pick<RunStep, 'roleName'>) => seiteFuerSchritt(s.roleName, rollen, gewerk);
@@ -487,7 +484,7 @@ export function terminnachweis(
     // Steht der Schritt mit festem Eingang schon an, zählt sein Soll wie in den Listen („überfällig“)
     const beginntErst = a.zustand === 'prognose' || (a.zustand === 'laufend' && e > heute);
     const sollGezaehlt = a.soll && beginntErst ? spaeter(a.soll, e) : a.soll;
-    const abw = sollGezaehlt ? abweichungVomSoll(sollGezaehlt, ist, mitEingangSoll ? undefined : a.vorSollFest, rahmen) : 0;
+    const abw = sollGezaehlt ? abweichungVomSoll(sollGezaehlt, ist, a.vorSollFest, rahmen) : 0;
     roh.push({
       ...a,
       ist,

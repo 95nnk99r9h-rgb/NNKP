@@ -8,6 +8,7 @@ import { addDays, diffDays, formatDate, naechsterArbeitstag, today } from '../..
 import {
   aktuelleSchritte,
   anstehendeSchritte,
+  ersteSchritte,
   istBegonnen,
   istErledigt,
   massgeblicheAntwort,
@@ -308,24 +309,29 @@ function vorSollFesthalten(
 }
 
 /**
- * Trägt den Abstand zum Soll (`vorSollFest`) an früheren Durchläufen nach, die
- * ihn noch nicht führen: an der Entscheidung, deren Antwort zurückspringt – sie
- * wird im selben Zug erledigt und beendet, ohne dass dazwischen gerechnet wird –,
- * und an Beständen, die das Feld noch nicht kannten.
+ * Abstand zum Soll (`vorSollFest`) an früheren Durchläufen, nach denselben Regeln
+ * wie am laufenden (`recalcSollDaten`): nicht bei einem Soll von Hand und nicht am
+ * ersten Schritt im ersten Durchlauf, solange der Lauf ein Eingang Soll hat – auch
+ * dann nicht, wenn es erst später eingetragen wurde. Trägt ihn nach, wo er noch
+ * fehlt: an der Entscheidung, deren Antwort zurückspringt – sie wird im selben Zug
+ * erledigt und beendet, ohne dass dazwischen gerechnet wird –, und an Beständen,
+ * die das Feld noch nicht kannten. Nachweis, Export und Planlauf lesen nur das Feld.
  */
-function historieFesthalten(steps: RunStep[], feiertage: ISODate[]): RunStep[] {
-  const offen = (h: SchrittDurchlauf) => !h.vorSollFest && !h.sollManuell && h.soll !== null && h.ist !== null && h.ist < h.soll;
-  if (!steps.some((s) => s.historie?.some(offen))) return steps;
-  return steps.map((s) =>
-    s.historie?.some(offen)
-      ? {
-          ...s,
-          historie: s.historie.map((h) =>
-            offen(h) ? { ...h, vorSollFest: vorSollFesthalten(undefined, h.soll!, h.ist!, feiertage) } : h,
-          ),
-        }
-      : s,
-  );
+function historieFesthalten(steps: RunStep[], feiertage: ISODate[], eingangSoll: ISODate | null): RunStep[] {
+  if (!steps.some((s) => s.historie?.length)) return steps;
+  const mitEingangSoll = eingangSoll ? ersteSchritte(steps) : new Set<ID>();
+  const festFuer = (s: RunStep, h: SchrittDurchlauf): VorSollFest | undefined => {
+    if (h.sollManuell || !h.soll || !h.ist) return undefined;
+    if (mitEingangSoll.has(s.id) && h.durchlauf <= 1 && (h.blockDurchgang ?? 1) <= 1) return undefined;
+    return vorSollFesthalten(h.vorSollFest, h.soll, h.ist, feiertage);
+  };
+  let geaendert = false;
+  const ergebnis = steps.map((s) => {
+    if (!s.historie?.some((h) => festFuer(s, h) !== h.vorSollFest)) return s;
+    geaendert = true;
+    return { ...s, historie: s.historie.map((h) => ({ ...h, vorSollFest: festFuer(s, h) })) };
+  });
+  return geaendert ? ergebnis : steps;
 }
 
 /**
@@ -364,10 +370,8 @@ export function recalcRun(
   const { feiertage } = zeitrahmenDesLaufs(run, project);
   // Hält der Lauf sein Eingang Soll fest (ersatzlos abgebrochen, aufgeteilt, gebündelt),
   // gilt dieses – nicht das des Eintrags (eingangSollDesLaufs)
-  const steps = historieFesthalten(
-    recalcSollDaten(run.steps, run.start, feiertage, eingangSollDesLaufs(run, doc), heute),
-    feiertage,
-  );
+  const eingangSoll = eingangSollDesLaufs(run, doc);
+  const steps = historieFesthalten(recalcSollDaten(run.steps, run.start, feiertage, eingangSoll, heute), feiertage, eingangSoll);
   return steps === run.steps ? run : { ...run, steps };
 }
 

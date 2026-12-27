@@ -114,7 +114,9 @@ function keinVerzugText(run: Pick<PlanRun, 'status'>, nw: Terminnachweis, leer: 
     )} als geplant.`;
   }
   if (!leer) return null;
-  return run.status === 'abgebrochen' ? 'Bis zum Abbruch kein Verzug.' : 'Kein Verzug – der Planlauf liegt im Basisplan.';
+  if (run.status === 'abgebrochen') return 'Bis zum Abbruch kein Verzug.';
+  // Ohne Basisplan oder mit einem nicht erklärten Verzug steht nicht fest, dass das Ende im Plan liegt
+  return nw.gesamtverzug === 0 ? 'Kein Verzug – der Planlauf liegt im Basisplan.' : 'Keine Ausführung mit gezähltem Verzug.';
 }
 
 /**
@@ -141,8 +143,7 @@ function postenTeile(
           : ' (im parallelen Zweig, wirkt nicht auf das Ende)',
       };
     }
-    const rest = p.gezaehlt < p.tage ? ` (von ${p.tage}, der Rest wirkt nicht auf das Ende)` : '';
-    return { text, tage: `${tageText(p.gezaehlt)} gewonnen`, ton: 'gewonnen', zusatz: rest };
+    return { text, tage: `${tageText(p.gezaehlt)} gewonnen`, ton: 'gewonnen', zusatz: '' };
   }
   const vorgabe = p.seite ? ` · Vorgabe ${SEITE_LABEL[p.seite]}` : '';
   if (p.gezaehlt === 0 && p.tage > 0) {
