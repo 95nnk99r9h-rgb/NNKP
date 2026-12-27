@@ -14,7 +14,9 @@
  *   (`neuerIndexStarten`, mit dem Eingang Soll der Zeile). Ein Index, den ein
  *   früherer Planlauf des Eintrags trug, oder ein niedrigerer als der in
  *   KaPlan (`indexVergleich`) ist ein älterer Stand der Liste – er startet
- *   nichts, die Zeile ist nicht vorgewählt (`aelterStand`).
+ *   nichts, die Zeile ist nicht vorgewählt (`aelterStand`). Derselbe Index in
+ *   anderer Schreibweise („2“ statt „02“, „c“ statt „C“) ist keine Änderung,
+ *   KaPlan behält seine (`gleicherIndex`).
  * - `aendern` – Titel, Gewerk, Planungsphase, Eingang Soll oder Datum der
  *   Ausgabe weichen ab (eine leere Zelle ändert nichts; das Gewerk zählt ohne
  *   Groß-/Kleinschreibung), ohne eigenen Lauf auch der Index; oder ein Eintrag
@@ -35,6 +37,7 @@ import {
   istAktuellerLauf,
   type Contact,
   type DocumentKind,
+  type ID,
   type PlanDocument,
   type PlanRun,
   type Role,
@@ -74,6 +77,9 @@ export function indexVergleich(a: string, b: string): number | null {
   if (/^\d+$/.test(x) && /^\d+$/.test(y)) return Math.sign(Number(x) - Number(y));
   return null;
 }
+
+/** Derselbe Index in gleicher oder anderer Schreibweise („2“ wie „02“, „c“ wie „C“)? */
+export const gleicherIndex = (a: string, b: string) => indexVergleich(a, b) === 0;
 
 /**
  * Stelle des höchsten Index in einer Liste (siehe `indexVergleich`; bei
@@ -180,6 +186,38 @@ export function aktuellerEigenerLauf(
   return laeufe.find((r) => r.status === 'laufend') ?? laeufe[0];
 }
 
+/**
+ * Der aktuelle Lauf des gebündelten Verzeichnisses, in dem ein Plan mitläuft
+ * bzw. mitliefe – keiner, wenn der Plan selbst läuft (hatEigenenPlanlauf, ein
+ * eigener aktueller Lauf) oder das Verzeichnis keinen aktuellen hat.
+ */
+export function verzeichnislaufVon(
+  plan: Pick<PlanDocument, 'kind' | 'parentId' | 'eigenerLauf'> & { id?: ID },
+  eintraege: readonly PlanDocument[],
+  runs: readonly PlanRun[],
+): PlanRun | undefined {
+  const verzeichnis = plan.kind === 'plan' ? eintraege.find((d) => d.id === plan.parentId) : undefined;
+  // Nur das Verzeichnis übergeben, nicht alle Einträge umkopieren – der Import fragt je Zeile
+  if (!verzeichnis || hatEigenenPlanlauf(plan, [verzeichnis])) return undefined;
+  if (runs.some((r) => r.documentId === plan.id && istAktuellerLauf(r))) return undefined;
+  return aktuellerEigenerLauf(verzeichnis, [verzeichnis], runs);
+}
+
+/**
+ * Gälte der Plan sofort als „Abgeschlossen im Verzeichnis“, obwohl ihn niemand
+ * geprüft hat? Der abgeschlossene Lauf des Verzeichnisses, in dem er mitliefe
+ * (`verzeichnislaufVon`). Die einzige Stelle dafür: Eintragsdialog,
+ * „Planverzeichnis zuordnen …“ und Import fragen sie bei einem neuen, einem
+ * zugeordneten Plan und einem neuen Index und bieten einen eigenen Planlauf an
+ * (`eigenerLauf`).
+ */
+export function abgeschlossenerVerzeichnislauf(
+  ...angaben: Parameters<typeof verzeichnislaufVon>
+): PlanRun | undefined {
+  const lauf = verzeichnislaufVon(...angaben);
+  return lauf?.status === 'abgeschlossen' ? lauf : undefined;
+}
+
 /** Gleicht eine Zeile mit dem Bestand ab (siehe Kopf der Datei). */
 export function zeileAbgleichen(
   zeile: ZeilenEintrag,
@@ -216,9 +254,9 @@ export function zeileAbgleichen(
   let aelterStand = false;
   const neuIndex = zeile.index.trim();
   const altIndex = (doc.index ?? '').trim();
-  if (doc.kind !== 'paket' && neuIndex && neuIndex !== altIndex) {
+  if (doc.kind !== 'paket' && neuIndex && !gleicherIndex(neuIndex, altIndex)) {
     const label = INDEX_LABEL[doc.kind];
-    const frueher = runs.some((r) => r.documentId === doc.id && !istAktuellerLauf(r) && (r.index ?? '').trim() === neuIndex);
+    const frueher = runs.some((r) => r.documentId === doc.id && !istAktuellerLauf(r) && gleicherIndex(r.index ?? '', neuIndex));
     if (frueher) {
       aelterStand = true;
       hinweise.push(`${label} ${neuIndex} ist ein früherer Stand – KaPlan führt ${label} ${altIndex || 'ohne'}`);

@@ -273,6 +273,8 @@ export function PlanlaufDetail({
     doc?.kind === 'verzeichnis' ? data.documents.filter((d) => d.kind === 'plan' && d.parentId === doc.id) : [];
   const eigenerLaufVon = (planId: string) => data.runs.find((r) => r.documentId === planId && istAktuellerLauf(r));
   const mitlaufend = plaene.filter((p) => !hatEigenenPlanlauf(p, data.documents));
+  /** Pläne, die selbst laufen sollen (hatEigenenPlanlauf), aber keinen aktuellen Lauf haben – wie in der Planliste. */
+  const nichtGestartet = plaene.filter((p) => hatEigenenPlanlauf(p, data.documents) && !eigenerLaufVon(p.id)).length;
   const ohneEigenenLauf = plaene.filter((p) => !eigenerLaufVon(p.id));
   /** Nur ein laufender, gebündelter Verzeichnislauf lässt sich herauslösen bzw. aufteilen. */
   const nachtraeglich = doc?.kind === 'verzeichnis' && verzeichnisGebuendelt(doc) && run.status === 'laufend';
@@ -1020,13 +1022,13 @@ export function PlanlaufDetail({
         <Card>
           <CardHeader
             titel="Pläne dieses Verzeichnisses"
-            sub={
+            sub={`${
               verzeichnisGebuendelt(doc)
                 ? `${plaene.length} ${plaene.length === 1 ? 'Plan' : 'Pläne'} · ${mitlaufend.length} ${
                     mitlaufend.length === 1 ? 'läuft' : 'laufen'
-                  } in diesem Planlauf mit · ${plaene.length - mitlaufend.length} mit eigenem Lauf`
+                  } in diesem Planlauf mit · ${plaene.length - mitlaufend.length - nichtGestartet} mit eigenem Lauf`
                 : `${plaene.length} ${plaene.length === 1 ? 'Plan' : 'Pläne'} · jeder mit eigenem Planlauf`
-            }
+            }${nichtGestartet > 0 ? ` · ${nichtGestartet} nicht gestartet` : ''}`}
             actions={
               <span className="row" style={{ gap: 6 }}>
                 {buendelbar > 0 ? (
@@ -1079,6 +1081,8 @@ export function PlanlaufDetail({
                           Planlauf öffnen
                         </button>
                       </>
+                    ) : hatEigenenPlanlauf(plan, data.documents) ? (
+                      <span className="small tertiary">nicht gestartet</span>
                     ) : (
                       <>
                         <span className="small tertiary">läuft mit</span>

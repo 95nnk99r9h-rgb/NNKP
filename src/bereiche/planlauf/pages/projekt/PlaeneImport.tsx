@@ -15,6 +15,12 @@
  * Zeile mit dem höchsten Index (`hoechsterIndex`; lassen sich die Indizes nicht
  * vergleichen, aus der ersten); nichts wird doppelt angelegt.
  *
+ * Ein neuer Plan – oder ein neuer Index eines mitlaufenden – in einem
+ * Verzeichnis, dessen Planlauf schon abgeschlossen ist
+ * (`abgeschlossenerVerzeichnislauf`), startet einen eigenen Planlauf
+ * (`eigenerLauf`) – abwählbar, dann läuft er im Verzeichnis mit. Bekommt das
+ * Verzeichnis im selben Import eine neue Ausgabe, läuft er in deren Lauf mit.
+ *
  * Prüfungen je Zeile: unbekannte Art, unbekanntes Gewerk, unlesbares oder
  * ungültiges Datum und Schritte, für die der neue Planlauf keine Person fände
  * (`schritteOhnePerson`). Die Hinweise stehen unter der Bezeichnung der
@@ -44,6 +50,7 @@ import {
   verzeichnisGebuendelt,
   type DocumentKind,
   type PlanDocument,
+  type PlanRun,
   type ProcessTemplate,
   type Project,
 } from '../../domain/types';
@@ -71,6 +78,7 @@ import {
   vorlagenSchritte,
 } from '../../domain/engine';
 import {
+  abgeschlossenerVerzeichnislauf,
   aenderungenAlsEintrag,
   artLesen,
   hoechsterIndex,
@@ -134,6 +142,8 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
   const [unveraenderteZeigen, setUnveraenderteZeigen] = useState(false);
   /** Zeilen mit ersatzlos abgebrochenem Planlauf, die keinen neuen starten – nur der Index wird übernommen. */
   const [ohneNeustart, setOhneNeustart] = useState<Set<Zeile>>(new Set());
+  /** Zeilen in einem Verzeichnis mit abgeschlossenem Planlauf, die dort mitlaufen statt einen eigenen zu starten. */
+  const [ohneEigenen, setOhneEigenen] = useState<Set<Zeile>>(new Set());
   const [tabelle, setTabelle] = useState<Tabelle | null>(null);
   /** Von Hand zugeordnete Spalten des Projekts – hier geführt, damit eine neue Zuordnung sofort gilt. */
   const [gemerkt, setGemerkt] = useState<GemerkteSpalten>(() => project.importSpalten?.plaene ?? {});
@@ -187,6 +197,35 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     const eltern = vorhandenesVerzeichnis(z.parentNummer);
     return eltern && !verzeichnisGebuendelt(eltern) ? 'eigen' : 'mit';
   };
+  /** Verzeichnisse, die mit diesem Import eine neue Ausgabe bekommen (gewählte Zeilen). */
+  const mitNeuerAusgabe = new Set(
+    vorschau.flatMap((z, i) => (z.waehlbar && gewaehlt.has(i) && z.abgleich.stand === 'index' ? [z.abgleich.vorhanden?.id] : [])),
+  );
+  /** Ergebnis von abgeschlossenIm je Zeile – einmal je Zeichnen, gefragt wird es mehrfach. */
+  const abgeschlossenJeZeile = new Map<Zeile, PlanRun | undefined>();
+  /**
+   * Der schon abgeschlossene Planlauf des Verzeichnisses, in dem der Plan der Zeile mitliefe
+   * (abgeschlossenerVerzeichnislauf) – bei einem neuen Plan und beim neuen Index eines mitlaufenden.
+   * Nicht, wenn das Verzeichnis im selben Import eine neue Ausgabe bekommt: Dann läuft er dort mit.
+   * Eine Zeile, die sich nicht wählen lässt (Wiederholung einer Codierung), fragt nichts.
+   */
+  const abgeschlossenIm = (z: Zeile): PlanRun | undefined => {
+    if (!z.waehlbar) return undefined;
+    if (abgeschlossenJeZeile.has(z)) return abgeschlossenJeZeile.get(z);
+    const { stand, vorhanden, aenderungen } = z.abgleich;
+    const plan =
+      stand === 'neu'
+        ? { kind: z.doc.kind, parentId: (z.parentNummer && vorhandenesVerzeichnis(z.parentNummer)?.id) || null }
+        : aenderungen.some((a) => a.feld === 'index')
+          ? vorhanden
+          : undefined;
+    const lauf = plan && abgeschlossenerVerzeichnislauf(plan, vorhandene, data.runs);
+    const ergebnis = lauf && !mitNeuerAusgabe.has(lauf.documentId) ? lauf : undefined;
+    abgeschlossenJeZeile.set(z, ergebnis);
+    return ergebnis;
+  };
+  /** Startet der Plan der Zeile deshalb einen eigenen Planlauf (nicht abgewählt)? */
+  const eigenerStatt = (z: Zeile) => !ohneEigenen.has(z) && Boolean(abgeschlossenIm(z));
 
   /**
    * Trägt ein Eintrag den Namen – als Codierung bzw. Kurzzeichen oder als Titel? Wie beim Abgleich
@@ -210,6 +249,8 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
    */
   const hatLauf = (docId: string) => data.runs.some((r) => r.documentId === docId && belegtEintrag(r));
 
+  /** Ergebnisse von ohnePerson je Ablauf und Gewerk. */
+  const ohnePersonGerechnet = new Map<string, ReturnType<typeof schritteOhnePerson>>();
   /**
    * Schritte ohne Person, wenn die Zeile einen Planlauf startet: ein neuer
    * Eintrag mit eigenem Lauf, ein vorhandener ohne Lauf, ein neuer Index.
@@ -220,7 +261,8 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
    */
   const ohnePerson = (z: Zeile) => {
     const { stand, vorhanden, indexLauf, laufStarten } = z.abgleich;
-    const startet = (stand === 'neu' && laufArt(z) === 'eigen') || laufStarten || stand === 'index' || neustart(z);
+    const startet =
+      (stand === 'neu' && laufArt(z) === 'eigen') || laufStarten || stand === 'index' || neustart(z) || eigenerStatt(z);
     if (!startet) return null;
     /** Workflow des neuen Laufs; beim neuen Index ohne anderen Workflow keiner – dann die Schritte des bisherigen. */
     const workflow = stand === 'index' ? indexWorkflow(z) : neustart(z) ? neustartWorkflow(z) : workflowVon(z);
@@ -229,15 +271,24 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         ? (indexLauf?.steps ?? []).map((s) => s.roleName)
         : (workflow?.steps ?? []).map((s) => s.roleName);
     const gewerk = vorhanden && !z.abgleich.aenderungen.some((a) => a.feld === 'gewerk') ? vorhanden.gewerk : z.doc.gewerk;
-    const ergebnis = schritteOhnePerson(funktionen, gewerk, kontakte, rollen);
+    // Viele Zeilen teilen Ablauf und Gewerk – je Zeichnen einmal rechnen
+    const schluessel = `${workflow?.id ?? indexLauf?.id ?? ''}|${gewerk}`;
+    const ergebnis =
+      ohnePersonGerechnet.get(schluessel) ?? schritteOhnePerson(funktionen, gewerk, kontakte, rollen);
+    ohnePersonGerechnet.set(schluessel, ergebnis);
     return ergebnis.anzahl > 0 ? ergebnis : null;
   };
   const ohnePersonText = (o: { anzahl: number; funktionen: string[] }) =>
     `${o.anzahl} ${o.anzahl === 1 ? 'Schritt' : 'Schritte'} ohne Person (${o.funktionen.join(', ')})`;
-  /** Alle Hinweise einer Zeile – samt „Schritte ohne Person“ für den gewählten Workflow. */
+  /** Alle Hinweise einer Zeile – samt denen, die an Auswahl und gewähltem Workflow hängen. */
   const hinweiseVon = (z: Zeile): string[] => {
+    const lauf = abgeschlossenIm(z);
     const o = ohnePerson(z);
-    return o ? [...z.hinweise, ohnePersonText(o)] : z.hinweise;
+    return [
+      ...z.hinweise,
+      ...(lauf ? [`Planlauf des Planverzeichnisses („${lauf.name}“) ist schon abgeschlossen`] : []),
+      ...(o ? [ohnePersonText(o)] : []),
+    ];
   };
 
   const lies = async (f: File) => {
@@ -245,6 +296,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     setVorschau([]);
     setGewaehlt(new Set());
     setOhneNeustart(new Set());
+    setOhneEigenen(new Set());
     setUnveraenderteZeigen(false);
     setTabelle(null);
     setDatei(f.name);
@@ -276,6 +328,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     setVorschau([]);
     setGewaehlt(new Set());
     setOhneNeustart(new Set());
+    setOhneEigenen(new Set());
     setUnveraenderteZeigen(false);
     try {
       const kopf = t.zeilen[t.kopfIndex] ?? [];
@@ -559,13 +612,15 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
 
     for (const z of reihenfolge) {
       const eigeneId = ids.get(z)!;
+      /** Eigener Planlauf statt des schon abgeschlossenen im Verzeichnis. */
+      const eigenerLauf = eigenerStatt(z) || undefined;
 
       // Zuordnungen nachziehen; fehlende Pakete und Verzeichnisse entstehen dabei
       const parentId = z.parentNummer
         ? findenOderAnlegen(z.parentNummer, 'verzeichnis', z.doc.gewerk, workflowVon(z))
         : null;
       const paketId = z.paketName ? findenOderAnlegen(z.paketName, 'paket', z.doc.gewerk, undefined) : null;
-      if (parentId || paketId) updateDocument(eigeneId, { parentId, paketId });
+      if (parentId || paketId) updateDocument(eigeneId, { parentId, paketId, eigenerLauf });
 
       // Ein vorhandenes gebündeltes Verzeichnis ohne Planlauf startet ihn jetzt –
       // sonst liefe der Plan nirgends mit.
@@ -577,7 +632,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       // Jeder Eintrag mit eigenem Planlauf startet ihn sofort. Ein im Import neu
       // angelegtes Verzeichnis ist gebündelt; ein vorhandenes kann seine Pläne
       // einzeln führen – dann erhält auch dieser Plan einen Lauf.
-      if (!hatEigenenPlanlauf({ kind: z.doc.kind, parentId }, data.documents)) continue;
+      if (!hatEigenenPlanlauf({ kind: z.doc.kind, parentId, eigenerLauf }, data.documents)) continue;
       laufStarten(eigeneId, z.doc, workflowVon(z));
     }
 
@@ -605,6 +660,9 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         aenderungen = aenderungen.filter((a) => a !== indexAenderung);
       }
       const patch = aenderungenAlsEintrag(aenderungen, z.eintrag);
+      // Neuer Index in einem Verzeichnis mit abgeschlossenem Planlauf: Der Plan läuft selbst, jener bleibt
+      const eigener = eigenerStatt(z);
+      if (eigener) Object.assign(patch, { eigenerLauf: true, eingangSoll: neuerIndexEingang(z) });
       // Ersatzlos abgebrochen, neuer Index: Der abgebrochene Lauf behält das Eingang Soll seines Index
       // (Terminnachweis, wie beim neuen Index), dann startet der neue Planlauf
       const abgebrochen = neustart(z) ? z.abgleich.abgebrochenerLauf : undefined;
@@ -612,7 +670,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         updateRun(abgebrochen.id, { eingangSollFest: doc.eingangSoll ?? null });
       }
       if (Object.keys(patch).length > 0) updateDocument(doc.id, patch);
-      if (z.abgleich.laufStarten) laufStarten(doc.id, { ...doc, ...patch }, workflowVon(z));
+      if (z.abgleich.laufStarten || eigener) laufStarten(doc.id, { ...doc, ...patch }, workflowVon(z));
       if (abgebrochen) {
         const vorher = (doc.index ?? '').trim();
         laufStarten(
@@ -737,10 +795,40 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     }
   };
 
+  /** Kästchen „Eigenen Planlauf starten“ – nur in einem Verzeichnis, dessen Planlauf schon abgeschlossen ist. */
+  const eigenerKaestchen = (z: Zeile) =>
+    abgeschlossenIm(z) ? (
+      <label className="checkbox small" style={{ marginTop: 4 }}>
+        <input
+          type="checkbox"
+          checked={eigenerStatt(z)}
+          onChange={(e) =>
+            setOhneEigenen((alt) => {
+              const neu = new Set(alt);
+              if (e.target.checked) neu.delete(z);
+              else neu.add(z);
+              return neu;
+            })
+          }
+        />
+        <span>
+          Eigenen Planlauf starten
+          <span className="tertiary"> – ohne Haken läuft der Plan im Verzeichnis mit und gilt als abgeschlossen</span>
+        </span>
+      </label>
+    ) : null;
+
   /** Zelle „Abgleich“: Stand der Zeile und was sich ändert. */
   const abgleichZelle = (z: Zeile) => {
     const { stand, vorhanden, aenderungen, indexLauf, laufStarten } = z.abgleich;
-    if (stand === 'neu') return <Badge ton="blue">neu</Badge>;
+    if (stand === 'neu') {
+      return (
+        <>
+          <Badge ton="blue">neu</Badge>
+          {eigenerKaestchen(z)}
+        </>
+      );
+    }
     if (stand === 'gleich') {
       return (
         <>
@@ -752,6 +840,8 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     const label = vorhanden ? INDEX_LABEL[vorhanden.kind] : 'Index';
     const eingang = neuerIndexEingang(z);
     const abgebrochen = z.abgleich.abgebrochenerLauf;
+    /** Neuer Index mit neuem Planlauf – sein Eingang Soll steht für sich. */
+    const neuerLauf = stand === 'index' || eigenerStatt(z);
     return (
       <>
         <Badge ton={stand === 'index' ? 'purple' : 'orange'}>
@@ -766,17 +856,18 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
             </div>
           ) : null}
           {aenderungen
-            .filter((a) => stand !== 'index' || a.feld !== 'eingangSoll')
+            .filter((a) => !neuerLauf || a.feld !== 'eingangSoll')
             .map((a) => (
               <div key={a.feld}>
                 {a.label}: {a.alt} → {a.neu}
               </div>
             ))}
-          {stand === 'index' ? (
+          {neuerLauf ? (
             <div>Eingang Soll des neuen Planlaufs: {eingang ? formatDate(eingang) : 'ohne – Termine ab heute'}</div>
           ) : null}
           {laufStarten ? <div>Planlauf startet</div> : null}
         </div>
+        {eigenerKaestchen(z)}
         {abgebrochen ? (
           <label className="checkbox small" style={{ marginTop: 4 }}>
             <input
@@ -809,7 +900,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       return wf ? wf.name : `wie bisher: ${indexLauf?.templateName ?? '–'}`;
     }
     if (neustart(z)) return neustartWorkflow(z)?.name ?? '–';
-    const startet = stand === 'neu' ? laufArt(z) : laufStarten ? 'eigen' : 'kein';
+    const startet = eigenerStatt(z) ? 'eigen' : stand === 'neu' ? laufArt(z) : laufStarten ? 'eigen' : 'kein';
     if (stand === 'neu' && startet === 'mit') {
       return (
         <>
@@ -950,7 +1041,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
             oder Planverzeichnis (auch „PLV“). Der Planlauf startet beim Import immer – nach dem in <em>Workflow</em>{' '}
             genannten Workflow, sonst nach dem oben gewählten. <em>Planpaket</em> ordnet den Eintrag einem Paket zu (reines
             Ordnungsmerkmal), <em>Planverzeichnis</em> ordnet einen Plan einem Verzeichnis unter – solche Pläne
-            laufen im Planlauf des Verzeichnisses mit und erhalten keinen eigenen. Noch nicht angelegte Pakete
+            laufen im Planlauf des Verzeichnisses mit und erhalten keinen eigenen, außer er ist schon abgeschlossen. Noch nicht angelegte Pakete
             und Verzeichnisse entstehen beim Import automatisch. Eine fortgeschriebene Planliste lässt sich erneut
             einlesen: Einträge, die es schon gibt (gleiche Codierung), werden abgeglichen – geänderte Angaben
             übernommen, ein neuer <em>Index</em> startet einen neuen Planlauf, nichts wird doppelt angelegt. Die

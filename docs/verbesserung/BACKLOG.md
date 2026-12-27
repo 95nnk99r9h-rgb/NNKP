@@ -36,7 +36,7 @@ Wer die Runden anhalten will, legt eine leere Datei `docs/verbesserung/PAUSE` an
 
 ## Offen
 
-Schwierigkeit und Risiko nach der Einstufung in Runde 1 (Nr. 1 bis 15), Runde 2 (Nr. 16 bis 34) und Runde 3 (ab Nr. 35). Pfade ab `src/bereiche/planlauf/`.
+Schwierigkeit und Risiko nach der Einstufung in Runde 1 (Nr. 1 bis 15), Runde 2 (Nr. 16 bis 34) und Runde 3 (ab Nr. 38). Pfade ab `src/bereiche/planlauf/`.
 
 | Nr. | Punkt | Nutzen | Schwierigkeit | Risiko | Stand |
 | --- | --- | --- | --- | --- | --- |
@@ -72,9 +72,6 @@ Schwierigkeit und Risiko nach der Einstufung in Runde 1 (Nr. 1 bis 15), Runde 2 
 | 32 | Langsamer Doppelklick am Erledigt-Haken (gedrückt vor, losgelassen nach 500 ms) wählt noch in der nächsten Stufe weiter: Wurde das Drücken verworfen, auch den zugehörigen Klick verwerfen (`zweitenKlickVerwerfen` in `components/SchrittStatus.tsx`) | 2 | leicht | niedrig | Abnahme Runde 2 |
 | 33 | „offen bei Abbruch“ mit 0 Arbeitstagen, wenn zwischen Soll und Abbruch nur freie Tage liegen – die begonnene Nacharbeit zählt dann wie im laufenden Lauf mit (`domain/nachweis.ts`); prüfen, ob „überfällig“ dort in Arbeitstagen zählen soll | 1 | leicht | mittel | Abnahme Runde 2 |
 | 34 | Bei 400 px verdeckt die Kurzmeldung unten einige Sekunden lang den nächsten „Erledigt“-Knopf im Planlauf; der Klick trifft die Meldung und tut nichts | 2 | leicht | niedrig | Abnahme Runde 2 |
-| 35 | Excel-Import: Index „2“ statt „02“ oder „c“ statt „C“ gilt als neuer Index, ist vorgewählt und bricht den laufenden Planlauf ab. `indexVergleich` liefert dafür 0, `zeileAbgleichen` (`domain/planlisteImport.ts`, auch bei `frueher`) vergleicht den Text | 5 | leicht | niedrig | bestätigt, **Runde 4** |
-| 36 | Neuer Plan, neuer Index oder Zuordnen eines Plans ohne Lauf in einem **abgeschlossenen** gebündelten Verzeichnis: gilt sofort als „Abgeschlossen im Verzeichnis“, mit dessen Terminen in der Terminmatrix. Hinweis und Wahl „eigener Planlauf“ (vorgewählt, `eigenerLauf`) in Eintragsdialog, „Planverzeichnis zuordnen …“ und Import; `hatEigenenPlanlauf` nicht ändern, laufende Verzeichnisse bleiben | 5 | mittel | mittel | bestätigt, **Runde 4** |
-| 37 | „– Einzelplan –“ im Eintragsdialog und in der Sammelaktion: vor dem Speichern sagen, dass der Stand des Verzeichnisses nicht mitgeht, und auf „Herauslösen …“ verweisen; Workflow des Verzeichnislaufs vorwählen (`FOLGE_TEXT` in `components/PlanlisteAktionen.tsx`, `pages/projekt/Plaene.tsx`) | 4 | leicht | niedrig | bestätigt, **Runde 4** |
 | 38 | Datum mit zweistelligem Jahr (20.01.27) wird zu 1927: rund 26 000 Arbeitstage Verzug, auch nach dem Berichtigen („Basis neu festlegen …“ heilt). In `TextInput` (`src/shared/ui.tsx`) beim Verlassen und bei Enter 00JJ → 20JJ, nicht beim Tippen und nicht in `parseISO`; alle Bereiche prüfen | 4 | schwer (gemeinsam) | mittel | bestätigt, mit Nr. 20 |
 | 39 | Terminnachweis: Liegt ein Ist vor dem Eingang, bucht er eine Übergabelücke ab dem Ist, obwohl der Eingang als Abschluss gilt. `i` und `ende` = späteres von Ist und Eingang, beide zusammen, nur bei erledigten und übersprungenen Ausführungen (`domain/nachweis.ts`) | 3 | schwer | mittel | bestätigt, unabhängig von Frage 8 |
 | 40 | „Workflow ändern …“ für die Auswahl startet auch Läufe neu, die den Workflow schon haben. Kennzeichnen, Kästchen „auslassen“ vorgewählt – nicht pauschal ausschließen | 3 | leicht | niedrig | bestätigt |
@@ -94,6 +91,11 @@ Schwierigkeit und Risiko nach der Einstufung in Runde 1 (Nr. 1 bis 15), Runde 2 
 | 54 | Terminnachweis: Ein von Hand vorgezogenes Soll heißt „Zeitgewinn: … (vereinbarte Fristverlängerung)“ – bei einer Verkürzung falsch; ein Soll vor dem Eingang im Nachweis erklären, eingeklappt am Schritt „(von Hand)“ nennen | 2 | leicht | niedrig | Abnahme Runde 3 |
 | 55 | Abgebrochenes Verzeichnis: Seine Pläne zeigen „läuft im Planlauf des Verzeichnisses mit“, der Export wählt den getroffenen Plan nicht vor; trifft die Suche auch laufende Läufe, sagt nur die zugeklappte Gruppe, dass dort noch ein Treffer steckt (`components/PlanlaufListe.tsx`) | 2 | leicht | niedrig | Abnahme Runde 3 |
 | 56 | Klapp-Pfeile der Verzeichnisse und Pakete ohne `aria-expanded` (`components/PlanlaufListe.tsx`) | 2 | leicht | niedrig | Abnahme Runde 3 |
+| 57 | Plan mit ersatzlos abgebrochenem Lauf heißt im Planlauf seines Verzeichnisses „nicht gestartet“, in der Planliste „Abgebrochen“; bei „Pläne einzeln“ steht „jeder mit eigenem Planlauf · … nicht gestartet“ (`pages/projekt/PlanlaufDetail.tsx`); „Neue Ausgabe“ führt nicht gestartete unter denen mit eigenem Planlauf (`components/NeuerIndexDialog.tsx`) | 2 | leicht | niedrig | Abnahme Runde 4 |
+| 58 | Abgeschlossenes Verzeichnis in „Planläufe“: zugeklappt und grün, obwohl darunter ein Plan mit eigenem Planlauf noch läuft – an der Zeile sagen (`components/PlanlaufListe.tsx`) | 3 | leicht | niedrig | Abnahme Runde 4 |
+| 59 | „Alle Pläne einzeln weiterführen …“ gibt auch nicht gestarteten Plänen (`eigenerLauf` ohne Lauf) den Stand des Verzeichnislaufs | 2 | mittel | mittel | beim Umsetzen gefunden, zu prüfen |
+| 60 | Sammelaktion „Neuer Index …“ nennt für Pläne in einem abgeschlossenen Verzeichnis nicht den Weg über den Eintrag; nach „– Einzelpläne –“ ist dort der zuletzt verwendete Workflow vorgewählt, nicht der des Verzeichnisses | 2 | leicht | niedrig | Abnahme Runde 4 |
+| 61 | Tab-Reihenfolge im Eintragsdialog ab 641 px: Die Frage zum Verzeichnis kommt vor „Planpaket“, steht aber darunter (`components/planliste.css`, `.pl-eintrag`) | 1 | leicht | niedrig | Abnahme Runde 4 |
 
 Weitere Ideen aus einer früheren Durchsicht stehen in `docs/OPTIMIERUNG.md` (nicht neu geprüft).
 

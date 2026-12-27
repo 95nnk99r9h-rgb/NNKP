@@ -10,7 +10,10 @@
  * * „Planverzeichnis zuordnen …“: Pläne einem Planverzeichnis unterordnen
  *   oder zu Einzelplänen machen (`verzeichnisZuordnen`) – wie im
  *   Eintragsdialog: Ein Plan mit eigenem aktuellem Planlauf behält ihn, er
- *   folgt dem Planpaket des Verzeichnisses (`verzeichnisStand`).
+ *   folgt dem Planpaket des Verzeichnisses (`verzeichnisStand`). Ist der
+ *   Planlauf des Verzeichnisses schon abgeschlossen, liefe ein Plan dort
+ *   ungeprüft als abgeschlossen mit – er steht dann ohne Planlauf für sich
+ *   (`eigenerLauf`), außer er soll ausdrücklich mitlaufen (`mitlaufen`).
  * * „Neuer Index …“ und „Workflow ändern …“ laufen über die Store-Aktionen
  *   `neuerIndexStarten` bzw. `planlaufNeuStarten` je Eintrag, „Planläufe
  *   abbrechen …“ über `laeufeAbbrechen` für alle; welche Einträge dafür in
@@ -31,7 +34,7 @@ import {
   type PlanDocument,
   type PlanRun,
 } from './types';
-import { aktuellerEigenerLauf } from './planlisteImport';
+import { abgeschlossenerVerzeichnislauf, aktuellerEigenerLauf } from './planlisteImport';
 import { paketVon } from './uebersicht';
 
 /** Gewählte Pläne und Planverzeichnisse in der Reihenfolge der Auswahl (Planpakete und Gelöschtes fallen weg). */
@@ -124,6 +127,8 @@ export type VerzeichnisFolge =
   | 'behaelt-lauf'
   /** Läuft im Planlauf des Verzeichnisses mit. */
   | 'laeuft-mit'
+  /** Der Planlauf des Verzeichnisses ist schon abgeschlossen (abgeschlossenerVerzeichnislauf) – die Aktion fragt. */
+  | 'abgeschlossen'
   /** Läuft im Planlauf des Verzeichnisses mit, sobald dieser startet (das Verzeichnis hat noch keinen). */
   | 'wartet'
   /** Braucht einen eigenen Planlauf, hat aber keinen – zu starten im Eintragsdialog. */
@@ -149,6 +154,9 @@ export function verzeichnisStand(
       if (daten.runs.some((r) => r.documentId === doc.id && istAktuellerLauf(r))) return { doc, folge: 'behaelt-lauf' as const };
       // Ein herausgelöster Plan bleibt herausgelöst – auch ohne Lauf
       if (!ziel || !verzeichnisGebuendelt(ziel) || doc.eigenerLauf) return { doc, folge: 'ohne-lauf' as const };
+      if (abgeschlossenerVerzeichnislauf({ ...doc, parentId: ziel.id }, daten.documents, daten.runs)) {
+        return { doc, folge: 'abgeschlossen' as const };
+      }
       const zielLauf = daten.runs.some((r) => r.documentId === ziel.id && istAktuellerLauf(r));
       return { doc, folge: zielLauf ? ('laeuft-mit' as const) : ('wartet' as const) };
     });
@@ -159,19 +167,22 @@ export function verzeichnisStand(
  * macht sie zu Einzelplänen (null). Wie im Eintragsdialog: Ein Plan mit
  * eigenem aktuellem Lauf behält ihn (`eigenerLauf` in einem Verzeichnis), ein
  * Plan folgt dem Planpaket seines Verzeichnisses, und ein Einzelplan behält
- * das Paket, in dem er bisher stand. Liefert den neuen Stand und die Zahl der
+ * das Paket, in dem er bisher stand. In einem Verzeichnis mit abgeschlossenem
+ * Planlauf steht ein Plan ohne eigenen Lauf für sich (`eigenerLauf`), mit
+ * `mitlaufen` gilt für ihn der abgeschlossene. Liefert den neuen Stand und die Zahl der
  * geänderten Pläne.
  */
 export function verzeichnisZuordnen(
   daten: AppData,
   ids: readonly ID[],
   verzeichnisId: ID | null,
+  mitlaufen = false,
 ): { daten: AppData; geaendert: number } {
   const ziel = verzeichnisId ? daten.documents.find((d) => d.id === verzeichnisId) : undefined;
   const aendern = new Map<ID, PlanDocument>();
   for (const { doc, folge } of verzeichnisStand(daten, ids, verzeichnisId)) {
     if (folge === 'unveraendert') continue;
-    const behaelt = Boolean(ziel) && (doc.eigenerLauf || folge === 'behaelt-lauf');
+    const behaelt = Boolean(ziel) && (doc.eigenerLauf || folge === 'behaelt-lauf' || (folge === 'abgeschlossen' && !mitlaufen));
     aendern.set(doc.id, {
       ...doc,
       parentId: verzeichnisId,
