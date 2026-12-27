@@ -45,6 +45,7 @@ import {
   type SammelPosten,
 } from '../domain/email';
 import { anstehendeSchritte } from '../domain/uebersicht';
+import { vermerkAnlass } from '../domain/erinnerung';
 import { anEigenePerson } from '../domain/mailRegeln';
 import { EMAIL_ANLASS_LABEL, VERSAND_ANLIEGEN_LABEL, type Contact, type EmailTemplate, type ID, type VersandAnliegen } from '../domain/types';
 import { useStore } from '../store/store';
@@ -104,8 +105,8 @@ export function SammelErinnern({
 }) {
   const { data, erinnerungenVermerken } = useStore();
   const toast = useToast();
-  /** Je E-Mail (Gruppe), wie sie zuletzt vorbereitet wurde. */
-  const [vermerkt, setVermerkt] = useState<Record<string, Weg>>({});
+  /** Je E-Mail (Gruppe), wie und mit welcher Vorlage sie zuletzt vorbereitet wurde. */
+  const [vermerkt, setVermerkt] = useState<Record<string, { weg: Weg; vorlage: string }>>({});
   const versand = art === 'versand';
 
   const nurSchritte = !versand && schritte !== undefined;
@@ -167,8 +168,10 @@ export function SammelErinnern({
   const vorlageFuer = (gruppe: Gruppe): EmailTemplate =>
     fuerAlle ?? sammelVorlageVorschlagen(vorlagen, gruppe.posten.some(ueberfaellig)) ?? vorlagen[0];
 
-  /** Vermerkt die vorbereitete Sammel-E-Mail an allen Schritten dieser Person – je Schritt mit seinem Kontakt. */
+  /** Vermerkt die vorbereitete Sammel-E-Mail an allen Schritten dieser Person – je Schritt mit seinem Kontakt und Anlass (vermerkAnlass). */
   const vermerken = (gruppe: Gruppe, an: string, betreff: string, weg: Weg) => {
+    const vorlage = vorlageFuer(gruppe);
+    const mitUeberfaelligem = gruppe.vermerk.some(ueberfaellig);
     erinnerungenVermerken(
       gruppe.vermerk.map((p) => ({
         runId: p.run.id,
@@ -178,12 +181,12 @@ export function SammelErinnern({
           kontaktName: kontaktName(p.kontakt),
           an,
           betreff,
-          anlass: vorlageFuer(gruppe).anlass,
+          anlass: vermerkAnlass(vorlage.anlass, ueberfaellig(p), mitUeberfaelligem),
           weg: 'sammel',
         },
       })),
     );
-    setVermerkt((alt) => ({ ...alt, [gruppe.schluessel]: weg }));
+    setVermerkt((alt) => ({ ...alt, [gruppe.schluessel]: { weg, vorlage: vorlage.name } }));
   };
 
   if (vorlagen.length === 0) {
@@ -233,7 +236,7 @@ export function SammelErinnern({
           hint={
             versand
               ? 'Je Empfänger und Anliegen eine E-Mail mit allen gewählten Plänen am Versandschritt – Empfänger ist, wer nach dem Versandschritt zuständig ist. Vermerkt wird nur bei der E-Mail, die Sie öffnen bzw. kopieren.'
-              : 'Je Person eine E-Mail mit der Liste ihrer anstehenden Schritte im Projekt – automatisch die Mahnung, wenn etwas überfällig ist, sonst die Erinnerung. Vermerkt wird nur bei der Person, deren E-Mail Sie öffnen bzw. kopieren.'
+              : 'Je Person eine E-Mail mit der Liste ihrer anstehenden Schritte im Projekt – „Automatisch je Person“ wählt die Mahnung, wenn etwas überfällig ist, sonst die Erinnerung. Vermerkt wird nur bei der Person, deren E-Mail Sie öffnen bzw. kopieren.'
           }
         >
           <Select
@@ -270,7 +273,7 @@ export function SammelErinnern({
               const vorlage = vorlageFuer(gruppe);
               const mail = sammelMailVorbereiten(vorlage, { contact: kontakt, posten: liste, data });
               const zuSpaet = versand ? 0 : liste.filter(ueberfaellig).length;
-              const weg = vermerkt[gruppe.schluessel];
+              const fertig = vermerkt[gruppe.schluessel];
               const luecken = fehlendeAngaben(mail.text);
               const oeffnen = () => {
                 window.location.href = mail.mailto;
@@ -287,7 +290,7 @@ export function SammelErinnern({
                 }
               };
               return (
-                <div key={gruppe.schluessel} className={`pll-person ${weg ? 'pll-vermerkt' : ''}`}>
+                <div key={gruppe.schluessel} className={`pll-person ${fertig ? 'pll-vermerkt' : ''}`}>
                   <div className="pll-person-name">
                     <strong>
                       {kontakt.vorname} {kontakt.nachname}
@@ -299,8 +302,8 @@ export function SammelErinnern({
                       {versand && gruppe.anliegen ? `${VERSAND_ANLIEGEN_LABEL[gruppe.anliegen]} · ` : ''}
                       {liste.length} {versand ? (liste.length === 1 ? 'Plan' : 'Pläne') : liste.length === 1 ? 'Schritt' : 'Schritte'}
                       {zuSpaet > 0 ? <span className="pll-fehlt"> · {zuSpaet} überfällig</span> : null}
-                      {versand ? null : ` · Vorlage „${vorlage.name}“`}
-                      {weg ? <span className="pll-vorschau"> · E-Mail {WEG_TEXT[weg]}, vermerkt</span> : null}
+                      {versand ? null : ` · Vorlage „${fertig?.vorlage ?? vorlage.name}“`}
+                      {fertig ? <span className="pll-vorschau"> · E-Mail {WEG_TEXT[fertig.weg]}, vermerkt</span> : null}
                     </div>
                   </div>
                   <div className="pll-person-knoepfe">

@@ -422,7 +422,7 @@ export const nenntAllePlaene = (vorlage: Pick<EmailTemplate, 'text'>): boolean =
 /** Hinweis der E-Mail-Dialoge, wenn eine Vorlage für einen Plan mehrere Pläne umfasst; sonst null. */
 export function einzelplanHinweis(vorlage: EmailTemplate, posten: Pick<SammelPosten, 'run'>[]): string | null {
   if (nenntAllePlaene(vorlage) || new Set(posten.map((p) => p.run.id)).size < 2) return null;
-  return `Die Vorlage „${vorlage.name}“ ist für einen einzelnen Plan geschrieben: Betreff und Text nennen nur den mit dem frühesten Soll, alle Pläne stehen erst in der angehängten Liste. Für mehrere Pläne passt eine Vorlage, die alle nennt, etwa „Sammelerinnerung“ oder „Versand“.`;
+  return `Die Vorlage „${vorlage.name}“ ist für einen einzelnen Plan geschrieben: Betreff und Text nennen nur den mit dem frühesten Soll, alle Pläne stehen erst in der angehängten Liste. Für mehrere Pläne passt eine Vorlage, die alle nennt, etwa ${vorlage.anlass === 'ueberfaellig' ? '„Sammelmahnung“' : '„Sammelerinnerung“ oder „Versand“'}.`;
 }
 
 /**

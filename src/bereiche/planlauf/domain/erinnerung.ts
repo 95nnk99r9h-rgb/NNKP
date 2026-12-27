@@ -19,6 +19,16 @@ const EMAIL_ART: Record<EmailAnlass, string> = {
 export const emailArt = (e: Pick<Erinnerung, 'anlass'>): string => EMAIL_ART[e.anlass ?? 'allgemein'];
 
 /**
+ * Anlass, der an einem Schritt vermerkt wird, wenn eine E-Mail mehrere Schritte
+ * umfasst: Die Sammelmahnung nennt neben Überfälligem auch, was noch im Plan ist –
+ * gemahnt wurde nur zum Überfälligen, am übrigen steht „Erinnerung“. Enthält die
+ * E-Mail nichts Überfälliges, war die Mahnung ausdrücklich gewählt und gilt.
+ */
+export function vermerkAnlass(anlass: EmailAnlass, ueberfaellig: boolean, mitUeberfaelligem: boolean): EmailAnlass {
+  return anlass === 'ueberfaellig' && mitUeberfaelligem && !ueberfaellig ? 'erinnerung' : anlass;
+}
+
+/**
  * Zählt die E-Mail als Erinnerung an den Schritt? Erinnerung und Mahnung immer,
  * ebenso Einträge früherer Fassungen ohne Anlass; eine allgemeine nur an die
  * Person des Schritts. Übergabe (Versandmail) und Freigabe nie.
