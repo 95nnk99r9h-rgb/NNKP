@@ -1314,7 +1314,7 @@ gültig. Filter und Gliederung der Listen stellt *Zurück* nicht wieder her.
   zwischen heute und einem Soll kein Arbeitstag (ein Soll von Hand am Wochenende), nennt der Text
   das Datum („fällig am …“, „überfällig seit …“). Auch die Vorlaufzeit „Demnächst fällig“ zählt so.
 * Künftige Schritte rechnen mit dem **voraussichtlichen Eingang** – erledigte Vorgänger mit ihrem
-  Abschluss, offene mit ihrem Soll, frühestens heute. Diese **Prognose** liegt nie in der
+  Abschluss, offene mit ihrem Soll, frühestens an ihrem Eingang und frühestens heute. Diese **Prognose** liegt nie in der
   Vergangenheit und ist als „voraussichtlich“ gekennzeichnet; aus ihr ergibt sich auch das
   voraussichtliche Ende des Laufs. Der Kopf des Planlaufs nennt Freigabe und Ende getrennt:
   **Freigabe voraussichtlich** bzw. **Freigabe erteilt am** – der Abschluss des Schritts mit
@@ -1325,7 +1325,9 @@ gültig. Filter und Gliederung der Listen stellt *Zurück* nicht wieder her.
   Genehmigung und Versand; *Verzug gegenüber Basis* steht in Arbeitstagen, „im Plan“
   bzw. „… früher“.
 * Ein Soll-Termin kann **manuell festgesetzt** werden und bildet dann die Basis für alle folgenden
-  Schritte. Er bleibt auch stehen, solange der Schritt nicht im aktuellen Verlauf liegt (andere
+  Schritte. Liegt er vor dem Eingang des Schritts, bleibt er ebenso stehen; die Prognose rechnet dann
+  ab dem Eingang, und am Schritt und unter *Anpassen* steht „Soll liegt vor dem voraussichtlichen
+  Eingang (…)“ (steht der Schritt schon an, „… vor dem Eingang (…)“). Er bleibt auch stehen, solange der Schritt nicht im aktuellen Verlauf liegt (andere
   Antwort, abgeschnittener Zweig), und gilt, sobald der Schritt erreicht wird. Ein Soll von Hand
   ist **keine Abweichung** vom Workflow. Dazu lässt sich freiwillig ein **Grund** angeben: Er
   steht im Änderungsprotokoll, am Soll („(von Hand: …)“) und im Posten *Soll von Hand* des
@@ -1517,7 +1519,8 @@ darüber hinausgeht, hat der Puffer aufgefangen. Beginnt der Workflow mit einem 
 hat der Eintrag ein Eingang Soll, werden die Zweiganfänge – wie sonst der erste Schritt – an ihrem
 geplanten Soll laut Basisplan gemessen, der Block an seinem geplanten Ende. Ein **Soll von Hand**
 zählt im laufenden Durchlauf des Schritts – auch an einem künftigen Schritt und in einem parallelen
-Zweig – als Posten „Soll von Hand gesetzt“ mit der Seite der Funktion. Führt der Lauf an einem
+Zweig – als Posten „Soll von Hand gesetzt“ mit der Seite der Funktion; liegt es an einem künftigen
+Schritt vor dessen Eingang, zählt der Eingang (weder Übergabelücke noch Fristüberschreitung). Führt der Lauf an einem
 Schritt des Regelwegs vorbei (Antwort ohne Nacharbeit, die ihn überspringt, oder Ausstieg aus einem
 Block nach vorn), zählt dessen Frist aus dem Basisplan als Zeitgewinn („Schritt „…“ des Basisplans
 entfällt“), ein ganz ausgelassener Block mit seiner geplanten Dauer – nicht bei abgebrochenen

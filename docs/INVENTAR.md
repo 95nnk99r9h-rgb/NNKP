@@ -197,7 +197,11 @@ Wunsch von …“ –, geänderte Angaben:
 …)“ und im Terminnachweis (siehe dort); im beendeten Durchlauf bleibt er
 festgehalten, ein Rücksprung setzt ihn mit dem Soll zurück. Ein von Hand
 gesetztes Soll bleibt auch stehen, solange der Schritt außerhalb des Verlaufs
-liegt, und gilt, sobald er erreicht wird; das Kennzeichen `sollManuell` gibt es
+liegt, und gilt, sobald er erreicht wird. Liegt es an einem offenen Schritt vor dem Eingang
+(`sollVorEingang` in `engine.ts`), steht im Planlauf – auch eingeklappt – und unter dem Feld in
+„Schritt anpassen“ „Soll liegt vor dem voraussichtlichen Eingang (…)“, bei schon festem Eingang
+„Soll liegt vor dem Eingang (…)“ (`sollVorEingangText` in `PlanlaufDetail.tsx`,
+`.pl-soll-warnung`; nicht bei abgebrochenen Läufen). Das Kennzeichen `sollManuell` gibt es
 nur mit Datum – ohne nimmt `recalcSollDaten` (`engine.ts`) es zurück. Ändert sich
 dabei ein Eingang oder Ist, fragt „Eingang der Nachfolger ebenfalls
 anpassen?“; gespeichert wird in einem Aufruf von `aenderungenAnwenden`. Zur Wahl der Funktion stehen die Funktionen des Gewerks
@@ -408,7 +412,8 @@ Auftraggeber; „Soll von Hand“ mit dem
 Grund als „Soll von Hand gesetzt – …“, sonst „Soll von Hand gesetzt (vereinbarte
 Fristverlängerung)“, vorbelegt mit der Seite der Funktion – eine Seite „auf Wunsch von“ aus
 einer früheren Fassung geht vor; es gilt im laufenden Durchlauf des Schritts, auch an einem, der
-noch nicht ansteht – die Prognose erledigt ihn an diesem Soll (`sollHandText`, `sollHandSeite` in
+noch nicht ansteht – die Prognose erledigt ihn an diesem Soll, frühestens an seinem Eingang, und so
+zählt es dort auch (`sollGezaehlt`; `sollHandText`, `sollHandSeite` in
 `nachweis.ts`). Je Ausführung „Zuordnen …“ (Dialog „Verzug zuordnen“, Tage je Seite, „Grund (Pflicht)“ – ohne Zuordnung von
 Hand ist dort der Grund eines Solls von Hand für dessen Seite eingetragen; Store
 `verzugZuordnen`),
