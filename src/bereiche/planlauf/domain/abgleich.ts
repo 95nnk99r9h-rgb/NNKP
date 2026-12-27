@@ -539,7 +539,7 @@ const formLauf = (r: PlanRun) => ({
   ...ohne(r, 'protokoll', 'basis', 'kalendertageVorFassung20', 'freieTageFest'),
   basis: r.basis ? ohne(r.basis, 'festgelegtAm') : r.basis,
   steps: r.steps.map((s) => ({
-    ...ohne(s, 'eingangDatum', 'historie', 'erinnerungen', 'letzteErinnerung', 'sollDatum', 'sollFest', 'contactId', 'eingangIst', 'eingangGeschaetzt'),
+    ...ohne(s, 'eingangDatum', 'historie', 'erinnerungen', 'letzteErinnerung', 'sollDatum', 'sollFest', 'vorSollFest', 'contactId', 'eingangIst', 'eingangGeschaetzt'),
     sollDatum: s.sollManuell ? s.sollDatum : null,
     contactId: s.contactManuell ? s.contactId : null,
     eingangIst: s.eingangGeschaetzt ? null : s.eingangIst,

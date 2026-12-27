@@ -201,6 +201,17 @@ export function strukturVon(steps: readonly AblaufSchritt[]): Struktur {
   return { bloecke, lage, index };
 }
 
+/**
+ * Erste Schritte des Laufs (ohne Vorgänger): der erste der Liste bzw. jeder
+ * Zweiganfang, wenn sie mit einem Block beginnt. Im ersten Durchlauf gilt für
+ * sie das Eingang Soll des Eintrags.
+ */
+export function ersteSchritte(steps: readonly AblaufSchritt[], st: Struktur = strukturVon(steps)): Set<ID> {
+  if (steps.length === 0) return new Set();
+  const lage = st.lage[0];
+  return new Set(lage ? lage.block.zweige.map((z) => steps[z[0]].id) : [steps[0].id]);
+}
+
 /* ------------------------------------------------------------------ */
 /* Nachfolger – die einzige Auflösung von Zielen                       */
 /* ------------------------------------------------------------------ */

@@ -8,6 +8,7 @@ import { addDays, diffDays, formatDate, naechsterArbeitstag, today } from '../..
 import {
   aktuelleSchritte,
   anstehendeSchritte,
+  ersteSchritte,
   istBegonnen,
   istErledigt,
   massgeblicheAntwort,
@@ -47,6 +48,7 @@ import {
   type RunStep,
   type SchrittDurchlauf,
   type Seite,
+  type VorSollFest,
 } from './types';
 
 export { aktuelleSchritte, massgeblicheAntwort } from './ablauf';
@@ -153,8 +155,10 @@ export function ersterSchrittOffen(run: Pick<PlanRun, 'steps'>): boolean {
  *    Ein erledigter bzw. übersprungener Schritt hält sein Soll aus Eingang +
  *    Frist fest (`sollFest`, gesetzt in der ersten Rechnung nach dem
  *    Erledigen): Später geänderte freie Tage verschieben nur offene Schritte.
+ *    War er vor diesem Soll fertig, bleibt ebenso der Abstand dazu stehen
+ *    (`vorSollFest`), wie er beim Erledigen war.
  *    Ist der Schritt nicht mehr erledigt (Wieder öffnen, Rücksprung), entfällt
- *    das festgehaltene Soll.
+ *    das Festgehaltene.
  * 3. Künftige Schritte rechnen mit dem voraussichtlichen Eingang: erledigte
  *    Vorgänger mit ihrem Abschluss, offene mit ihrem Soll, frühestens an ihrem
  *    Eingang und frühestens heute – ein Soll von Hand vor dem Eingang bleibt
@@ -220,6 +224,7 @@ export function recalcSollDaten(
     // 3. Soll
     let soll: ISODate;
     let sollFest: ISODate | undefined;
+    let vorSollFest: VorSollFest | undefined;
     // Von Hand gilt nur mit Datum (ältere Stände führen das Kennzeichen auch ohne)
     const vonHand = step.sollManuell && Boolean(step.sollDatum);
     if (vonHand && step.sollDatum) soll = step.sollDatum;
@@ -232,7 +237,11 @@ export function recalcSollDaten(
         erledigt && step.sollFest
           ? step.sollFest
           : naechsterArbeitstag(addDays(eingang, step.fristTage, true, feiertage), feiertage);
-      if (erledigt) sollFest = soll;
+      if (erledigt) {
+        sollFest = soll;
+        // Der festgehaltene Abstand gilt nur zusammen mit dem festgehaltenen Soll
+        if (step.istDatum) vorSollFest = vorSollFesthalten(step.sollFest ? step.vorSollFest : undefined, soll, step.istDatum, feiertage);
+      }
     }
 
     const gleich =
@@ -240,10 +249,11 @@ export function recalcSollDaten(
       step.eingangDatum === eingang &&
       step.sollDatum === soll &&
       step.sollManuell === vonHand &&
-      step.sollFest === sollFest;
+      step.sollFest === sollFest &&
+      step.vorSollFest === vorSollFest;
     berechnet.set(
       step.id,
-      gleich ? step : { ...step, eingangIst, eingangDatum: eingang, sollDatum: soll, sollManuell: vonHand, sollFest },
+      gleich ? step : { ...step, eingangIst, eingangDatum: eingang, sollDatum: soll, sollManuell: vonHand, sollFest, vorSollFest },
     );
   }
 
@@ -259,19 +269,67 @@ export function recalcSollDaten(
     const vonHand = step.sollManuell && Boolean(step.sollDatum);
     const soll = vonHand ? step.sollDatum : null;
     const eingangIst = istErledigt(step) ? step.eingangIst : null;
-    // Ein festgehaltenes Soll bleibt, solange der Schritt erledigt ist
+    // Festgehaltenes bleibt, solange der Schritt erledigt ist
     const sollFest = istErledigt(step) ? step.sollFest : undefined;
+    const vorSollFest = istErledigt(step) ? step.vorSollFest : undefined;
     if (
       step.sollDatum === soll &&
       step.sollManuell === vonHand &&
       step.eingangDatum === null &&
       step.eingangIst === eingangIst &&
-      step.sollFest === sollFest
+      step.sollFest === sollFest &&
+      step.vorSollFest === vorSollFest
     ) {
       return step;
     }
     geaendert = true;
-    return { ...step, sollDatum: soll, sollManuell: vonHand, eingangDatum: null, eingangIst, sollFest };
+    return { ...step, sollDatum: soll, sollManuell: vonHand, eingangDatum: null, eingangIst, sollFest, vorSollFest };
+  });
+  return geaendert ? ergebnis : steps;
+}
+
+/**
+ * Abstand zum Soll eines vor dem Soll erledigten Schritts (`RunStep.vorSollFest`):
+ * gezählt mit den freien Tagen `feiertage`, wenn noch nichts für dieses Soll
+ * festgehalten ist – also in der Rechnung, mit der der Schritt erledigt wird.
+ * Wird nur das Ist berichtigt, zählt allein der Unterschied mit den heutigen;
+ * sonst käme mit der Berichtigung zurück, was sich seither an freien Tagen
+ * geändert hat. Ohne Vorsprung (am Soll oder danach) gibt es nichts festzuhalten.
+ */
+function vorSollFesthalten(
+  bisher: VorSollFest | undefined,
+  soll: ISODate,
+  ist: ISODate,
+  feiertage: ISODate[],
+): VorSollFest | undefined {
+  if (ist >= soll) return undefined;
+  if (bisher?.soll !== soll) return { soll, ist, tage: tage(soll, ist, { feiertage }) };
+  if (bisher.ist === ist) return bisher;
+  return { soll, ist, tage: Math.min(0, bisher.tage + tage(bisher.ist, ist, { feiertage })) };
+}
+
+/**
+ * Abstand zum Soll (`vorSollFest`) an früheren Durchläufen, nach denselben Regeln
+ * wie am laufenden (`recalcSollDaten`): nicht bei einem Soll von Hand und nicht am
+ * ersten Schritt im ersten Durchlauf, solange der Lauf ein Eingang Soll hat – auch
+ * dann nicht, wenn es erst später eingetragen wurde. Trägt ihn nach, wo er noch
+ * fehlt: an der Entscheidung, deren Antwort zurückspringt – sie wird im selben Zug
+ * erledigt und beendet, ohne dass dazwischen gerechnet wird –, und an Beständen,
+ * die das Feld noch nicht kannten. Nachweis, Export und Planlauf lesen nur das Feld.
+ */
+function historieFesthalten(steps: RunStep[], feiertage: ISODate[], eingangSoll: ISODate | null): RunStep[] {
+  if (!steps.some((s) => s.historie?.length)) return steps;
+  const mitEingangSoll = eingangSoll ? ersteSchritte(steps) : new Set<ID>();
+  const festFuer = (s: RunStep, h: SchrittDurchlauf): VorSollFest | undefined => {
+    if (h.sollManuell || !h.soll || !h.ist) return undefined;
+    if (mitEingangSoll.has(s.id) && h.durchlauf <= 1 && (h.blockDurchgang ?? 1) <= 1) return undefined;
+    return vorSollFesthalten(h.vorSollFest, h.soll, h.ist, feiertage);
+  };
+  let geaendert = false;
+  const ergebnis = steps.map((s) => {
+    if (!s.historie?.some((h) => festFuer(s, h) !== h.vorSollFest)) return s;
+    geaendert = true;
+    return { ...s, historie: s.historie.map((h) => ({ ...h, vorSollFest: festFuer(s, h) })) };
   });
   return geaendert ? ergebnis : steps;
 }
@@ -312,7 +370,8 @@ export function recalcRun(
   const { feiertage } = zeitrahmenDesLaufs(run, project);
   // Hält der Lauf sein Eingang Soll fest (ersatzlos abgebrochen, aufgeteilt, gebündelt),
   // gilt dieses – nicht das des Eintrags (eingangSollDesLaufs)
-  const steps = recalcSollDaten(run.steps, run.start, feiertage, eingangSollDesLaufs(run, doc), heute);
+  const eingangSoll = eingangSollDesLaufs(run, doc);
+  const steps = historieFesthalten(recalcSollDaten(run.steps, run.start, feiertage, eingangSoll, heute), feiertage, eingangSoll);
   return steps === run.steps ? run : { ...run, steps };
 }
 
@@ -861,6 +920,7 @@ export function neueLaufFelder(): Pick<
   | 'sollGrund'
   | 'sollSeite'
   | 'sollFest'
+  | 'vorSollFest'
   | 'istDatum'
   | 'status'
   | 'letzteErinnerung'
@@ -883,6 +943,7 @@ export function neueLaufFelder(): Pick<
     sollGrund: undefined,
     sollSeite: undefined,
     sollFest: undefined,
+    vorSollFest: undefined,
     istDatum: null,
     status: 'offen',
     letzteErinnerung: null,
@@ -1109,6 +1170,7 @@ export function durchlaufFesthalten(
     sollManuell: s.sollManuell,
     ...(s.sollManuell && s.sollGrund ? { sollGrund: s.sollGrund } : {}),
     ...(s.sollManuell && s.sollSeite ? { sollSeite: s.sollSeite } : {}),
+    ...(s.vorSollFest ? { vorSollFest: s.vorSollFest } : {}),
     ist: s.istDatum,
     status: s.status,
     fristTage: s.fristTage,
@@ -1255,6 +1317,7 @@ export function rueckSprungAnwenden(
       sollGrund: undefined,
       sollSeite: undefined,
       sollFest: undefined,
+      vorSollFest: undefined,
       verzugZuordnung: [],
       abschlussInfo: null,
       nacharbeitSeite: null,

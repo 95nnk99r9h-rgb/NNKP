@@ -428,8 +428,9 @@ export function wiederOeffnen(
               ...s,
               status: 'laufend' as const,
               istDatum: null,
-              // Das beim Erledigen festgehaltene Soll entfällt
+              // Das beim Erledigen festgehaltene Soll entfällt, ebenso der Abstand dazu
               sollFest: undefined,
+              vorSollFest: undefined,
               abschlussInfo: null,
               nacharbeitSeite: null,
             }

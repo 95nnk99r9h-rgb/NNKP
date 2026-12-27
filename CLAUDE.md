@@ -510,8 +510,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     gesetztes Soll bleibt auch außerhalb des Verlaufs stehen, `sollManuell` gibt es nur mit Datum;
     liegt es vor dem Eingang – `sollVorEingang` –, bleibt es ebenso stehen, die Prognose hier und in
     `simulieren` lässt den offenen Schritt aber frühestens an seinem Eingang enden;
-    ein erledigter bzw. übersprungener Schritt hält sein Soll fest, `RunStep.sollFest` – geänderte
-    freie Tage verschieben nur offene Schritte; Wieder öffnen, Rücksprung und ein geänderter
+    ein erledigter bzw. übersprungener Schritt hält sein Soll fest, `RunStep.sollFest`, vor dem Soll
+    erledigt auch den Abstand dazu, `vorSollFest` (ob er gilt, entscheidet allein `recalcRun`, auch an
+    früheren Durchläufen; Nachweis, Export und Planlauf lesen nur das Feld) – geänderte freie Tage verschieben nur offene Schritte; Wieder öffnen, Rücksprung und ein geänderter
     Eingang oder eine geänderte Frist in `aenderungenAufLauf` nehmen es zurück; der erste Schritt
     im ersten Durchlauf – `istErsterSchritt`, ob er noch offen ist: `ersterSchrittOffen` – beginnt,
     solange er offen ist, am früheren Datum aus Start und Eingang Soll, wie der Basisplan, und sein
@@ -547,7 +548,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     bleibt fachfrei (Kalendertage ohne Einheit) und wird im Planlaufmanagement nicht verwendet.
     Was an einem Lauf auch nach seinem Ende noch gezählt wird, fragt `zeitrahmenDesLaufs`, nicht
     `zeitrahmen`: Ein beendeter Lauf (abgeschlossen, abgebrochen, ersetzt) zählt mit den freien Tagen,
-    die beim Beenden galten (`PlanRun.freieTageFest`),
+    die beim Beenden galten (`PlanRun.freieTageFest`). Den Abstand eines Ist zu seinem Soll liefert
+    allein `abweichungVomSoll`, nicht `tage`,
   * `domain/feiertage.ts` freie Tage eines Projekts (`settings.feiertage`, gespeichert nur Tage
     von Montag bis Freitag; Feiertage sind immer die Baden-Württembergs, `feiertageBadenWuerttemberg`
     mit `ostersonntag` in `src/shared/dates.ts`): Was ein **neues** Projekt mitbekommt, sagt allein
@@ -581,7 +583,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     `KALENDER_LAUF_TEXT`, nicht umzuordnen), im parallelen Block ein Posten der Art `kalender` mit
     Vorgabe Auftraggeber; erklärt mit dem Ende des Basisplans, mit den heutigen freien Tagen
     nachgerechnet (`basisplanEnde`), verrechnet mit dem festgehaltenen Soll erledigter Ausführungen
-    (`sollFest`) – bei Läufen aus der Zeit der Kalendertage steckt darin ohne eigenen Text auch der
+    (`sollFest`); vor dem Soll Erledigtes zählt mit dem Abstand beim Erledigen (`vorSollFest`), „Kalender
+    geändert“ dort nur bis zum Ist – nicht bei Soll von Hand und Eingang Soll (feste Daten). Bei
+    Läufen aus der Zeit der Kalendertage steckt darin ohne eigenen Text auch der
     Unterschied der Zählweise. Ein Soll von Hand zählt im laufenden Durchlauf des Schritts, auch an
     künftigen Schritten und in parallelen Zweigen (Posten „Soll von Hand gesetzt“ mit der Seite der
     Funktion; an einem noch nicht begonnenen Schritt frühestens ab dessen Eingang, `sollGezaehlt`); „Ursache der Nacharbeit“ ohne festgelegten Wert zählt beim Planer; Personen stehen

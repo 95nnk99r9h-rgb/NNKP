@@ -51,7 +51,7 @@ import {
 import { freigabeNummer } from './email';
 import { laufTermineImProjekt, type LaufTermine } from './nachweis';
 import { prognoseNachVerlauf } from './simulation';
-import { basisVerzugText, relativText, tage, tageEinheit, verzugBisHeute, vorlaufVon, zeitrahmenDesLaufs, type Vorlauf } from './zaehlweise';
+import { abweichungVomSoll, basisVerzugText, relativText, tageEinheit, verzugBisHeute, vorlaufVon, zeitrahmenDesLaufs, type Vorlauf } from './zaehlweise';
 import {
   DOCUMENT_KIND_LABEL,
   INDEX_LABEL,
@@ -646,7 +646,7 @@ interface LangSchritt {
   ist: ISODate | null;
   /**
    * Abweichung vom Soll in Arbeitstagen: bei abgeschlossenen
-   * Ausführungen tage(Soll, Ist) – negativ, wenn früher erledigt –, bei
+   * Ausführungen `abweichungVomSoll` – negativ, wenn früher erledigt –, bei
    * anstehenden die Überschreitung bis heute, bei künftigen keine.
    */
   verzug: number | null;
@@ -700,7 +700,7 @@ function langSchritte(data: AppData, project: Project, run: PlanRun, doc: PlanDo
         soll: h.soll,
         sollPrognose: false,
         ist: h.ist,
-        verzug: h.soll && h.ist ? tage(h.soll, h.ist, rahmen) : null,
+        verzug: h.soll && h.ist ? abweichungVomSoll(h.soll, h.ist, h.vorSollFest, rahmen) : null,
         nachweis: h.nachweisNummer ? nachweisText(step.nachweis, h.nachweisNummer, h.freigabeDatum) || h.nachweisNummer : '',
       }));
 
@@ -738,7 +738,7 @@ function langSchritte(data: AppData, project: Project, run: PlanRun, doc: PlanDo
       ist: step.istDatum,
       verzug: erledigt
         ? step.sollDatum && step.istDatum
-          ? tage(step.sollDatum, step.istDatum, rahmen)
+          ? abweichungVomSoll(step.sollDatum, step.istDatum, step.vorSollFest, rahmen)
           : null
         : steht
           ? verzugBisHeute(step, rahmen, heute)

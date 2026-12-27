@@ -64,8 +64,8 @@ import { wiederOeffnenArt, type Aenderung, type WiederOeffnenArt } from '../../d
 import { ENTFAELLT_ABGEBROCHEN, sollNachAbbruch } from '../../domain/export';
 import { freigabeVon, hatFreigabeschritt, terminnachweis } from '../../domain/nachweis';
 import {
+  abweichungVomSoll,
   basisVerzugText,
-  tage,
   tageEinheit,
   tageText,
   verzugBisHeute,
@@ -398,7 +398,7 @@ export function PlanlaufDetail({
     const kuenftig = !erledigt && !istAktiv && !entfaellt;
     const sollHinweis = entfaellt ? '' : sollVorEingangText(step);
     const verzugJetzt = istAktiv ? verzugBisHeute(step, rahmen) : 0;
-    const abweichung = erledigt && step.sollDatum && step.istDatum ? tage(step.sollDatum, step.istDatum, rahmen) : 0;
+    const abweichung = erledigt && step.sollDatum && step.istDatum ? abweichungVomSoll(step.sollDatum, step.istDatum, step.vorSollFest, rahmen) : 0;
     const erinnerungen = (step.erinnerungen ?? []).filter(
       (e) => e.durchlauf === null || e.durchlauf === (step.durchlauf ?? 1),
     );
@@ -1306,7 +1306,7 @@ function FruehereDurchlaeufe({ step, rahmen }: { step: RunStep; rahmen: Zeitrahm
     <div className="pl-durchlaeufe">
       {[...(step.historie ?? [])].reverse().map((h, i) => {
         const erinnerungen = (step.erinnerungen ?? []).filter((e) => e.durchlauf === h.durchlauf);
-        const abw = h.soll && h.ist ? tage(h.soll, h.ist, rahmen) : 0;
+        const abw = h.soll && h.ist ? abweichungVomSoll(h.soll, h.ist, h.vorSollFest, rahmen) : 0;
         return (
           <div className="pl-durchlauf" key={`${h.durchlauf}-${i}`}>
             <div className="pl-durchlauf-titel">

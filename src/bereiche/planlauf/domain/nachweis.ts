@@ -32,6 +32,14 @@
  * der Art `kalender` an der Ausführung). Bei einem Lauf aus der Zeit vor
  * Fassung 20 in Kalendertagen steckt darin auch der Unterschied der Zählweise.
  *
+ * Freie Tage zwischen Ist und Soll eines vor dem Soll erledigten Schritts hat
+ * niemand gebraucht. Er wird deshalb an dem Abstand zum Soll gemessen, der beim
+ * Erledigen galt (RunStep.vorSollFest): Sein Zeitgewinn bleibt, wenn sich die
+ * freien Tage danach ändern, und „Kalender geändert“ zählt nur die bis zu
+ * seinem Ist. Ein Soll von Hand und das Eingang Soll des ersten Schritts sind
+ * feste Daten, die mit den freien Tagen nicht wandern – sie buchen keinen
+ * geänderten Kalender, und ihr Abstand zählt mit den heutigen freien Tagen.
+ *
  * Die „heutigen“ freien Tage sind die des Projekts nur, solange der Lauf läuft.
  * Ein beendeter zählt überall mit denen, die beim Beenden galten
  * (`zeitrahmenDesLaufs`, PlanRun.freieTageFest): Sein Nachweis ändert sich nicht
@@ -47,8 +55,8 @@
  * Ganzes entfällt (`kalenderLauf` 0).
  */
 import { addDays, formatDate, naechsterArbeitstag, today } from '../../../shared/dates';
-import { tage, zeitrahmenDesLaufs, type Zeitrahmen } from './zaehlweise';
-import { aktuelleSchritte, istErledigt, nachfolger, strukturVon, verfolgen, type Struktur } from './ablauf';
+import { abweichungVomSoll, tage, zeitrahmenDesLaufs, type Zeitrahmen } from './zaehlweise';
+import { aktuelleSchritte, ersteSchritte, istErledigt, nachfolger, strukturVon, verfolgen, type Struktur } from './ablauf';
 import { kontaktName, seiteFuerSchritt } from './engine';
 import { basisplanEnde, eingangSollDesBasisplans, planEndeImRegelweg, prognose } from './simulation';
 import {
@@ -67,6 +75,7 @@ import {
   type SchrittDurchlauf,
   type Seite,
   type VerzugAnteil,
+  type VorSollFest,
 } from './types';
 
 /**
@@ -141,7 +150,11 @@ export interface NachweisAusfuehrung {
   basisFrist: number | null;
   /** tage(Eingang, Ist); null beim ersten Schritt mit Eingang Soll (keine Dauer) und ohne Ist. */
   dauer: number | null;
-  /** tage(Soll, Ist) – bei laufenden Ausführungen nur ein Überschreiten, beim Abbruch offene bis zum Abbruch. */
+  /**
+   * tage(Soll, Ist) – vor dem Soll erledigt mit den freien Tagen von damals
+   * (`abweichungVomSoll`), bei laufenden Ausführungen nur ein Überschreiten, beim
+   * Abbruch offene bis zum Abbruch.
+   */
   abweichung: number;
   art: AusfuehrungsArt;
   antwort: string | null;
@@ -369,12 +382,16 @@ interface Roh extends NachweisAusfuehrung {
    * halten und keine Fristüberschreitung. Angezeigt wird `soll`.
    */
   sollGezaehlt: ISODate | null;
+  /** Abstand vom gezählten Soll zum Ist (siehe `abweichungVomSoll`), 0 ohne Soll. */
+  abw: number;
   /** Erster Schritt im ersten Durchlauf mit Eingang Soll des Eintrags. */
   mitEingangSoll: boolean;
   /** Erster Schritt des Laufs im ersten Durchlauf. */
   anfang: boolean;
   /** Position in der Abschlussreihenfolge. */
   pos: number;
+  /** Vor dem Soll erledigt: der Abstand zum Soll beim Erledigen (RunStep.vorSollFest). */
+  vorSollFest?: VorSollFest;
   /** Nur frühere Durchläufe (Historie): wodurch die Ausführung ihre Geltung verlor. */
   endeGrund?: SchrittDurchlauf['grund'];
 }
@@ -438,10 +455,7 @@ export function terminnachweis(
   const schrittVon = new Map(steps.map((s) => [s.id, s]));
   const verlauf = verfolgen(steps);
   const verlaufIndex = new Map(verlauf.schritte.map((s, i) => [s.id, i]));
-  // Erste Schritte des Laufs (ohne Vorgänger): Listenanfang bzw. Zweiganfänge eines Blocks am Anfang
-  const anfang = new Set<ID>(
-    steps.length === 0 ? [] : st.lage[0] ? st.lage[0].block.zweige.map((z) => steps[z[0]].id) : [steps[0].id],
-  );
+  const anfang = ersteSchritte(steps, st);
   // Nach einem Abbruch oder neuen Index gilt das Eingang Soll von damals (eingangSollFest)
   const eingangSoll = eingangSollDesLaufs(run, doc);
   const seiteOffen = (s: Pick<RunStep, 'roleName'>) => seiteFuerSchritt(s.roleName, rollen, gewerk);
@@ -459,7 +473,7 @@ export function terminnachweis(
 
   const roh: Roh[] = [];
   const hinzu = (
-    a: Omit<Roh, 'schluessel' | 'art' | 'basisFrist' | 'dauer' | 'abweichung' | 'e' | 'i' | 'ende' | 'fertig' | 'sollGezaehlt' | 'mitEingangSoll' | 'anfang' | 'pos' | 'ausloeser' | 'terminwirksam'>,
+    a: Omit<Roh, 'schluessel' | 'art' | 'basisFrist' | 'dauer' | 'abweichung' | 'e' | 'i' | 'ende' | 'fertig' | 'sollGezaehlt' | 'abw' | 'mitEingangSoll' | 'anfang' | 'pos' | 'ausloeser' | 'terminwirksam'>,
   ) => {
     const ist = a.ist ?? a.soll ?? a.eingang;
     if (!ist) return;
@@ -470,7 +484,7 @@ export function terminnachweis(
     // Steht der Schritt mit festem Eingang schon an, zählt sein Soll wie in den Listen („überfällig“)
     const beginntErst = a.zustand === 'prognose' || (a.zustand === 'laufend' && e > heute);
     const sollGezaehlt = a.soll && beginntErst ? spaeter(a.soll, e) : a.soll;
-    const abw = sollGezaehlt ? t(sollGezaehlt, ist) : 0;
+    const abw = sollGezaehlt ? abweichungVomSoll(sollGezaehlt, ist, a.vorSollFest, rahmen) : 0;
     roh.push({
       ...a,
       ist,
@@ -484,6 +498,7 @@ export function terminnachweis(
       ende: ist,
       fertig: spaeter(ist, e),
       sollGezaehlt,
+      abw,
       mitEingangSoll,
       anfang: istAnfang,
       pos: 0,
@@ -512,6 +527,7 @@ export function terminnachweis(
         sollManuell: h.sollManuell,
         sollGrund: h.sollManuell ? (h.sollGrund ?? '') : '',
         sollSeite: h.sollManuell ? (h.sollSeite ?? null) : null,
+        vorSollFest: h.vorSollFest,
         ist: h.ist,
         frist: h.fristTage,
         antwort: h.antwort,
@@ -544,6 +560,7 @@ export function terminnachweis(
       sollManuell: s.sollManuell,
       sollGrund: s.sollManuell ? (s.sollGrund ?? '') : '',
       sollSeite: s.sollManuell ? (s.sollSeite ?? null) : null,
+      vorSollFest: s.vorSollFest,
       ist: s.istDatum,
       frist: s.fristTage,
       antwort: antwort?.text ?? null,
@@ -777,7 +794,8 @@ export function terminnachweis(
   /**
    * Soll ohne Eingriff von Hand, das von Eingang + Frist mit den heutigen
    * freien Tagen abweicht: Es ist mit den damaligen festgehalten (erledigt,
-   * frühere Durchläufe) – „Kalender geändert“, Vorgabe Auftraggeber.
+   * frühere Durchläufe) – „Kalender geändert“, Vorgabe Auftraggeber. An einer
+   * vor dem Soll erledigten Ausführung zählen nur die freien Tage bis zum Ist.
    * Außerhalb eines Blocks geht der Betrag in `kalenderLauf` ein (dort
    * verrechnet mit dem nachgerechneten Ende des Basisplans); im Block zählt er
    * wie die übrigen Posten nur bis zum Blockverzug (ein früheres Soll steckt
@@ -822,10 +840,12 @@ export function terminnachweis(
         ? 'Eingang bei der Umstellung geschätzt (Altbestand) – Zeit seit dem Vorgänger'
         : 'Eingang später als der Abschluss des Vorgängers',
     );
-    const sollVerschoben = a.sollGezaehlt ? t(fs, a.sollGezaehlt) : 0;
+    // Was von Eingang + Frist bis zum Ist nicht Abweichung vom Soll ist – t(fs, Soll), außer
+    // vor dem Soll erledigt mit festgehaltenem Abstand (freie Tage zwischen Ist und Soll zählen nicht)
+    const abw = a.abw;
+    const sollVerschoben = a.sollGezaehlt ? t(fs, a.i) - abw : 0;
     if (a.sollManuell) neuerPosten(liste, a, 'soll_hand', sollVerschoben, sollHandSeite(a), sollHandText(a));
     else kalenderVerschoben(liste, a, sollVerschoben, imBlock);
-    const abw = a.sollGezaehlt ? t(a.sollGezaehlt, a.i) : 0;
     if (geplant) {
       const b = a.basisFrist ?? a.frist;
       neuerPosten(liste, a, 'planaenderung', a.frist - b, 'auftraggeber', `Frist gegenüber dem Basisplan geändert (${b} → ${a.frist})`);
@@ -931,10 +951,10 @@ export function terminnachweis(
         a.mitEingangSoll ? 'Eingang Soll gegenüber dem Basisplan verschoben' : 'Termin des ersten Schritts gegenüber dem Basisplan verschoben',
       );
     }
-    kalenderVerschoben(liste, a, t(regelSoll, ohneHand), imBlock);
-    if (a.sollManuell && a.sollGezaehlt) neuerPosten(liste, a, 'soll_hand', t(ohneHand, a.sollGezaehlt), sollHandSeite(a), sollHandText(a));
     // Gemessen wird am Soll von Hand, sonst am Soll ohne Eingriff – die drei Posten ergeben zusammen geplant → Ist
-    const abw = a.sollGezaehlt ? t(a.sollManuell ? a.sollGezaehlt : ohneHand, a.i) : 0;
+    const abw = a.abw;
+    if (!a.sollManuell) kalenderVerschoben(liste, a, t(regelSoll, a.i) - abw, imBlock);
+    else if (a.sollGezaehlt) neuerPosten(liste, a, 'soll_hand', t(ohneHand, a.sollGezaehlt), sollHandSeite(a), sollHandText(a));
     neuerPosten(liste, a, 'frist', abw, a.seite, abw >= 0 ? (a.mitEingangSoll ? 'Eingang nach dem Eingang Soll' : 'Frist überschritten') : 'Vor dem Soll erledigt');
     return liste;
   };
@@ -1215,7 +1235,7 @@ export function terminnachweis(
   const nichtErklaert = gesamtverzug === null ? null : gesamtverzug - erklaert;
 
   const ausfuehrungen: NachweisAusfuehrung[] = gefuehrt.map((a) => {
-    const { seq: _s, e: _e, i: _i, ende: _en, fertig: _f, sollGezaehlt: _sg, mitEingangSoll: _m, anfang: _a, pos: _p, endeGrund: _g, ...rest } = a;
+    const { seq: _s, e: _e, i: _i, ende: _en, fertig: _f, sollGezaehlt: _sg, abw: _ab, vorSollFest: _v, mitEingangSoll: _m, anfang: _a, pos: _p, endeGrund: _g, ...rest } = a;
     // Der Tag des Abbruchs ist kein Ist
     return a.zustand === 'offen_bei_abbruch' ? { ...rest, ist: null, dauer: null } : rest;
   });
