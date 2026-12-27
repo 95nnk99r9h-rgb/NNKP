@@ -501,7 +501,7 @@ export function PlanlaufDetail({
 
         {erinnerungen.length > 0 ? (
           <div className="pl-liste">
-            {erinnerungen.length > 3 ? <span>… {erinnerungen.length - 3} frühere Erinnerungen</span> : null}
+            {erinnerungen.length > 3 ? <span>… {erinnerungen.length - 3} frühere E-Mails</span> : null}
             {erinnerungen.slice(-3).map((e, i) => (
               <span key={`${e.zeitpunkt}-${i}`}>{erinnerungText(e)}</span>
             ))}

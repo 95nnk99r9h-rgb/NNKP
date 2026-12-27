@@ -1140,7 +1140,7 @@ export interface RunStep {
   abschlussInfo: AbschlussInfo | null;
   /** Frühere, durch Rücksprung oder erneute Bearbeitung beendete Durchläufe. */
   historie: SchrittDurchlauf[];
-  /** Vorbereitete Erinnerungen (letzteErinnerung = Zeitpunkt der letzten). */
+  /** Vorbereitete E-Mails jeder Art; welche eine Erinnerung ist, sagt `letzteErinnerungVon` (domain/erinnerung.ts). */
   erinnerungen: Erinnerung[];
   /** Von Hand zugeordnete Verzugstage des laufenden Durchlaufs. */
   verzugZuordnung: VerzugAnteil[];
@@ -1157,7 +1157,7 @@ export interface RunStep {
   /** Kennzeichnet vom Standard abweichende Schritte (individuelle Anpassung). */
   abweichung: boolean;
   bemerkung: string;
-  /** Zeitpunkt der letzten vorbereiteten Erinnerung (ISO-Zeitstempel). */
+  /** Zeitpunkt der letzten vorbereiteten E-Mail, auch der Versandmail (ISO-Zeitstempel) – nicht für „Zuletzt erinnert“. */
   letzteErinnerung: string | null;
   /** Antwortmöglichkeiten bei Entscheidungen. */
   antworten: Antwort[];

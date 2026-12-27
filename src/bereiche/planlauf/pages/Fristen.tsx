@@ -33,13 +33,14 @@ import {
   type Ampel,
   type FristEintrag,
 } from '../domain/engine';
-import { formatDate } from '../../../shared/dates';
+import { formatDate, toISO } from '../../../shared/dates';
 import { relativText, zeitrahmen } from '../domain/zaehlweise';
 import { SEITE_LABEL, type Contact, type PlanDocument, type PlanRun, type Project, type RunStep, type Seite } from '../domain/types';
+import { emailArt, letzteEmailsVon, letzteErinnerungVon } from '../domain/erinnerung';
 import { laufTreffer, mitlaufendeJeVerzeichnis } from '../domain/uebersicht';
 import type { FristFilter, Route } from '../lib/router';
 import { useStore } from '../store/store';
-import { AmpelBadge, AmpelPunkt } from '../components/common';
+import { AmpelBadge, AmpelPunkt, zeitpunktText } from '../components/common';
 import { Card, CardHeader, EmptyState, Field, Modal, Search, Segmented, Select, TextInput, beiEnter } from '../../../shared/ui';
 import { useToast } from '../../../shared/toast';
 import { EmailDialog } from '../components/EmailDialog';
@@ -52,7 +53,7 @@ import { sichtbareProjekte } from './Dashboard';
 import '../components/auswahl.css';
 
 type Gliederung = 'dringlichkeit' | 'projekt' | 'person';
-/** Letzte vorbereitete Erinnerung an einem Schritt (`letzteErinnerung`). */
+/** Letzte vorbereitete Erinnerung an einem Schritt (`letzteErinnerungVon` – Versand- und Übergabemails zählen nicht). */
 type ErinnertFilter = '' | 'nie' | 'woche' | 'zweiWochen' | 'letzteWoche';
 
 const WOCHE = 7 * 24 * 60 * 60 * 1000;
@@ -87,7 +88,8 @@ function personName(k: Contact): string {
 
 function erinnertPasst(step: RunStep, filter: ErinnertFilter, jetzt: number): boolean {
   if (!filter) return true;
-  const zuletzt = step.letzteErinnerung ? new Date(step.letzteErinnerung).getTime() : null;
+  const erinnerung = letzteErinnerungVon(step);
+  const zuletzt = erinnerung ? new Date(erinnerung.zeitpunkt).getTime() : null;
   if (filter === 'nie') return zuletzt === null;
   if (filter === 'letzteWoche') return zuletzt !== null && jetzt - zuletzt <= WOCHE;
   const frist = filter === 'woche' ? WOCHE : 2 * WOCHE;
@@ -555,19 +557,11 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
                         </td>
                         <td>
                           <AmpelBadge ampel={z.ampel} />
-                          {z.step.letzteErinnerung ? (
-                            <div
-                              className="tertiary small"
-                              title={new Date(z.step.letzteErinnerung).toLocaleString('de-DE')}
-                            >
-                              E-Mail vorbereitet am{' '}
-                              {new Date(z.step.letzteErinnerung).toLocaleDateString('de-DE', {
-                                day: '2-digit',
-                                month: '2-digit',
-                                year: 'numeric',
-                              })}
+                          {letzteEmailsVon(z.step).map((e) => (
+                            <div className="tertiary small" key={`${e.zeitpunkt}-${e.anlass}`} title={zeitpunktText(e.zeitpunkt)}>
+                              {emailArt(e)} vorbereitet am {formatDate(toISO(new Date(e.zeitpunkt)))}
                             </div>
-                          ) : null}
+                          ))}
                         </td>
                         <td className="actions">
                           {/* Keine Erinnerung an sich selbst; am eigenen Versandschritt die Versandmail */}

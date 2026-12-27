@@ -13,6 +13,7 @@ import {
   type Seite,
   type StepType,
 } from '../domain/types';
+import { emailArt } from '../domain/erinnerung';
 import { Badge } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
 
@@ -95,13 +96,13 @@ export function zeitpunktText(iso: string | null | undefined): string {
   return d.toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
-/** „E-Mail vorbereitet am 12.03.2026 an Erika Muster“. */
-export function erinnerungText(e: Pick<Erinnerung, 'zeitpunkt' | 'kontaktName' | 'an'>): string {
+/** „Mahnung vorbereitet am 12.03.2026 an Erika Muster“ – mit der Art der E-Mail (emailArt). */
+export function erinnerungText(e: Pick<Erinnerung, 'zeitpunkt' | 'kontaktName' | 'an' | 'anlass'>): string {
   const d = new Date(e.zeitpunkt);
   // zweistellig wie überall (formatDate): „05.03.2026“, nicht „5.3.2026“
   const datum = Number.isNaN(d.getTime()) ? e.zeitpunkt : d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
   const an = e.kontaktName || e.an;
-  return `E-Mail vorbereitet am ${datum}${an ? ` an ${an}` : ''}`;
+  return `${emailArt(e)} vorbereitet am ${datum}${an ? ` an ${an}` : ''}`;
 }
 
 /** Seite, der ein Verzug zugerechnet wird; ohne Seite der Hinweis „Seite fehlt“. */

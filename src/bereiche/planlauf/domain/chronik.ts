@@ -42,13 +42,13 @@ import {
   nachweisText,
   type AppData,
   type Antwort,
-  type EmailAnlass,
   type ID,
   type PlanDocument,
   type PlanRun,
   type Project,
   type RunStep,
 } from './types';
+import { emailArt } from './erinnerung';
 
 export type ChronikArt = 'erledigung' | 'nacharbeit' | 'email' | 'termin' | 'planlauf';
 
@@ -155,15 +155,6 @@ const PLANLAUF_TEXTE = [
   'Planlauf ersetzt durch',
 ];
 
-/** E-Mail in der Chronik nach ihrem Anlass. */
-const EMAIL_ART: Record<EmailAnlass, string> = {
-  erinnerung: 'Erinnerung',
-  ueberfaellig: 'Mahnung',
-  freigabe: 'E-Mail „Freigabe erteilt“',
-  uebergabe: 'E-Mail zur Übergabe',
-  allgemein: 'E-Mail',
-};
-
 /** Tag eines ISO-Zeitstempels in der Ortszeit (wie ihn die Oberfläche zeigt). */
 function tagVon(zeitpunkt: string): ISODate {
   const d = new Date(zeitpunkt);
@@ -264,7 +255,7 @@ function ereignisseDesLaufs(data: AppData, run: PlanRun): LaufEreignis[] {
     }
     // Vorbereitete E-Mails
     for (const e of s.erinnerungen ?? []) {
-      const art = EMAIL_ART[e.anlass ?? 'allgemein'];
+      const art = emailArt(e);
       liste.push({
         datum: tagVon(e.zeitpunkt),
         zeitpunkt: e.zeitpunkt,
