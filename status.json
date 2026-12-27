@@ -1,17 +1,29 @@
 {
- "at": "2026-12-27T12:52:50Z",
+ "at": "2026-12-27T12:59:19Z",
  "runde": 7,
  "phase": "Abnahme",
  "stufe": 5,
  "aktiv": [
   {
    "name": "abnahme-nutzer",
-   "mit": "entwickler",
-   "tut": "testet im Browser",
+   "mit": "chef",
+   "tut": "prüft E-Mail-Liste",
    "seit": "2026-12-27T12:48:03Z"
+  },
+  {
+   "name": "abnahme-code",
+   "mit": "chef",
+   "tut": "liest Nachbesserung",
+   "seit": "2026-12-27T12:59:19Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T12:59:19Z",
+   "von": "chef",
+   "an": "abnahme-nutzer",
+   "text": "Liste springt nicht mehr"
+  },
   {
    "zeit": "2026-12-27T12:52:50Z",
    "von": "abnahme-code",
@@ -77,12 +89,6 @@
    "von": "chef",
    "an": "GitHub",
    "text": "Runde 5 ist online"
-  },
-  {
-   "zeit": "2026-12-27T08:36:49Z",
-   "von": "chef",
-   "an": "abnahme-code",
-   "text": "Kleinigkeiten behoben"
   }
  ],
  "ergebnis": ""
