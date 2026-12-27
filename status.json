@@ -1,23 +1,23 @@
 {
- "at": "2026-12-27T12:21:17Z",
+ "at": "2026-12-27T12:26:14Z",
  "runde": 6,
  "phase": "Abnahme",
  "stufe": 5,
  "aktiv": [
   {
    "name": "abnahme-code",
-   "mit": "entwickler",
+   "mit": "chef",
    "tut": "prüft Import erneut",
    "seit": "2026-12-27T12:21:17Z"
-  },
-  {
-   "name": "abnahme-nutzer",
-   "mit": "entwickler",
-   "tut": "testet im Browser",
-   "seit": "2026-12-27T08:55:34Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T12:26:14Z",
+   "von": "abnahme-nutzer",
+   "an": "chef",
+   "text": "Noten 5, 5 und 5"
+  },
   {
    "zeit": "2026-12-27T12:21:17Z",
    "von": "entwickler",
@@ -83,12 +83,6 @@
    "von": "pruefer-befunde",
    "an": "chef",
    "text": "14 Punkte bestätigt"
-  },
-  {
-   "zeit": "2026-12-27T08:26:58Z",
-   "von": "abnahme-code",
-   "an": "chef",
-   "text": "zweimal 4 von 5"
   }
  ],
  "ergebnis": ""
