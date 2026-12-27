@@ -32,13 +32,18 @@
  * Vorschau sagt es, wo die Bezeichnung im Projekt auch je Gewerk vorkommt oder
  * neu ist (etwa „Planprüfer“ ohne Gewerk): Dann ist es oft ein Versehen.
  *
+ * Welche Person eine Zeile meint, sagt `personenErkennen` (domain/personErkennen.ts).
+ * Trifft nur die E-Mail (gemeinsames Postfach, neuer Nachname) oder nur der
+ * Name (neue Adresse) eine bekannte Person, lässt die Vorschau in der Spalte
+ * „Person“ wählen – dieselbe oder eine neue – und nennt alten und neuen Stand.
+ *
  * Spalten wie im Planlisten-Import: Die Überschriften dürfen unter Titelzeilen
  * stehen (`kopfzeileFinden`), nicht erkannte nennt die Vorschau, „Spalten
  * zuordnen …“ ordnet sie von Hand zu (gemerkt je Projekt,
  * `Project.importSpalten.funktionen`). Die Anschrift darf statt in Straße,
  * Nr., PLZ und Ort auch ganz in einer Spalte „Anschrift“ stehen.
  */
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   EIGENE_ROLLE,
   SEITE_LABEL,
@@ -55,6 +60,16 @@ import {
   type Zuordnung,
 } from '../../domain/types';
 import { aehnlicheFunktionen, funktionErkennen } from '../../domain/funktionErkennen';
+import {
+  NEUE_PERSON,
+  nenntAnderenNamen,
+  personNachImport,
+  personenErkennen,
+  vollerName,
+  type PersonenAngabe,
+  type PersonenFall,
+  type PersonenKandidat,
+} from '../../domain/personErkennen';
 import { inSchrittenGenannt } from '../../components/FunktionsListe';
 import {
   kopfzeileFinden,
@@ -73,7 +88,7 @@ import { artAusText, artInfo, artVon, funktionenVergleich } from '../../../../ge
 import { seiteAusText } from '../../components/SeiteAuswahl';
 import { useStore } from '../../store/store';
 import { useToast } from '../../../../shared/toast';
-import { Callout, Modal, alsKnopf } from '../../../../shared/ui';
+import { Callout, Modal, Select, alsKnopf } from '../../../../shared/ui';
 import { Icon } from '../../../../shared/icons';
 import { SpaltenZuordnen } from '../../components/SpaltenZuordnen';
 import { FunktionsAuswahl, type FunktionsWahl } from '../../components/FunktionsAuswahl';
@@ -139,52 +154,53 @@ type Person = Omit<Contact, 'id' | 'projectId' | 'zuordnungen' | 'eigen' | 'shar
 const ausgefuellt = (person: Person): Partial<Person> =>
   Object.fromEntries(Object.entries(person).filter(([, wert]) => wert !== '')) as Partial<Person>;
 
-/** Kennung einer Person: E-Mail, sonst der Name. */
-const personSchluessel = (p: Pick<Person, 'email' | 'vorname' | 'nachname'>) =>
-  (p.email || `${p.vorname} ${p.nachname}`).trim().toLowerCase();
+/** Text der Vorschau, wenn eine Zeile ohne Vornamen etwas anderes nennt als den Namen, den die Person danach trägt (nameUebernehmen). */
+const giltAls = (danach: PersonenAngabe) =>
+  danach.vorname.trim()
+    ? `gilt als „${vollerName(danach)}“, der Name bleibt – zum Ändern Vorname und Name in getrennten Spalten angeben`
+    : `gilt als „${vollerName(danach)}“`;
 
-const nameVon = (p: Pick<Person, 'vorname' | 'nachname'>) => `${p.vorname} ${p.nachname}`.trim().toLowerCase();
+/** Text der Vorschau, wenn nur die E-Mail oder nur der Name eine bekannte Person trifft: was mit dieser Wahl geschieht. */
+function fallHinweis(fall: PersonenFall, person: PersonenAngabe, danach: PersonenAngabe): string {
+  const wo = (k: PersonenKandidat) => (k.imProjekt ? 'im Projekt' : 'in der Datei');
+  const k = fall.kandidaten.find((x) => x.kennung === fall.gewaehlt);
+  if (!k) {
+    const bekannt = fall.kandidaten
+      .map((x) =>
+        x.grund === 'email'
+          ? `gleiche E-Mail wie „${x.name}“ ${wo(x)}`
+          : `„${x.name}“ steht ${wo(x)} mit anderer E-Mail (${x.email || 'ohne'})`,
+      )
+      .join(', ');
+    return `${bekannt} – „${vollerName(person)}“ wird als ${fall.kandidaten.some((x) => x.grund === 'name') ? 'weitere' : 'neue'} Person angelegt`;
+  }
+  const treffer = k.grund === 'email' ? `gleiche E-Mail wie „${k.name}“ ${wo(k)}` : `gleicher Name wie „${k.name}“ ${wo(k)}`;
+  if (k.eigen) return `${treffer} – Name und E-Mail bleiben wie unter „Angemeldet als“`;
+  const aenderungen = [
+    vollerName(danach) !== k.name
+      ? `der Name „${k.name}“ wird in „${vollerName(danach)}“ geändert`
+      : nenntAnderenNamen(person, danach)
+        ? giltAls(danach)
+        : '',
+    danach.email.trim() !== k.email ? `die E-Mail ${k.email || '(leer)'} wird durch ${danach.email.trim()} ersetzt` : '',
+  ].filter(Boolean);
+  return `${treffer} – ${aenderungen.length > 0 ? aenderungen.join(', ') : 'dieselbe Person'}`;
+}
 
-/**
- * Ordnet die Zeilen einer Datei Personen zu – vorhandenen des Projekts und
- * anderen Zeilen der Datei. Wer eine E-Mail nennt, ist die Person mit dieser E-Mail.
- * Fehlt die E-Mail auf einer Seite – in der Zeile (Datei ohne Spalte „Email“,
- * leere Zelle) oder bei der bekannten Person –, entscheidet der Name, wenn er
- * genau eine Person trifft: Eine leere E-Mail-Zelle heißt „keine Angabe“,
- * nicht „eine andere Person“. Sonst hielte eine Dublette ohne E-Mail die
- * Funktion und die offenen Schritte der vorhandenen Person. Trifft der Name
- * mehrere Personen, ist die Zeile nicht zuzuordnen (`mehrdeutig`) und ergibt
- * eine neue Person.
- *
- * Der Aufrufer macht zuerst alle Zeilen mit E-Mail bekannt und ordnet dann
- * Zeile für Zeile zu: Eine Zeile ohne E-Mail muss auch die Personen gleichen
- * Namens kennen, die weiter unten in der Datei stehen. Sonst hinge das Ergebnis
- * von der Reihenfolge der Zeilen ab, und ein zweiter Import derselben Datei –
- * die Personen stehen dann alle im Projekt – legte eine weitere Person an.
- */
-function personenZuordnen(kontakte: readonly Contact[]) {
-  const bekannte = kontakte.map((c) => ({ kennung: personSchluessel(c), email: c.email.trim().toLowerCase(), name: nameVon(c) }));
-  return (p: Pick<Person, 'email' | 'vorname' | 'nachname'>): { kennung: string; mehrdeutig: boolean } => {
-    const email = p.email.trim().toLowerCase();
-    const mitName = bekannte.filter((b) => b.name === nameVon(p));
-    let treffer = email ? bekannte.find((b) => b.email === email) : mitName.find((b) => !b.email);
-    let mehrdeutig = false;
-    if (!treffer) {
-      // Zeile mit E-Mail: nur Personen ohne E-Mail kommen in Frage – eine andere E-Mail ist eine andere Person
-      const moegliche = email ? mitName.filter((b) => !b.email) : mitName;
-      const kennungen = new Set(moegliche.map((b) => b.kennung));
-      if (kennungen.size === 1) treffer = moegliche[0];
-      else mehrdeutig = kennungen.size > 1;
-    }
-    if (!treffer) {
-      treffer = { kennung: personSchluessel(p), email, name: nameVon(p) };
-      bekannte.push(treffer);
-    } else if (email && !treffer.email) {
-      // Die Zeile liefert die fehlende E-Mail nach – spätere Zeilen finden die Person auch darüber
-      treffer.email = email;
-    }
-    return { kennung: treffer.kennung, mehrdeutig };
-  };
+/** Auswahl in der Vorschau zu einem solchen Fall – mit dem Namen: Schmal steht der Hinweis daneben außerhalb des Bilds. */
+function fallOptionen(fall: PersonenFall) {
+  return [
+    ...fall.kandidaten.map((k) => ({
+      value: k.kennung,
+      label: [
+        `Ist ${k.name}${k.grund === 'name' && k.email ? ` (${k.email})` : ''}`,
+        k.grund === 'email' ? (k.andererName ? 'Name ändern' : '') : k.eigen ? '' : 'E-Mail ersetzen',
+      ]
+        .filter(Boolean)
+        .join(' – '),
+    })),
+    { value: NEUE_PERSON, label: 'Neue Person' },
+  ];
 }
 
 /** Wahl in der Vorschau: die Person ohne Funktion hinterlegen. */
@@ -218,8 +234,10 @@ interface Zeile {
    * Angabe“ – sie ersetzte sonst Straße, Hausnummer und PLZ mit.
    */
   anschriftVoll: boolean;
-  /** Kennung der Person, zu der die Zeile gehört – die einer vorhandenen Person oder einer früheren Zeile (personenZuordnen). */
+  /** Kennung der Person, zu der die Zeile gehört – die ID ihres Kontakts bzw. die einer neuen Person (personenErkennen). */
   personKennung: string;
+  /** Nur E-Mail oder nur Name trifft eine bekannte Person: Wahl in der Spalte „Person“. */
+  fall?: PersonenFall;
   /** Die Funktion der Zeile steht in einem Gewerk, das es noch nicht gibt – es entsteht beim Übernehmen (für alle Projekte). */
   neuesGewerk: boolean;
   neueFunktion: boolean;
@@ -246,10 +264,12 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
   const [over, setOver] = useState(false);
   const [fehler, setFehler] = useState('');
   const [datei, setDatei] = useState('');
-  // Die gelesene Datei (Datenzeilen und Spalten) und die Wahl je Zeile; die Vorschau entsteht daraus bei jedem Zeichnen
+  // Die gelesene Datei (Datenzeilen und Spalten) und die Wahl je Zeile; daraus entsteht die Vorschau
   const [roh, setRoh] = useState<{ zeilen: string[][]; spalten: Record<string, number> } | null>(null);
   /** Je Zeile der Vorschau (Index): Kennung der gewählten Funktion bzw. OHNE_FUNKTION; fehlt = wie erkannt. */
   const [wahl, setWahl] = useState<Record<number, string>>({});
+  /** Je Fall (PersonenFall.schluessel): Kennung der gemeinten Person bzw. NEUE_PERSON; fehlt = Vorwahl. */
+  const [personWahl, setPersonWahl] = useState<Record<string, string>>({});
   const [tabelle, setTabelle] = useState<Tabelle | null>(null);
   /** Von Hand zugeordnete Spalten des Projekts – hier geführt, damit eine neue Zuordnung sofort gilt. */
   const [gemerkt, setGemerkt] = useState<GemerkteSpalten>(() => project.importSpalten?.funktionen ?? {});
@@ -274,6 +294,7 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
     setRoh(null);
     setTabelle(null);
     setWahl({});
+    setPersonWahl({});
     setDatei(f.name);
     try {
       const tabellen = await tabelleLesen(f);
@@ -302,6 +323,7 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
     setFehler('');
     setRoh(null);
     setWahl({});
+    setPersonWahl({});
     const kopf = t.zeilen[t.kopfIndex] ?? [];
     const zeilen = t.zeilen.slice(t.kopfIndex + 1);
     const spalten = spaltenZuordnen(kopf, SPALTEN, zuordnung);
@@ -330,19 +352,21 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
       const neueFunktionen = new Set<string>();
       // Funktionen, deren Seite die Datei schon nennt – maßgeblich ist die erste Angabe
       const seiteGenannt = new Set<string>();
-      const zuordnen = personenZuordnen(kontakte);
-      // Erst alle Zeilen mit E-Mail bekannt machen (siehe personenZuordnen)
-      for (const zeile of zeilen) {
-        const p = { email: wert(zeile, 'email'), vorname: wert(zeile, 'vorname'), nachname: wert(zeile, 'nachname') };
-        if (p.nachname && p.email) zuordnen(p);
-      }
       // Personen, für die eine frühere Zeile der Datei schon eine vollständige Anschrift nennt
       const anschriftGenannt = new Set<string>();
 
       // Zeilen ohne Namen entfallen – vor der Buchführung über neue Gewerke, Funktionen und Seiten: Nennt eine
       // solche Zeile ein Gewerk oder eine Funktion zuerst, gälte die Zeile mit Namen sonst nicht mehr als erste
       // Nennung, und das Gewerk würde nicht angelegt.
-      const ergebnis: Zeile[] = zeilen.filter((zeile) => wert(zeile, 'nachname')).map((zeile, index) => {
+      const mitName = zeilen.filter((zeile) => wert(zeile, 'nachname'));
+      // Welche Person jede Zeile meint – über alle Zeilen zugleich, damit ihre Reihenfolge nichts ändert
+      const angaben: PersonenAngabe[] = mitName.map((zeile) => ({
+        vorname: wert(zeile, 'vorname'),
+        nachname: wert(zeile, 'nachname'),
+        email: wert(zeile, 'email'),
+      }));
+      const personen = personenErkennen(kontakte, angaben, personWahl);
+      const ergebnis: Zeile[] = mitName.map((zeile, index) => {
         // Das Gewerk in der Schreibweise der Gewerkeliste bzw. seiner ersten Nennung in der Datei: Gewerke
         // gelten ohne Groß-/Kleinschreibung als dieselben, Funktionen werden aber über das genaue Gewerk
         // gefunden – „kib“ legte sonst neben „Fachplaner KIB“ eine zweite Funktion „Fachplaner kib“ an.
@@ -481,16 +505,23 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
           ...(wert(zeile, 'sharepointAusgang') ? { sharepointAusgang: wert(zeile, 'sharepointAusgang') } : {}),
         };
 
-        const zuordnung = zuordnen(person);
+        const zuordnung = personen[index];
         if (zuordnung.mehrdeutig) {
           hinweise.push('Name mehrfach im Projekt oder in der Datei – ohne E-Mail nicht zuzuordnen, die Person wird neu angelegt');
         }
+        // Der Stand nach allen Zeilen dieser Person – so, wie `uebernehmen` sie speichert
+        const kontakt = kontakte.find((c) => c.id === zuordnung.kennung);
+        const danach = personNachImport(
+          kontakt,
+          angaben.filter((_, i) => personen[i].kennung === zuordnung.kennung),
+        );
+        if (zuordnung.fall) hinweise.unshift(fallHinweis(zuordnung.fall, person, danach));
+        else if (!kontakt?.eigen && nenntAnderenNamen(person, danach)) hinweise.unshift(giltAls(danach));
 
         // Teilangabe zur Anschrift: Sie füllt nur eine leere Anschrift (siehe Zeile.anschriftVoll)
         const anschriftVoll = strasseUndOrt || Boolean(anschriftZelle);
         if (person.anschrift && !anschriftVoll) {
-          const bekannt = kontakte.find((c) => personSchluessel(c) === zuordnung.kennung);
-          if (bekannt?.anschrift.trim() || anschriftGenannt.has(zuordnung.kennung)) {
+          if (kontakt?.anschrift.trim() || anschriftGenannt.has(zuordnung.kennung)) {
             hinweise.push('Anschrift unvollständig (ohne Straße oder Ort) – die bisherige bleibt');
           }
         }
@@ -507,6 +538,7 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
           person,
           anschriftVoll,
           personKennung: zuordnung.kennung,
+          fall: zuordnung.fall,
           neuesGewerk,
           neueFunktion,
           artUnbekannt,
@@ -543,13 +575,14 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
           const bisher = vorhandeneRolle
             ? kontakte.find((c) => c.zuordnungen.some((x) => x.roleId === vorhandeneRolle.id))
             : undefined;
-          if (bisher && personSchluessel(bisher) !== z.personKennung) {
+          if (bisher && bisher.id !== z.personKennung) {
             hinweise.push(`ersetzt ${bisher.vorname} ${bisher.nachname} in dieser Funktion`);
           }
           return { ...z, hinweis: hinweise.join('; ') };
         });
   };
-  const vorschau = roh ? berechnen(roh.zeilen, roh.spalten) : [];
+  // Nicht bei jedem Zeichnen neu: Der Abgleich der Namen wächst mit Zeilen mal Personen
+  const vorschau = useMemo(() => (roh ? berechnen(roh.zeilen, roh.spalten) : []), [roh, wahl, personWahl, data, project.id]);
 
   const uebernehmen = () => {
     // 1. Fehlende Gewerke anlegen
@@ -602,7 +635,7 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
     // 3. Zeilen je Person bündeln – eine Person kann mehrere Funktionen ausfüllen
     const gruppen = new Map<string, { person: Person; anschriftVoll: boolean; zuordnungen: Zuordnung[] }>();
     for (const z of vorschau) {
-      // Die Kennung stammt aus der Vorschau: die der vorhandenen Person bzw. der ersten Zeile dieser Person
+      // Die Kennung stammt aus der Vorschau: die der vorhandenen bzw. der neuen Person
       const schluessel = z.personKennung;
       const eintrag = gruppen.get(schluessel) ?? { person: z.person, anschriftVoll: z.anschriftVoll, zuordnungen: [] };
       // Mehrere Zeilen einer Person: Jede ergänzt, was sie ausfüllt – spätere Angaben gelten.
@@ -632,20 +665,23 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
     let angelegt = 0;
     let ergaenzt = 0;
     for (const [schluessel, eintrag] of gruppen) {
-      const vorhanden = kontakte.find((c) => personSchluessel(c) === schluessel);
+      const vorhanden = kontakte.find((c) => c.id === schluessel);
+      // Name und E-Mail nach allen Zeilen der Person – wie in der Vorschau angekündigt
+      const { vorname, nachname, email } = personNachImport(
+        vorhanden,
+        vorschau.filter((z) => z.personKennung === schluessel).map((z) => z.person),
+      );
       if (vorhanden) {
         const behalten = vorhanden.zuordnungen.filter((z) => !vergeben.has(z.roleId));
         // Nur ausgefüllte Angaben überschreiben die vorhandenen (siehe ausgefuellt) – die Anschrift
         // nur, wenn die Datei sie vollständig nennt oder die Person noch keine hat
         const { anschrift, ...angaben } = ausgefuellt(eintrag.person);
-        // Nennt die Datei den vollen Namen nur in „Name“ (ohne Vornamen), ist die Person über ihn erkannt –
-        // sie behält ihre Aufteilung in Vor- und Nachname. Sonst hieße „Sabine | Ortmann“ danach „Sabine |
-        // Sabine Ortmann“ (der Vorname bliebe als leere Zelle stehen), und der nächste Import derselben
-        // Datei fände sie unter diesem Namen nicht mehr.
-        if (!eintrag.person.vorname && nameVon(eintrag.person) === nameVon(vorhanden)) delete angaben.nachname;
         const anschriftUebernehmen = anschrift !== undefined && (eintrag.anschriftVoll || !vorhanden.anschrift.trim());
         updateContact(vorhanden.id, {
           ...angaben,
+          vorname,
+          nachname,
+          email,
           ...(anschriftUebernehmen ? { anschrift } : {}),
           zuordnungen: [...behalten, ...eintrag.zuordnungen],
         });
@@ -655,6 +691,9 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
           sharepointEingang: '',
           sharepointAusgang: '',
           ...eintrag.person,
+          vorname,
+          nachname,
+          email,
           projectId: project.id,
           zuordnungen: eintrag.zuordnungen,
           eigen: false,
@@ -665,7 +704,7 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
 
     // 5. Bisherige Besetzungen der vergebenen Funktionen aufheben – bei Personen, die nicht in der Datei stehen
     for (const c of kontakte) {
-      if (gruppen.has(personSchluessel(c))) continue;
+      if (gruppen.has(c.id)) continue;
       const bleibt = c.zuordnungen.filter((z) => !vergeben.has(z.roleId));
       if (bleibt.length !== c.zuordnungen.length) updateContact(c.id, { zuordnungen: bleibt });
     }
@@ -705,6 +744,8 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
     }
   };
 
+  // Personen, bei denen nur E-Mail oder nur Name eine bekannte trifft – je Person einmal, auch bei mehreren Zeilen
+  const faelle = new Set(vorschau.flatMap((v) => (v.fall ? [v.fall.schluessel] : []))).size;
   const mitHinweis = vorschau.filter((v) => v.hinweis).length;
   const ohneWorkflowZeilen = vorschau.filter((v) => v.ohneWorkflow).length;
   const neuesGewerkZeilen = vorschau.filter((v) => v.neuesGewerk).length;
@@ -840,7 +881,8 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
             Eine Funktion wird auch über die volle Bezeichnung mit Gewerk („Planprüfer TK“), ein eindeutiges Kürzel
             („PSV KIB“) und gleichbedeutende Bezeichnungen („Prüfsachverständiger“, „BVB“) erkannt.
             Gewerke und Funktionen, die es noch nicht gibt, werden beim Import angelegt; „Übergreifend“ steht für
-            Funktionen ohne Gewerkbezug. Personen, die es im Projekt schon gibt, werden aktualisiert; leere Zellen
+            Funktionen ohne Gewerkbezug. Personen, die es im Projekt schon gibt, werden aktualisiert – stimmt nur die E-Mail oder nur
+            der Name überein, fragt die Vorschau, ob es dieselbe Person ist; leere Zellen
             lassen ihre vorhandenen Angaben stehen, und eine vorhandene Anschrift wird nur ersetzt, wenn die Zeile
             Straße und Ort nennt (oder die ganze Anschrift in einer Spalte <strong>Anschrift</strong>). Die
             Überschriften dürfen unter Titelzeilen stehen; Spalten mit anderen Überschriften ordnen Sie nach dem
@@ -860,6 +902,9 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
                 {neuesGewerkZeilen > 0
                   ? ` ${neuesGewerkZeilen === 1 ? 'Eine Zeile nennt' : `${neuesGewerkZeilen} Zeilen nennen`} ein Gewerk, das es noch nicht gibt – es entstünde für alle Projekte. Ist ein vorhandenes gemeint, wählen Sie die Funktion dieses Gewerks in der Spalte „Funktion“.`
                   : ''}
+                {faelle > 0
+                  ? ` Bei ${faelle === 1 ? 'einer Person' : `${faelle} Personen`} stimmt nur die E-Mail oder nur der Name mit einer bekannten Person überein – prüfen Sie in der Spalte „Person“, ob es dieselbe ist.`
+                  : ''}
               </Callout>
             ) : null}
             {/* overflow in beide Richtungen: Nur „overflowY“ machte aus dem „clip“ der Karte quer ein „hidden“ –
@@ -872,7 +917,8 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
                     <th>Funktion</th>
                     <th>Person</th>
                     <th>Kontakt</th>
-                    <th>Hinweis</th>
+                    {/* Schmal bräche der Hinweis sonst Wort für Wort um, und die Zeile wäre höher als der Ausschnitt */}
+                    <th className="min-w-[240px]">Hinweis</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -921,6 +967,17 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
                       <td>
                         {z.person.vorname} {z.person.nachname}
                         {z.person.firma ? <div className="tertiary small">{z.person.firma}</div> : null}
+                        {/* Nur E-Mail oder nur Name trifft eine bekannte Person: dieselbe oder eine neue? Gilt für alle ihre Zeilen */}
+                        {z.fall ? (
+                          <div className="pl-import-auswahl person">
+                            <Select
+                              aria-label={`Person zu ${vollerName(z.person)}`}
+                              value={z.fall.gewaehlt}
+                              onChange={(wert) => setPersonWahl((w) => ({ ...w, [z.fall!.schluessel]: wert }))}
+                              options={fallOptionen(z.fall)}
+                            />
+                          </div>
+                        ) : null}
                       </td>
                       <td className="small muted">
                         {z.person.email || '–'}
@@ -931,7 +988,7 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
                       <td
                         className="small"
                         style={{
-                          color: z.ohneWorkflow || z.neuesGewerk ? 'var(--orange-text)' : z.hinweis ? 'var(--blau-text)' : undefined,
+                          color: z.ohneWorkflow || z.neuesGewerk || z.fall ? 'var(--orange-text)' : z.hinweis ? 'var(--blau-text)' : undefined,
                         }}
                       >
                         {z.hinweis || '–'}
