@@ -1,23 +1,29 @@
 {
- "at": "2026-12-27T07:55:43Z",
+ "at": "2026-12-27T07:59:33Z",
  "runde": 4,
- "phase": "Abnahme",
+ "phase": "Mergen",
  "stufe": 5,
  "aktiv": [
   {
-   "name": "abnahme-code",
-   "mit": "entwickler",
-   "tut": "prüft Nachbesserung",
-   "seit": "2026-12-27T07:55:43Z"
-  },
-  {
-   "name": "abnahme-nutzer",
-   "mit": "entwickler",
-   "tut": "prüft Nachbesserung",
-   "seit": "2026-12-27T07:55:43Z"
+   "name": "chef",
+   "mit": "GitHub",
+   "tut": "wartet auf Prüfung",
+   "seit": "2026-12-27T07:59:33Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T07:59:33Z",
+   "von": "abnahme-nutzer",
+   "an": "chef",
+   "text": "dreimal 5 von 5"
+  },
+  {
+   "zeit": "2026-12-27T07:59:33Z",
+   "von": "abnahme-code",
+   "an": "chef",
+   "text": "Noten 5, 4 und 5"
+  },
   {
    "zeit": "2026-12-27T07:55:43Z",
    "von": "entwickler",
@@ -77,18 +83,6 @@
    "von": "chef",
    "an": "GitHub",
    "text": "Runde 3 ist online"
-  },
-  {
-   "zeit": "2026-12-27T07:26:16Z",
-   "von": "abnahme-nutzer",
-   "an": "chef",
-   "text": "5 und 4 von 5"
-  },
-  {
-   "zeit": "2026-12-27T07:23:49Z",
-   "von": "abnahme-code",
-   "an": "chef",
-   "text": "Suche jetzt 5 von 5"
   }
  ],
  "ergebnis": ""
