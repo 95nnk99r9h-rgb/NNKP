@@ -1,17 +1,23 @@
 {
- "at": "2026-12-27T23:29:43Z",
+ "at": "2026-12-27T23:32:36Z",
  "runde": 13,
- "phase": "Abnehmen",
+ "phase": "Mergen",
  "stufe": 5,
  "aktiv": [
   {
-   "name": "abnahme-code",
-   "mit": "entwickler",
-   "tut": "prüft erneut",
-   "seit": "2026-12-27T23:29:43Z"
+   "name": "chef",
+   "mit": "github",
+   "tut": "stellt Runde 13 online",
+   "seit": "2026-12-27T23:32:36Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T23:32:36Z",
+   "von": "abnahme-code",
+   "an": "chef",
+   "text": "Note 4: angenommen"
+  },
   {
    "zeit": "2026-12-27T23:29:43Z",
    "von": "abnahme-nutzer",
@@ -77,13 +83,7 @@
    "von": "tester-projektleiter",
    "an": "chef",
    "text": "7 Befunde gemeldet"
-  },
-  {
-   "zeit": "2026-12-27T22:36:16Z",
-   "von": "chef",
-   "an": "tester-einsteiger",
-   "text": "Auftrag Runde 13"
   }
  ],
- "ergebnis": "Runde 12: 3 Punkte online"
+ "ergebnis": "Runde 13 bestanden"
 }
