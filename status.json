@@ -1,17 +1,16 @@
 {
- "at": "2026-12-27T07:59:33Z",
+ "at": "2026-12-27T08:02:00Z",
  "runde": 4,
- "phase": "Mergen",
+ "phase": "Fertig",
  "stufe": 5,
- "aktiv": [
-  {
-   "name": "chef",
-   "mit": "GitHub",
-   "tut": "wartet auf Prüfung",
-   "seit": "2026-12-27T07:59:33Z"
-  }
- ],
+ "aktiv": [],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T08:02:00Z",
+   "von": "chef",
+   "an": "GitHub",
+   "text": "Runde 4 ist online"
+  },
   {
    "zeit": "2026-12-27T07:59:33Z",
    "von": "abnahme-nutzer",
@@ -77,13 +76,7 @@
    "von": "chef",
    "an": "entwickler",
    "text": "3 Punkte aus Backlog"
-  },
-  {
-   "zeit": "2026-12-27T07:28:30Z",
-   "von": "chef",
-   "an": "GitHub",
-   "text": "Runde 3 ist online"
   }
  ],
- "ergebnis": ""
+ "ergebnis": "Import und Verzeichnisse"
 }
