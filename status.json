@@ -1,14 +1,14 @@
 {
- "at": "2026-12-27T23:18:54Z",
+ "at": "2026-12-27T23:25:05Z",
  "runde": 13,
- "phase": "Abnehmen",
+ "phase": "Nachbessern",
  "stufe": 5,
  "aktiv": [
   {
-   "name": "abnahme-code",
-   "mit": "entwickler",
-   "tut": "prüft den Code",
-   "seit": "2026-12-27T23:18:54Z"
+   "name": "entwickler",
+   "mit": "abnahme-code",
+   "tut": "bessert Texte nach",
+   "seit": "2026-12-27T23:25:05Z"
   },
   {
    "name": "abnahme-nutzer",
@@ -18,6 +18,12 @@
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T23:25:05Z",
+   "von": "abnahme-code",
+   "an": "entwickler",
+   "text": "zwei Texte falsch"
+  },
   {
    "zeit": "2026-12-27T23:18:54Z",
    "von": "entwickler",
@@ -83,12 +89,6 @@
    "von": "entwickler",
    "an": "chef",
    "text": "3 Punkte fertig"
-  },
-  {
-   "zeit": "2026-12-27T22:16:29Z",
-   "von": "chef",
-   "an": "entwickler",
-   "text": "Auftrag Runde 12"
   }
  ],
  "ergebnis": "Runde 12: 3 Punkte online"
