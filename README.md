@@ -1744,7 +1744,8 @@ Beim Erinnern mehrerer Schritte (**Erinnern …** in Planläufen und Fristenlist
 Person** vorgewählt: Wer Überfälliges hat, bekommt die erste Vorlage mit Anlass *Mahnung* und
 `{{liste}}` – mitgeliefert die *Sammelmahnung* –, alle anderen die *Sammelerinnerung*; welche es ist,
 steht in der Zeile der Person. Die Sammelmahnung bleibt richtig, wenn die Liste daneben noch nicht
-fällige Schritte nennt; vermerkt wird sie an allen ihren Schritten als Mahnung. Eine von Hand gewählte
+fällige Schritte nennt; als Mahnung vermerkt wird sie nur an den überfälligen Schritten, an den übrigen
+steht „Erinnerung“. Eine von Hand gewählte
 Vorlage gilt für alle Personen, bis wieder *Automatisch je Person* gewählt ist. Fehlt die
 Sammelmahnung (gelöscht), bleibt es bei der Sammelerinnerung.
 

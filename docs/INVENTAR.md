@@ -804,7 +804,9 @@ Feiertage … und …“; die verschobenen Soll-Termine stehen dort nie.
   dort und in `{{plan.index}}` seinen eigenen Index.
 * **Vorlage „Sammelmahnung“** (`sammelMahnungVorlage` in `seed.ts`, ID `mail-sammelmahnung`,
   Anlass Mahnung): Betreff „[{{projekt.nummer}}] Mahnung: offene Prozessschritte ({{anzahl}})“,
-  im Text `{{liste}}`; vorgewählt in `SammelErinnern` je Person mit Überfälligem. Am einzelnen
+  im Text `{{liste}}`; vorgewählt in `SammelErinnern` je Person mit Überfälligem, vermerkt nur an
+  überfälligen Schritten als Mahnung, an den übrigen als Erinnerung (`vermerkAnlass` in
+  `erinnerung.ts`). Am einzelnen
   Schritt wählt `vorlageVorschlagen` zuerst eine Mahnung ohne `{{liste}}`; „E-Mail senden“ nimmt für
   mehrere Schritte keine Mahnung (`listenVorlage` in `email.ts`).
 * **Vorlage „Versand“** (`versandVorlage` in `seed.ts`, ID `mail-versand`):
