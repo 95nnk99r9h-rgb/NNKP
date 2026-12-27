@@ -1,17 +1,16 @@
 {
- "at": "2026-12-27T12:26:14Z",
+ "at": "2026-12-27T12:32:22Z",
  "runde": 6,
- "phase": "Abnahme",
- "stufe": 5,
- "aktiv": [
-  {
-   "name": "abnahme-code",
-   "mit": "chef",
-   "tut": "prüft Import erneut",
-   "seit": "2026-12-27T12:21:17Z"
-  }
- ],
+ "phase": "Fertig",
+ "stufe": 0,
+ "aktiv": [],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T12:32:22Z",
+   "von": "chef",
+   "an": "entwickler",
+   "text": "Import für Runde 7"
+  },
   {
    "zeit": "2026-12-27T12:26:14Z",
    "von": "abnahme-nutzer",
@@ -77,13 +76,7 @@
    "von": "chef",
    "an": "einstufer",
    "text": "14 Punkte bewerten"
-  },
-  {
-   "zeit": "2026-12-27T08:27:30Z",
-   "von": "pruefer-befunde",
-   "an": "chef",
-   "text": "14 Punkte bestätigt"
   }
  ],
- "ergebnis": ""
+ "ergebnis": "2 online, 1 zurück"
 }
