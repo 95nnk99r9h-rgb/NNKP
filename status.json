@@ -1,23 +1,23 @@
 {
- "at": "2026-12-27T17:43:07Z",
+ "at": "2026-12-27T17:53:17Z",
  "runde": 9,
  "phase": "Abnehmen",
  "stufe": 5,
  "aktiv": [
   {
-   "name": "abnahme-code",
-   "mit": "entwickler-schwer",
-   "tut": "liest die Änderung",
-   "seit": "2026-12-27T17:43:07Z"
-  },
-  {
    "name": "abnahme-nutzer",
-   "mit": "entwickler",
-   "tut": "prüft im Browser",
+   "mit": "chef",
+   "tut": "prüft Hinweis erneut",
    "seit": "2026-12-27T17:43:07Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T17:53:17Z",
+   "von": "abnahme-nutzer",
+   "an": "chef",
+   "text": "Hinweis irreführend"
+  },
   {
    "zeit": "2026-12-27T17:43:07Z",
    "von": "entwickler",
@@ -83,12 +83,6 @@
    "von": "chef",
    "an": "entwickler",
    "text": "Mahnung und Index"
-  },
-  {
-   "zeit": "2026-12-27T13:10:14Z",
-   "von": "chef",
-   "an": "entwickler",
-   "text": "Runde 8 folgt"
   }
  ],
  "ergebnis": ""
