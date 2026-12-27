@@ -1,10 +1,23 @@
 {
- "at": "2026-12-27T18:47:53Z",
- "runde": 10,
- "phase": "Online",
- "stufe": 5,
- "aktiv": [],
+ "at": "2026-12-27T18:51:47Z",
+ "runde": 11,
+ "phase": "Umsetzen",
+ "stufe": 4,
+ "aktiv": [
+  {
+   "name": "entwickler-schwer",
+   "mit": "chef",
+   "tut": "rechnet Basisplan nach",
+   "seit": "2026-12-27T18:51:47Z"
+  }
+ ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T18:51:47Z",
+   "von": "chef",
+   "an": "entwickler-schwer",
+   "text": "Runde 11: 2 Punkte"
+  },
   {
    "zeit": "2026-12-27T18:47:53Z",
    "von": "chef",
@@ -70,13 +83,7 @@
    "von": "abnahme-nutzer",
    "an": "chef",
    "text": "Hinweis irreführend"
-  },
-  {
-   "zeit": "2026-12-27T17:43:07Z",
-   "von": "entwickler",
-   "an": "abnahme-nutzer",
-   "text": "Zuordnen fertig"
   }
  ],
- "ergebnis": "2 Punkte online"
+ "ergebnis": ""
 }
