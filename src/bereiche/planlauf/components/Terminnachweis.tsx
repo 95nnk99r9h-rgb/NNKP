@@ -58,6 +58,9 @@ import { Icon } from '../../../shared/icons';
 import { Kennzahl, SeiteBadge, WEG_LABEL, zeitpunktText } from './common';
 import './planlauf.css';
 
+/** Sprungziel der Kennzahl „Verzug gegenüber Basis“ im Kopf des Planlaufs. */
+export const KARTE_TERMINNACHWEIS = 'pl-terminnachweis';
+
 const SEITEN = Object.keys(SEITE_LABEL) as Seite[];
 
 const ZUSTAND_LABEL: Record<AusfuehrungsZustand, string> = {
@@ -225,7 +228,7 @@ export function TerminnachweisKarte({
 
 
   return (
-    <Card>
+    <Card id={KARTE_TERMINNACHWEIS}>
       <CardHeader
         titel="Terminnachweis"
         sub="Verzug gegenüber dem Basisplan – und welcher Seite er zuzurechnen ist"
