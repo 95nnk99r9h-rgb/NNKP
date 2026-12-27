@@ -1,17 +1,23 @@
 {
- "at": "2026-12-27T18:00:40Z",
+ "at": "2026-12-27T18:16:49Z",
  "runde": 10,
  "phase": "Umsetzen",
  "stufe": 4,
  "aktiv": [
   {
-   "name": "entwickler-schwer",
-   "mit": "chef",
-   "tut": "berichtigt Kalender",
-   "seit": "2026-12-27T18:00:40Z"
+   "name": "entwickler",
+   "mit": "entwickler-schwer",
+   "tut": "klärt Darstellung",
+   "seit": "2026-12-27T18:16:49Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T18:16:49Z",
+   "von": "entwickler-schwer",
+   "an": "entwickler",
+   "text": "Zurechnung stimmt"
+  },
   {
    "zeit": "2026-12-27T18:00:40Z",
    "von": "chef",
@@ -77,12 +83,6 @@
    "von": "chef",
    "an": "tester-projektleiter",
    "text": "Termine testen"
-  },
-  {
-   "zeit": "2026-12-27T13:38:15Z",
-   "von": "chef",
-   "an": "tester-projektleiter",
-   "text": "Runde 9 folgt"
   }
  ],
  "ergebnis": ""
