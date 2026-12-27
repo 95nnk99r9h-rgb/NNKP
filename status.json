@@ -1,17 +1,29 @@
 {
- "at": "2026-12-27T19:13:07Z",
+ "at": "2026-12-27T19:17:27Z",
  "runde": 11,
- "phase": "Umsetzen",
- "stufe": 4,
+ "phase": "Abnehmen",
+ "stufe": 5,
  "aktiv": [
   {
-   "name": "entwickler",
+   "name": "abnahme-code",
    "mit": "entwickler-schwer",
-   "tut": "bessert Zuordnen aus",
-   "seit": "2026-12-27T19:13:07Z"
+   "tut": "rechnet alles nach",
+   "seit": "2026-12-27T19:17:27Z"
+  },
+  {
+   "name": "abnahme-nutzer",
+   "mit": "entwickler",
+   "tut": "prüft im Browser",
+   "seit": "2026-12-27T19:17:27Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T19:17:27Z",
+   "von": "entwickler",
+   "an": "abnahme-nutzer",
+   "text": "Dialog fertig"
+  },
   {
    "zeit": "2026-12-27T19:13:07Z",
    "von": "entwickler-schwer",
@@ -77,12 +89,6 @@
    "von": "chef",
    "an": "main",
    "text": "Runde 9 online"
-  },
-  {
-   "zeit": "2026-12-27T17:55:14Z",
-   "von": "abnahme-nutzer",
-   "an": "chef",
-   "text": "beide Punkte gut"
   }
  ],
  "ergebnis": ""
