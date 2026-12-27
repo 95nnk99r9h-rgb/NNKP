@@ -1,17 +1,23 @@
 {
- "at": "2026-12-27T23:32:36Z",
- "runde": 13,
- "phase": "Mergen",
- "stufe": 5,
+ "at": "2026-12-27T23:34:19Z",
+ "runde": 14,
+ "phase": "Umsetzen",
+ "stufe": 4,
  "aktiv": [
   {
-   "name": "chef",
-   "mit": "github",
-   "tut": "stellt Runde 13 online",
-   "seit": "2026-12-27T23:32:36Z"
+   "name": "entwickler",
+   "mit": "chef",
+   "tut": "setzt 3 Punkte um",
+   "seit": "2026-12-27T23:34:19Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T23:34:19Z",
+   "von": "chef",
+   "an": "entwickler",
+   "text": "Auftrag: 3 Punkte"
+  },
   {
    "zeit": "2026-12-27T23:32:36Z",
    "von": "abnahme-code",
@@ -77,13 +83,7 @@
    "von": "tester-einsteiger",
    "an": "chef",
    "text": "9 Befunde gemeldet"
-  },
-  {
-   "zeit": "2026-12-27T22:45:52Z",
-   "von": "tester-projektleiter",
-   "an": "chef",
-   "text": "7 Befunde gemeldet"
   }
  ],
- "ergebnis": "Runde 13 bestanden"
+ "ergebnis": "Runde 13: 3 Punkte online"
 }
