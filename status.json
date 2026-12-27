@@ -1,29 +1,23 @@
 {
- "at": "2026-12-27T12:48:03Z",
+ "at": "2026-12-27T12:52:50Z",
  "runde": 7,
  "phase": "Abnahme",
  "stufe": 5,
  "aktiv": [
   {
-   "name": "abnahme-code",
-   "mit": "entwickler",
-   "tut": "liest die Änderungen",
-   "seit": "2026-12-27T12:48:03Z"
-  },
-  {
    "name": "abnahme-nutzer",
    "mit": "entwickler",
    "tut": "testet im Browser",
    "seit": "2026-12-27T12:48:03Z"
-  },
-  {
-   "name": "chef",
-   "mit": "entwickler",
-   "tut": "liest mit",
-   "seit": "2026-12-27T12:48:03Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T12:52:50Z",
+   "von": "abnahme-code",
+   "an": "chef",
+   "text": "Noten 4, 4 und 5"
+  },
   {
    "zeit": "2026-12-27T12:48:03Z",
    "von": "entwickler",
@@ -89,12 +83,6 @@
    "von": "chef",
    "an": "abnahme-code",
    "text": "Kleinigkeiten behoben"
-  },
-  {
-   "zeit": "2026-12-27T08:34:16Z",
-   "von": "abnahme-nutzer",
-   "an": "chef",
-   "text": "Noten 4 und 5"
   }
  ],
  "ergebnis": ""
