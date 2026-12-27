@@ -1,23 +1,16 @@
 {
- "at": "2026-12-27T12:59:19Z",
+ "at": "2026-12-27T13:10:14Z",
  "runde": 7,
- "phase": "Abnahme",
- "stufe": 5,
- "aktiv": [
-  {
-   "name": "abnahme-nutzer",
-   "mit": "chef",
-   "tut": "prüft E-Mail-Liste",
-   "seit": "2026-12-27T12:48:03Z"
-  },
-  {
-   "name": "abnahme-code",
-   "mit": "chef",
-   "tut": "liest Nachbesserung",
-   "seit": "2026-12-27T12:59:19Z"
-  }
- ],
+ "phase": "Fertig",
+ "stufe": 0,
+ "aktiv": [],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T13:10:14Z",
+   "von": "chef",
+   "an": "entwickler",
+   "text": "Runde 8 folgt"
+  },
   {
    "zeit": "2026-12-27T12:59:19Z",
    "von": "chef",
@@ -83,13 +76,7 @@
    "von": "chef",
    "an": "entwickler",
    "text": "Runde 6: drei Fehler"
-  },
-  {
-   "zeit": "2026-12-27T08:39:58Z",
-   "von": "chef",
-   "an": "GitHub",
-   "text": "Runde 5 ist online"
   }
  ],
- "ergebnis": ""
+ "ergebnis": "3 Punkte online"
 }
