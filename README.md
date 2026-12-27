@@ -963,7 +963,7 @@ Planpaket*, Verzeichnis und Kopfzeile wählen ihren Inhalt, abgebrochene Läufe 
 Die Aktionsleiste bietet **Schritte erledigen …** (Ist-Datum, erledigt oder übersprungen, je Lauf
 die anstehenden Schritte; gleichnamige Schritte lassen sich gemeinsam beantworten und mit einer
 Nachweis-Nr. versehen; eine Vorschau nennt Rücksprünge und Abschlüsse, danach folgen das Ergebnis
-und auf Wunsch **E-Mail senden**), **Erinnern …** (eine E-Mail je Person mit all ihren Schritten – Kontakte gleicher E-Mail-Adresse
+und auf Wunsch **E-Mail senden**), **Erinnern …** (eine E-Mail je Person mit all ihren Schritten, mit Überfälligem als Mahnung – Kontakte gleicher E-Mail-Adresse
 gelten als eine Person –
 ohne Schritte bei Ihnen selbst, ein Hinweis nennt ihre Zahl),
 **Versandmail …** (siehe *Versandmail*),
@@ -1721,7 +1721,11 @@ Je Schritt öffnet der Button **Erinnern** ein Fenster mit der vorbereiteten E-M
 Schritten bei Ihnen selbst; an einem eigenen Versandschritt steht **Versandmail …**. Die zur Lage
 passende Vorlage (Erinnerung oder Mahnung) wird ausgewählt, die Platzhalter aus Projekt, Plan,
 Schritt, Frist und Empfänger ersetzt (`{{verzug}}` nennt die Einheit, etwa „5 Arbeitstage“,
-`{{verzug.zahl}}` nur die Zahl). Von dort lässt sich die Nachricht in **Outlook** öffnen
+`{{verzug.zahl}}` nur die Zahl; ist das Soll überschritten, ohne dass seitdem ein Arbeitstag verging –
+Soll am Freitag, heute Samstag –, steht „unter 1 Arbeitstag“). `{{plan.bezeichnung}}` (Baustein *Plan mit
+Index*) setzt Nummer, Titel und Index in einem ein („NK-KIB-001 – Übersicht (Index C)“, beim
+Planverzeichnis „(Ausgabe 2)“); was fehlt, entfällt samt Strich bzw. Klammer. Ein abgelöster oder
+abgebrochener Planlauf nennt dabei seinen eigenen Index. Von dort lässt sich die Nachricht in **Outlook** öffnen
 (`mailto:`, also das eingerichtete Standardprogramm); jede vorbereitete E-Mail wird am Schritt vermerkt. Ein Wechsel der Vorlage füllt
 Betreff und Nachricht neu, ein von Hand eingetragener Empfänger bleibt stehen; fehlt jede Vorlage,
 verweist der Dialog auf **Vorlagen › E-Mail-Vorlagen**. `{{frist}}` nennt den Abstand zum Soll
@@ -1729,11 +1733,21 @@ mit Einheit in Arbeitstagen („in 3 Arbeitstagen“, „5 Arbeitstage überfäl
 Stehen bei einer Person mehrere Schritte an, entsteht eine **Sammel-E-Mail** (Vorlage
 *Sammelerinnerung*, Platzhalter `{{liste}}` und `{{anzahl}}`). Sie umfasst stets ein Projekt:
 Projektname und -nummer stehen im Satz und im Betreff („[2026-014] Offene Prozessschritte (2)“),
-nicht vor jeder Zeile von `{{liste}}` (jede Zeile mit „(Index C)“, beim Planverzeichnis „(Ausgabe 2)“); `{{projekte}}` bleibt für eigene Vorlagen gültig und lautet
+nicht vor jeder Zeile von `{{liste}}` (jede Zeile mit „(Index C)“, beim Planverzeichnis „(Ausgabe 2)“; Überfälliges mit „(5 Arbeitstage überfällig)“, ohne vollen
+Arbeitstag „(überfällig seit TT.MM.JJJJ)“); `{{projekte}}` bleibt für eigene Vorlagen gültig und lautet
 „im Projekt „Ausbaustrecke Nordkreuz“ (2026-014)“. Plan, Schritt und übrige Einzelwerte kommen vom
 dringlichsten Schritt. Wer für mehrere Pläne eine Vorlage ohne `{{liste}}` und `{{versandliste}}` wählt,
 liest im Dialog, dass Betreff und Text nur einen Plan nennen und die Liste angehängt wird. Ist sie für die Übergabe an das Mailprogramm zu lang, bietet der Dialog
 stattdessen **Text kopieren** an.
+
+Beim Erinnern mehrerer Schritte (**Erinnern …** in Planläufen und Fristenliste) ist **Automatisch je
+Person** vorgewählt: Wer Überfälliges hat, bekommt die erste Vorlage mit Anlass *Mahnung* und
+`{{liste}}` – mitgeliefert die *Sammelmahnung* –, alle anderen die *Sammelerinnerung*; welche es ist,
+steht in der Zeile der Person. Die Sammelmahnung bleibt richtig, wenn die Liste daneben noch nicht
+fällige Schritte nennt; als Mahnung vermerkt wird sie nur an den überfälligen Schritten, an den übrigen
+steht „Erinnerung“. Eine von Hand gewählte
+Vorlage gilt für alle Personen, bis wieder *Automatisch je Person* gewählt ist. Fehlt die
+Sammelmahnung (gelöscht), bleibt es bei der Sammelerinnerung.
 
 ### Versandmail
 Die Vorlage **Versand** schreibt der Person, die **nach einem Versandschritt** zuständig ist:
@@ -2236,11 +2250,15 @@ Vorlagenliste zeigt je Vorlage nur den Namen und den Anlass als farbiges Abzeich
 von Betreff und Text.
 
 Die mitgelieferten Vorlagen („Freundliche Erinnerung“, „Mahnung bei Fristüberschreitung“, „Freigabe
-erteilt“, „Versand / Übergabe“, „Rückmeldung mit Prüfvermerken“, „Sammelerinnerung“) und eine neue
+erteilt“, „Versand / Übergabe“, „Rückmeldung mit Prüfvermerken“, „Sammelerinnerung“, „Sammelmahnung“) und eine neue
 Vorlage enden **ohne Grußformel und ohne Absender** – Outlook hängt die Signatur selbst an. Ein
 vorhandener Bestand wird beim Laden (Datenfassung 20) nur umgestellt, soweit der Text einer Vorlage
 noch genau dem bisher mitgelieferten entspricht; selbst angelegte oder geänderte Vorlagen bleiben,
-wie sie sind.
+wie sie sind. Seit Datenfassung 23 nennen Erinnerung, Mahnung, „Freigabe erteilt“, „Versand / Übergabe“
+und „Rückmeldung mit Prüfvermerken“ den Plan in Betreff und Text mit Index bzw. Ausgabe
+(`{{plan.bezeichnung}}`) – umgestellt werden Betreff und Text je für sich: Ein selbst geänderter
+Betreff bleibt, der unveränderte Text daneben kommt neu, und umgekehrt. Die „Sammelmahnung“ kommt mit
+derselben Fassung hinzu.
 
 **Löschen** fragt „Vorlage löschen?“ und nennt dabei die Workflows, Projektvarianten (mit Projekt)
 und laufenden Planläufe (je Projekt, die ersten fünf mit Namen), deren E-Mail-Regeln die Vorlage
@@ -3211,7 +3229,9 @@ src/
                      auslösende Entscheidung eines Schritts (ausloeserVon, {{ausloeser.…}}),
                      Freigabe-Nr. und Freigabedatum eines Planlaufs (freigabeNummer,
                      freigabeDatum, {{freigabe.nr}}, {{freigabe.datum}}), schon vorbereitete
-                     Versandmail (versandmailVorbereitet); Übergabe an Outlook nur über mailto
+                     Versandmail (versandmailVorbereitet), Vorwahl der Vorlage je Person
+                     (sammelVorlageVorschlagen), Plan mit Index (planBezeichnung,
+                     {{plan.bezeichnung}}); Übergabe an Outlook nur über mailto
                      (mailLinks)
         mailRegeln.ts  E-Mail-Regeln der Workflows: Vorbelegung, Auswertung nach einem Abschluss,
                      Bearbeiten im Editor, Übernahme in laufende Planläufe; eigene Schritte

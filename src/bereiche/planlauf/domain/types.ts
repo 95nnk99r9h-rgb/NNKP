@@ -48,8 +48,12 @@ export type ISODate = string;
  * Fassung 22: Prüfberichte zur formalen Prüfung werden nicht mehr gespeichert –
  * `ohnePruefberichte` in store/storage.ts nimmt das Feld `pruefberichte` aus
  * den Planläufen (Fassung 21 legte es kurzzeitig an).
+ * Fassung 23: Die mitgelieferten E-Mail-Vorlagen nennen den Plan mit Index bzw.
+ * Ausgabe ({{plan.bezeichnung}}) – Betreff und Text je für sich, nur bei
+ * unverändertem Stand der Fassung 22 (`vorlagenMitIndexFassung23` in
+ * store/storage.ts); neu ist die Vorlage „Sammelmahnung“ (`vorlagenFassung13`).
  */
-export const DATEN_VERSION = 22;
+export const DATEN_VERSION = 23;
 
 /**
  * Fassung der mitgelieferten Stammdaten (Funktionen und Standard-Prozess-

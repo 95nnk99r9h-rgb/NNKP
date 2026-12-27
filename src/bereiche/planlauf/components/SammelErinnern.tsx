@@ -23,6 +23,10 @@
  * So öffnet ihn auch „Versandmail …“ an einem eigenen Versandschritt (Übersicht,
  * Fristen, Planlaufliste, Planlauf) für diesen einen Lauf.
  *
+ * Vorlage: Vorgewählt ist „Automatisch je Person“ – mit Überfälligem die
+ * Sammelmahnung, sonst die Sammelerinnerung (email.sammelVorlageVorschlagen);
+ * eine von Hand gewählte gilt für alle. Die Versandmail hat stets eine Vorlage.
+ *
  * An die eigene Person geht nichts (mailRegeln.anEigenePerson): Eigene Schritte
  * – Funktion Planlaufmanagement bzw. der eigene Kontakt – bleiben außen vor und
  * werden gezählt genannt.
@@ -35,13 +39,15 @@ import {
   einzelplanHinweis,
   fehlendeAngaben,
   sammelMailVorbereiten,
+  sammelVorlageVorschlagen,
   versandPosten,
   vorlageVorschlagen,
   type SammelPosten,
 } from '../domain/email';
 import { anstehendeSchritte } from '../domain/uebersicht';
+import { vermerkAnlass } from '../domain/erinnerung';
 import { anEigenePerson } from '../domain/mailRegeln';
-import { EMAIL_ANLASS_LABEL, VERSAND_ANLIEGEN_LABEL, type Contact, type ID, type VersandAnliegen } from '../domain/types';
+import { EMAIL_ANLASS_LABEL, VERSAND_ANLIEGEN_LABEL, type Contact, type EmailTemplate, type ID, type VersandAnliegen } from '../domain/types';
 import { useStore } from '../store/store';
 import { useToast } from '../../../shared/toast';
 import { Callout, Field, Modal, Select } from '../../../shared/ui';
@@ -99,8 +105,8 @@ export function SammelErinnern({
 }) {
   const { data, erinnerungenVermerken } = useStore();
   const toast = useToast();
-  /** Je E-Mail (Gruppe), wie sie zuletzt vorbereitet wurde. */
-  const [vermerkt, setVermerkt] = useState<Record<string, Weg>>({});
+  /** Je E-Mail (Gruppe), wie und mit welcher Vorlage sie zuletzt vorbereitet wurde. */
+  const [vermerkt, setVermerkt] = useState<Record<string, { weg: Weg; vorlage: string }>>({});
   const versand = art === 'versand';
 
   const nurSchritte = !versand && schritte !== undefined;
@@ -150,19 +156,22 @@ export function SammelErinnern({
   personen.sort((a, b) => `${a.kontakt.nachname} ${a.kontakt.vorname}`.localeCompare(`${b.kontakt.nachname} ${b.kontakt.vorname}`, 'de'));
 
   const vorlagen = data.emailVorlagen;
-  const [vorlageId, setVorlageId] = useState(
-    () =>
-      (versand
-        ? vorlagen.find((v) => v.id === 'mail-versand' || /\{\{\s*versandliste\s*\}\}/.test(v.text))?.id
-        : vorlagen.find((v) => v.id === 'mail-sammel')?.id) ??
-      vorlageVorschlagen(vorlagen, posten.some(ueberfaellig))?.id ??
-      vorlagen[0]?.id ??
-      '',
+  /** Die Vorlage für alle; leer (nur „erinnern“): automatisch je Person. */
+  const [vorlageId, setVorlageId] = useState(() =>
+    versand
+      ? (vorlagen.find((v) => v.id === 'mail-versand' || /\{\{\s*versandliste\s*\}\}/.test(v.text))?.id ??
+        vorlageVorschlagen(vorlagen, posten.some(ueberfaellig))?.id ??
+        '')
+      : '',
   );
-  const vorlage = vorlagen.find((v) => v.id === vorlageId) ?? vorlagen[0];
+  const fuerAlle = vorlagen.find((v) => v.id === vorlageId) ?? (versand ? vorlagen[0] : undefined);
+  const vorlageFuer = (gruppe: Gruppe): EmailTemplate =>
+    fuerAlle ?? sammelVorlageVorschlagen(vorlagen, gruppe.posten.some(ueberfaellig)) ?? vorlagen[0];
 
-  /** Vermerkt die vorbereitete Sammel-E-Mail an allen Schritten dieser Person – je Schritt mit seinem Kontakt. */
+  /** Vermerkt die vorbereitete Sammel-E-Mail an allen Schritten dieser Person – je Schritt mit seinem Kontakt und Anlass (vermerkAnlass). */
   const vermerken = (gruppe: Gruppe, an: string, betreff: string, weg: Weg) => {
+    const vorlage = vorlageFuer(gruppe);
+    const mitUeberfaelligem = gruppe.vermerk.some(ueberfaellig);
     erinnerungenVermerken(
       gruppe.vermerk.map((p) => ({
         runId: p.run.id,
@@ -172,15 +181,15 @@ export function SammelErinnern({
           kontaktName: kontaktName(p.kontakt),
           an,
           betreff,
-          anlass: vorlage?.anlass ?? null,
+          anlass: vermerkAnlass(vorlage.anlass, ueberfaellig(p), mitUeberfaelligem),
           weg: 'sammel',
         },
       })),
     );
-    setVermerkt((alt) => ({ ...alt, [gruppe.schluessel]: weg }));
+    setVermerkt((alt) => ({ ...alt, [gruppe.schluessel]: { weg, vorlage: vorlage.name } }));
   };
 
-  if (!vorlage) {
+  if (vorlagen.length === 0) {
     return (
       <Modal titel="Keine E-Mail-Vorlage" onClose={onClose}>
         <Callout ton="warn" icon="!">
@@ -190,8 +199,8 @@ export function SammelErinnern({
     );
   }
 
-  // Bei jeder Person derselbe Satz – einmal unter der Vorlage, sobald er für eine E-Mail gilt
-  const nurEinPlan = personen.map((g) => einzelplanHinweis(vorlage, g.posten)).find(Boolean);
+  // Je Vorlage derselbe Satz – einmal unter der Auswahl, sobald er für eine E-Mail gilt
+  const nurEinPlan = [...new Set(personen.map((g) => einzelplanHinweis(vorlageFuer(g), g.posten)))].filter((h) => h !== null);
 
   return (
     <Modal
@@ -227,20 +236,23 @@ export function SammelErinnern({
           hint={
             versand
               ? 'Je Empfänger und Anliegen eine E-Mail mit allen gewählten Plänen am Versandschritt – Empfänger ist, wer nach dem Versandschritt zuständig ist. Vermerkt wird nur bei der E-Mail, die Sie öffnen bzw. kopieren.'
-              : 'Je Person eine E-Mail mit der Liste ihrer anstehenden Schritte im Projekt. Vermerkt wird nur bei der Person, deren E-Mail Sie öffnen bzw. kopieren.'
+              : 'Je Person eine E-Mail mit der Liste ihrer anstehenden Schritte im Projekt – „Automatisch je Person“ wählt die Mahnung, wenn etwas überfällig ist, sonst die Erinnerung. Vermerkt wird nur bei der Person, deren E-Mail Sie öffnen bzw. kopieren.'
           }
         >
           <Select
-            value={vorlage.id}
+            value={fuerAlle?.id ?? ''}
             onChange={setVorlageId}
-            options={vorlagen.map((t) => ({ value: t.id, label: `${t.name} · ${EMAIL_ANLASS_LABEL[t.anlass]}` }))}
+            options={[
+              ...(versand ? [] : [{ value: '', label: 'Automatisch je Person' }]),
+              ...vorlagen.map((t) => ({ value: t.id, label: `${t.name} · ${EMAIL_ANLASS_LABEL[t.anlass]}` })),
+            ]}
           />
         </Field>
-        {nurEinPlan ? (
-          <Callout ton="warn" icon="!">
-            {nurEinPlan}
+        {nurEinPlan.map((h) => (
+          <Callout key={h} ton="warn" icon="!">
+            {h}
           </Callout>
-        ) : null}
+        ))}
 
         {personen.length === 0 ? (
           <Callout ton="warn" icon="!">
@@ -258,9 +270,10 @@ export function SammelErinnern({
           <div className="pll-gruppen">
             {personen.map((gruppe) => {
               const { kontakt, posten: liste } = gruppe;
+              const vorlage = vorlageFuer(gruppe);
               const mail = sammelMailVorbereiten(vorlage, { contact: kontakt, posten: liste, data });
               const zuSpaet = versand ? 0 : liste.filter(ueberfaellig).length;
-              const weg = vermerkt[gruppe.schluessel];
+              const fertig = vermerkt[gruppe.schluessel];
               const luecken = fehlendeAngaben(mail.text);
               const oeffnen = () => {
                 window.location.href = mail.mailto;
@@ -277,7 +290,7 @@ export function SammelErinnern({
                 }
               };
               return (
-                <div key={gruppe.schluessel} className={`pll-person ${weg ? 'pll-vermerkt' : ''}`}>
+                <div key={gruppe.schluessel} className={`pll-person ${fertig ? 'pll-vermerkt' : ''}`}>
                   <div className="pll-person-name">
                     <strong>
                       {kontakt.vorname} {kontakt.nachname}
@@ -289,7 +302,8 @@ export function SammelErinnern({
                       {versand && gruppe.anliegen ? `${VERSAND_ANLIEGEN_LABEL[gruppe.anliegen]} · ` : ''}
                       {liste.length} {versand ? (liste.length === 1 ? 'Plan' : 'Pläne') : liste.length === 1 ? 'Schritt' : 'Schritte'}
                       {zuSpaet > 0 ? <span className="pll-fehlt"> · {zuSpaet} überfällig</span> : null}
-                      {weg ? <span className="pll-vorschau"> · E-Mail {WEG_TEXT[weg]}, vermerkt</span> : null}
+                      {versand ? null : ` · Vorlage „${fertig?.vorlage ?? vorlage.name}“`}
+                      {fertig ? <span className="pll-vorschau"> · E-Mail {WEG_TEXT[fertig.weg]}, vermerkt</span> : null}
                     </div>
                   </div>
                   <div className="pll-person-knoepfe">

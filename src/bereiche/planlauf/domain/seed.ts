@@ -474,9 +474,10 @@ export const STANDARD_FASSUNG7_FINGERABDRUCK: Record<ID, readonly string[]> = {
  * {{absender}} – Outlook hängt die Signatur selbst an. „Freigabe erteilt“
  * nennt den Tag der Freigabe und die Freigabe-Nr. ({{freigabe.datum}},
  * {{freigabe.nr}}, siehe domain/email.ts), nicht den Tag des Versands.
- * Ändert sich ein Text hier, stellt `migriere()` (store/storage.ts) vorhandene
- * Vorlagen nur um, solange ihr Text noch genau einem früher mitgelieferten
- * entspricht.
+ * Wer einen Plan nennt, nennt ihn mit Index bzw. Ausgabe ({{plan.bezeichnung}}).
+ * Ändert sich ein Betreff oder Text hier, stellt `migriere()` (store/storage.ts)
+ * vorhandene Vorlagen nur um, solange dieser Betreff bzw. Text noch genau einem
+ * früher mitgelieferten entspricht.
  */
 export function standardVorlagen(): EmailTemplate[] {
   return [
@@ -484,12 +485,12 @@ export function standardVorlagen(): EmailTemplate[] {
       id: 'mail-erinnerung',
       name: 'Freundliche Erinnerung',
       anlass: 'erinnerung',
-      betreff: '[{{projekt.nummer}}] Erinnerung: {{schritt}} – {{plan.nummer}} (fällig {{soll}})',
+      betreff: '[{{projekt.nummer}}] Erinnerung: {{schritt}}, fällig {{soll}} – {{plan.bezeichnung}}',
       text: `{{anrede}}
 
 im Projekt „{{projekt}}“ ({{projekt.nummer}}) steht der Prozessschritt „{{schritt}}“ für den Planlauf „{{planlauf}}“ aus.
 
-  Plan:        {{plan.nummer}} – {{plan}}
+  Plan:        {{plan.bezeichnung}}
   Gewerk:      {{plan.gewerk}}
   Ihre Rolle:  {{rolle}}
   Soll-Termin: {{soll}} ({{frist}})
@@ -500,12 +501,12 @@ Bitte geben Sie uns bis zum genannten Termin eine kurze Rückmeldung, damit der 
       id: 'mail-ueberfaellig',
       name: 'Mahnung bei Fristüberschreitung',
       anlass: 'ueberfaellig',
-      betreff: '[{{projekt.nummer}}] Überfällig ({{verzug}} Verzug): {{schritt}} – {{plan.nummer}}',
+      betreff: '[{{projekt.nummer}}] Überfällig ({{verzug}} Verzug): {{schritt}} – {{plan.bezeichnung}}',
       text: `{{anrede}}
 
 der Prozessschritt „{{schritt}}“ im Projekt „{{projekt}}“ ({{projekt.nummer}}) ist überfällig – Verzug: {{verzug}}.
 
-  Plan:        {{plan.nummer}} – {{plan}}
+  Plan:        {{plan.bezeichnung}}
   Gewerk:      {{plan.gewerk}}
   Ihre Rolle:  {{rolle}}
   Soll-Termin: {{soll}}
@@ -516,25 +517,26 @@ Da der weitere Planlauf hiervon abhängt, bitten wir um Erledigung bis späteste
       id: 'mail-freigabe',
       name: 'Freigabe erteilt',
       anlass: 'freigabe',
-      betreff: '[{{projekt.nummer}}] Freigabe: {{plan.nummer}} – {{plan}}',
+      betreff: '[{{projekt.nummer}}] Freigabe: {{plan.bezeichnung}}',
       text: `{{anrede}}
 
-der Plan {{plan.nummer}} – {{plan}} wurde am {{freigabe.datum}} mit der Freigabe-Nr. {{freigabe.nr}} freigegeben und kann der Bauausführung zugrunde gelegt werden.`,
+der Plan {{plan.bezeichnung}} wurde am {{freigabe.datum}} mit der Freigabe-Nr. {{freigabe.nr}} freigegeben und kann der Bauausführung zugrunde gelegt werden.`,
     },
     {
       id: 'mail-uebergabe',
       name: 'Versand / Übergabe',
       anlass: 'uebergabe',
-      betreff: '[{{projekt.nummer}}] Planversand: {{plan.nummer}} – {{plan}}',
+      betreff: '[{{projekt.nummer}}] Planversand: {{plan.bezeichnung}}',
       text: `{{anrede}}
 
-anbei erhalten Sie den Plan {{plan.nummer}} – {{plan}} aus dem Planlauf „{{planlauf}}“ zur weiteren Bearbeitung.
+anbei erhalten Sie den Plan {{plan.bezeichnung}} aus dem Planlauf „{{planlauf}}“ zur weiteren Bearbeitung.
 
 Wir bitten um Rückmeldung bis zum {{soll}}.`,
     },
     sammelVorlage(),
     versandVorlage(),
     rueckmeldungVorlage(),
+    sammelMahnungVorlage(),
   ];
 }
 
@@ -554,10 +556,10 @@ export function rueckmeldungVorlage(): EmailTemplate {
     id: 'mail-rueckmeldung',
     name: 'Rückmeldung mit Prüfvermerken',
     anlass: 'uebergabe',
-    betreff: '[{{projekt.nummer}}] Überarbeitung erforderlich: {{plan.nummer}} – {{plan}}',
+    betreff: '[{{projekt.nummer}}] Überarbeitung erforderlich: {{plan.bezeichnung}}',
     text: `{{anrede}}
 
-im Projekt „{{projekt}}“ ({{projekt.nummer}}) hat der Prozessschritt „{{ausloeser.schritt}}“ für den Plan {{plan.nummer}} – {{plan}} das Ergebnis „{{ausloeser.antwort}}“ ergeben ({{ausloeser.person}}, {{ausloeser.datum}}).
+im Projekt „{{projekt}}“ ({{projekt.nummer}}) hat der Prozessschritt „{{ausloeser.schritt}}“ für den Plan {{plan.bezeichnung}} das Ergebnis „{{ausloeser.antwort}}“ ergeben ({{ausloeser.person}}, {{ausloeser.datum}}).
 
 Die Prüfvermerke stellen wir Ihnen mit den geprüften Unterlagen bereit. Bitte arbeiten Sie die Vermerke ein und legen Sie den überarbeiteten Plan bis zum {{soll}} erneut vor.`,
   };
@@ -606,6 +608,28 @@ im Projekt „{{projekt}}“ ({{projekt.nummer}}) stehen bei Ihnen folgende Proz
 {{liste}}
 
 Bitte geben Sie uns bis zu den genannten Terminen eine kurze Rückmeldung, damit der weitere Planlauf eingehalten werden kann.`,
+  };
+}
+
+/**
+ * Vorlage „Sammelmahnung“: wie die Sammelerinnerung, für eine Person mit
+ * Überfälligem (Vorwahl in SammelErinnern, `sammelVorlageVorschlagen` in
+ * domain/email.ts). Die Liste nennt auch ihre noch nicht fälligen Schritte – der
+ * Text fordert deshalb nur zum Überfälligen auf und bleibt für alle richtig.
+ */
+export function sammelMahnungVorlage(): EmailTemplate {
+  return {
+    id: 'mail-sammelmahnung',
+    name: 'Sammelmahnung',
+    anlass: 'ueberfaellig',
+    betreff: '[{{projekt.nummer}}] Mahnung: offene Prozessschritte ({{anzahl}})',
+    text: `{{anrede}}
+
+im Projekt „{{projekt}}“ ({{projekt.nummer}}) ist bei Ihnen mindestens ein Prozessschritt überfällig. Derzeit stehen aus:
+
+{{liste}}
+
+Da der weitere Planlauf hiervon abhängt, bitten wir Sie, Überfälliges umgehend zu erledigen oder uns kurz mitzuteilen, bis wann mit der Rückmeldung zu rechnen ist. Für noch nicht überfällige Prozessschritte gilt der genannte Soll-Termin.`,
   };
 }
 

@@ -721,7 +721,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   * `domain/erinnerung.ts` vorbereitete E-Mails an einem Schritt: Wie eine heißt, sagt für
     Fristenliste, Planlauf, Änderungsprotokoll und Chronik allein `emailArt`; wann zuletzt erinnert
     wurde, allein `letzteErinnerungVon` (Versand-, Übergabe- und Freigabemails zählen nicht) – nicht
-    `RunStep.letzteErinnerung`, das die letzte E-Mail jeder Art nennt,
+    `RunStep.letzteErinnerung`, das die letzte E-Mail jeder Art nennt; welchen Anlass `SammelErinnern`
+    je Schritt vermerkt, allein `vermerkAnlass` (Mahnung nur am Überfälligen),
   * `domain/abgleich.ts` selektiver Abgleich mit einer Sicherung; Verweise zwischen Objekten
     stehen zentral in `VERWEISFELDER`. Funktionen ordnet er über die Kennung zu, dann über die
     Kennung ohne angehängtes „~Gewerk“ bei gleichem Gewerk (`kennungOhneGewerk`, auch für
@@ -761,9 +762,17 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     fehlt und kein Löschvermerk `emailVorlage` sie nennt, die Regeln vorhandener Workflows bleiben.
     Die mitgelieferten Vorlagen enden **ohne Grußformel und ohne `{{absender}}`** (Outlook hängt
     die Signatur an); ein **geänderter Text** einer mitgelieferten Vorlage braucht eine neue
-    `DATEN_VERSION` und den bisherigen Text in einer Liste wie `VORLAGENTEXTE_BIS_FASSUNG19` bzw.
-    `VORLAGENTEXTE_FASSUNG20` (`store/storage.ts`) – umgestellt wird nur ein unveränderter Text
-    (`mitgelieferteTexteUmstellen`, aus `vorlagenOhneGruss` und `vorlageFreigabeFassung21`). Wo eine Vorlage fest gewählt
+    `DATEN_VERSION` und den bisherigen Text in einer Liste wie `VORLAGENTEXTE_BIS_FASSUNG19`,
+    `VORLAGENTEXTE_FASSUNG20` bzw. `VORLAGENTEXTE_FASSUNG22` (`store/storage.ts`), ein geänderter
+    Betreff ebenso (`VORLAGENBETREFFE_BIS_FASSUNG22`) – umgestellt werden Betreff und Text je für sich
+    und nur unverändert (`mitgelieferteTexteUmstellen`, aus `vorlagenOhneGruss`,
+    `vorlageFreigabeFassung21` und `vorlagenMitIndexFassung23`). Einen Plan nennen sie mit
+    `{{plan.bezeichnung}}` (Nummer, Titel, Index bzw. Ausgabe – `planBezeichnung` in
+    `domain/email.ts`), nicht aus einzelnen Platzhaltern zusammengesetzt. Welche Vorlage
+    `SammelErinnern` je Person vorwählt – mit Überfälligem eine Mahnung mit `{{liste}}`
+    („Sammelmahnung“) –, sagt allein `sammelVorlageVorschlagen`, die für mehrere Schritte in „E-Mail
+    senden“ `listenVorlage` (nie eine Mahnung); den Verzug in E-Mails schreibt `verzugText`
+    (`domain/zaehlweise.ts`, bei Überfälligem nie „0 Arbeitstage“; `{{verzug.zahl}}` bleibt die reine Zahl). Wo eine Vorlage fest gewählt
     ist, sagt allein `vorlageVerwendetIn` („Vorlage löschen?“), ob eine Regel eine gelöschte nennt,
     `vorlageFehlt` (Ablaufprüfung, Feld der Regel); zurück holt eine gelöschte mitgelieferte nur
     `mitgelieferteVorlageWiederherstellen` (entfernt den Löschvermerk). Die Freigabe-Nr. eines
@@ -863,7 +872,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     nachgerechnet –, `vorlageFreigabeFassung21` und `ohneProjektstatus` – ein Projekt des
     Planlaufmanagements hat keinen Status mehr, ein erledigtes archiviert man; die Umstellung
     selbst archiviert nichts; die Projektsteuerung behält ihren; Fassung 22: `ohnePruefberichte` –
-    Prüfberichte werden nicht gespeichert),
+    Prüfberichte werden nicht gespeichert; Fassung 23: `vorlagenMitIndexFassung23` und die Vorlage
+    „Sammelmahnung“),
     `store/katalogUmstellung.ts` die Umstellung eines Bestands auf den Funktionskatalog
     (`funktionenAufKatalogUmstellen`, aus `stammdatenAktualisieren`): benennt Funktionen und alle
     Stellen um, die eine Funktion nur beim Namen nennen (Schritte, E-Mail-Regeln und
