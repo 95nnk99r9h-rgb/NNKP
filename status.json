@@ -1,17 +1,29 @@
 {
- "at": "2026-12-27T19:25:22Z",
+ "at": "2026-12-27T19:53:37Z",
  "runde": 11,
- "phase": "Nachbessern",
- "stufe": 4,
+ "phase": "Abnehmen",
+ "stufe": 5,
  "aktiv": [
   {
-   "name": "entwickler-schwer",
-   "mit": "abnahme-code",
-   "tut": "behebt Sonderfall",
-   "seit": "2026-12-27T19:25:22Z"
+   "name": "abnahme-code",
+   "mit": "entwickler-schwer",
+   "tut": "prüft Nachbesserung",
+   "seit": "2026-12-27T19:53:37Z"
+  },
+  {
+   "name": "abnahme-nutzer",
+   "mit": "entwickler-schwer",
+   "tut": "prüft Nachbesserung",
+   "seit": "2026-12-27T19:53:37Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T19:53:37Z",
+   "von": "entwickler-schwer",
+   "an": "abnahme-code",
+   "text": "nachgebessert"
+  },
   {
    "zeit": "2026-12-27T19:25:22Z",
    "von": "abnahme-code",
@@ -77,12 +89,6 @@
    "von": "entwickler-schwer",
    "an": "entwickler",
    "text": "Zurechnung stimmt"
-  },
-  {
-   "zeit": "2026-12-27T18:00:40Z",
-   "von": "chef",
-   "an": "entwickler-schwer",
-   "text": "Zurechnung im Nachweis"
   }
  ],
  "ergebnis": ""
