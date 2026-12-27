@@ -1,5 +1,5 @@
 {
- "at": "2026-12-27T22:45:52Z",
+ "at": "2026-12-27T22:46:38Z",
  "runde": 13,
  "phase": "Testen",
  "stufe": 1,
@@ -9,15 +9,15 @@
    "mit": "chef",
    "tut": "testet Workflows",
    "seit": "2026-12-27T22:36:16Z"
-  },
-  {
-   "name": "tester-einsteiger",
-   "mit": "chef",
-   "tut": "testet Workflows",
-   "seit": "2026-12-27T22:36:16Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T22:46:38Z",
+   "von": "tester-einsteiger",
+   "an": "chef",
+   "text": "9 Befunde gemeldet"
+  },
   {
    "zeit": "2026-12-27T22:45:52Z",
    "von": "tester-projektleiter",
@@ -83,12 +83,6 @@
    "von": "chef",
    "an": "entwickler-schwer",
    "text": "Runde 11: 2 Punkte"
-  },
-  {
-   "zeit": "2026-12-27T18:47:53Z",
-   "von": "chef",
-   "an": "mit",
-   "text": "Runde 10 online"
   }
  ],
  "ergebnis": "Runde 12: 3 Punkte online"
