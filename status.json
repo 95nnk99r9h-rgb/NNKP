@@ -1,17 +1,29 @@
 {
- "at": "2026-12-27T03:05:13Z",
+ "at": "2026-12-27T03:18:12Z",
  "runde": 2,
- "phase": "Abnahme",
+ "phase": "Nachprüfung",
  "stufe": 5,
  "aktiv": [
   {
    "name": "abnahme-nutzer",
-   "mit": "entwickler",
-   "tut": "prüft im Browser",
+   "mit": "chef",
+   "tut": "prüft parallele Zweige",
    "seit": "2026-12-27T03:03:26Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T03:18:12Z",
+   "von": "chef",
+   "an": "abnahme-nutzer",
+   "text": "Sperre verfeinert"
+  },
+  {
+   "zeit": "2026-12-27T03:18:12Z",
+   "von": "abnahme-nutzer",
+   "an": "chef",
+   "text": "bestanden: 5, 4, 5"
+  },
   {
    "zeit": "2026-12-27T03:05:13Z",
    "von": "abnahme-code",
@@ -71,18 +83,6 @@
    "von": "entwickler",
    "an": "chef",
    "text": "Doppelklick behoben"
-  },
-  {
-   "zeit": "2026-12-27T02:35:40Z",
-   "von": "chef",
-   "an": "entwickler",
-   "text": "Auftrag: Doppelklick"
-  },
-  {
-   "zeit": "2026-12-27T02:35:40Z",
-   "von": "entwickler-schwer",
-   "an": "chef",
-   "text": "Nachweis fertig"
   }
  ],
  "ergebnis": ""
