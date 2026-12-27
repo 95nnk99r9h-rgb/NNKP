@@ -871,7 +871,9 @@ in Grau sein Erledigungsdatum, und in der Spalte **Nächster Schritt** der offen
 Frist. Stehen in parallelen Zweigen mehrere Schritte an, nennt die Zeile den dringlichsten mit
 „+n parallel“; Erinnern und Erledigt-Haken fragen dann in einem Menü nach dem Schritt („Welcher
 Schritt ist erledigt?“ bzw. „Erinnerung zu welchem Schritt?“). Status, Filter und Suche
-berücksichtigen alle anstehenden Schritte.
+berücksichtigen alle anstehenden Schritte. **Suche und Gewerkfilter finden auch Pläne, die im
+Planlauf ihres Verzeichnisses mitlaufen** (Nummer, Titel, Index, Gewerk): Die Liste zeigt dann
+dessen Zeile.
 
 Der **Erledigt-Haken** ist in der Planlaufliste, in *Meine To-Dos* der Übersicht und in der
 Fristenliste derselbe Baustein (`ErledigtButton` in `components/SchrittStatus.tsx`) und erledigt
@@ -902,7 +904,11 @@ anstehender **Versandschritt** (etwa „PLM an BVB zur Freigabe“), steht dort 
 Fristen der erledigten Schritte im Verhältnis zu ihnen plus den Fristen aller laut Prognose noch
 ausstehenden Ausführungen – ein Rücksprung senkt ihn also; 100 % hat nur ein abgeschlossener Lauf.
 Die Liste ist nach Planpaketen gegliedert; Planverzeichnisse lassen sich am Pfeil vor Symbol und Titel
-aufklappen (zunächst zugeklappt). Darunter stehen die Pläne – mitlaufend mit **Herauslösen …**,
+aufklappen (zunächst zugeklappt). Ist gesucht oder gefiltert, stehen Planpakete und Verzeichnisse
+mit einem Treffer darunter von selbst offen – ein mitlaufender Plan, der zu Suche oder Gewerk passt,
+oder ein herausgelöster Plan in der gefilterten Liste; passen nicht alle mitlaufenden Pläne, sind
+die Treffer blau hinterlegt. Trifft die Suche nur das Verzeichnis selbst, bleibt es zu. Was man von
+Hand zuklappt, bleibt zu, bis sich der Filter ändert. Darunter stehen die Pläne – mitlaufend mit **Herauslösen …**,
 herausgelöst mit eigenem Schritt und Status. Ein Verzeichnis mit Plänen einzeln erscheint als
 zusammenfassende Zeile mit **Bündeln …**. Abgebrochene Läufe stehen gesammelt am Ende unter einer
 eigenen, zunächst zugeklappten Zeile **Abgebrochen**.
@@ -1633,7 +1639,9 @@ die Liste mit genau den Schritten, die sie zählen.
   einer Woche nicht erinnert“, „Seit über zwei Wochen nicht erinnert“, „In der letzten Woche
   erinnert“); daneben **Filter zurücksetzen**. Die Suche findet alles, was die Zeile zeigt –
   Schritt, Planlauf, Plannummer und -titel, Projektnummer und -name, Funktion, Gewerk, Person und
-  Firma. Ohne Treffer heißt es „Kein Schritt gefunden“.
+  Firma –, dazu Nummer, Titel und Index der Pläne, die im Planlauf eines Verzeichnisses mitlaufen;
+  auch *Gewerk* trifft sie. Passt eine Zeile nur über solche Pläne, nennt sie den ersten („mit
+  NK-KIB-EÜ-001-GR“, bei mehreren „… und 2 weitere“). Ohne Treffer heißt es „Kein Schritt gefunden“.
 * Jede Zeile nennt Schritt und Planlauf (mit Projektnummer, wenn nicht nach Projekt gegliedert),
   Funktion mit Seite und Person, Gewerk, Soll-Termin mit Abstand in Arbeitstagen
   („5 Arbeitstage überfällig“, „in 3 Arbeitstagen“), Status und die letzte vorbereitete E-Mail;

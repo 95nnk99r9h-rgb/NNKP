@@ -950,6 +950,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     `prognoseNachVerlauf` (ob die Matrix leer ist, fragt der Dialog ohne Prognose über
     `terminmatrixZeilen`); mitlaufende Pläne mit dem Lauf ihres Verzeichnisses. Eigene Datei
     neben `export.ts`, nicht dort hinein,
+  * `domain/uebersicht.ts` Gliederung und Zeilenwerte der Planlaufliste (auch für den Export). Ob Suche
+    und Gewerkfilter einen Lauf treffen, sagt für Planlaufliste und Fristenliste allein `laufTreffer`
+    – mitlaufende Pläne eines Verzeichnisses zählen mit (`mitlaufendeJeVerzeichnis`, einmal über alle
+    Einträge statt je Zeile); `PlanlaufListe` klappt Treffer über die Prop `filter` auf,
   * `components/workflowAuswahl.ts` die Auswahl des Workflows für neue Planläufe
     (`workflowOptionen`: Projektvarianten zuerst und gekennzeichnet; `zuletztVerwendeterWorkflow`:
     der des jüngsten Planlaufs im Projekt) – Eintragsdialog, „Neuer Index“ und Import nutzen sie,
