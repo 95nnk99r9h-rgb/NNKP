@@ -33,17 +33,26 @@ Wer die Runden anhalten will, legt eine leere Datei `docs/verbesserung/PAUSE` an
    Planläufe ändern sich nicht.*
 9. **„– Einzelplan –“ mit Stand.** Verlässt ein mitlaufender Plan so sein Verzeichnis, soll er dessen Stand
    übernehmen wie beim Herauslösen, statt ohne Planlauf dazustehen? *Empfehlung: ja.*
+10. **E-Mail doch nicht gesendet.** Geht Outlook nicht auf, bleibt „E-Mail vorbereitet am …“ stehen und zählt
+    im Terminnachweis. Soll sich der Vermerk als „nicht gesendet“ kennzeichnen lassen? *Empfehlung: ja,
+    kennzeichnen statt löschen, weil er ein Nachweis ist.*
+11. **„Text kopieren“ immer anbieten** – bisher auf Wunsch nur bei zu langen E-Mails. *Empfehlung: ja, als
+    Ausweg, wenn kein Mailprogramm aufgeht.*
+12. **Fristenliste weitergeben:** die gefilterte Liste „Fristen & Erinnerungen“ als PDF oder Excel ausgeben?
+    *Empfehlung: ja, als PDF, gegliedert wie in der Ansicht.*
+13. **Angekündigte Pläne im Projekt.** Ein Eingang, der in den nächsten Tagen fällig ist, zählt in der
+    Übersicht als „Demnächst fällig“, im Projekt als „Angekündigt“. Auch dort als „Demnächst fällig“ zählen?
+    *Empfehlung: Zählung lassen, an der Kachel des Projekts „dazu … angekündigt“ nennen.*
 
 ## Offen
 
-Schwierigkeit und Risiko nach der Einstufung in Runde 1 (Nr. 1 bis 15), Runde 2 (Nr. 16 bis 34) und Runde 3 (ab Nr. 38). Pfade ab `src/bereiche/planlauf/`.
+Schwierigkeit und Risiko nach der Einstufung in Runde 1 (Nr. 1 bis 15), Runde 2 (Nr. 16 bis 34), Runde 3 (ab Nr. 39) und Runde 5 (ab Nr. 62). Pfade ab `src/bereiche/planlauf/`.
 
 | Nr. | Punkt | Nutzen | Schwierigkeit | Risiko | Stand |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Neues Projekt: Leerzustand „Noch kein Planlauf“ bietet keinen Knopf zum Anlegen; der Umschalter „+ Pläne & Verzeichnisse“ daneben sieht wie einer aus. Knopf zur Planliste, Umschalter ohne „+“ (`pages/projekt/Uebersicht.tsx`) | 3 | leicht | niedrig | bestätigt |
 | 2 | Planlauf: Von „Person: nicht zugeordnet“ führt kein Weg zum Reiter „Funktion“. Nur ein Verweis im Planlauf, keine Hinweise in der Planlaufliste (auf Wunsch entfernt, N-4) | 2 | leicht | niedrig | bestätigt, nach Nr. 7 |
-| 3 | Excel-Import: Personenwechsel gibt auch anstehende Schritte weiter, ohne Zahl und ohne den Haken „Anstehende Schritte bei … lassen“ (`pages/projekt/RollenImport.tsx`; braucht eine Store-Aktion mit einem `mutate`) | 4 | schwer | mittel | bestätigt, mit Nr. 4 |
-| 4 | Excel-Import: gleicher Name mit neuer E-Mail legt ohne klaren Hinweis eine zweite Person an. Wahl „Neue Person“ (Vorgabe) oder „Dieselbe Person – E-Mail ersetzen“, je E-Mail gemerkt | 3 | mittel | mittel | bestätigt |
+| 3 | Excel-Import: Personenwechsel gibt auch anstehende Schritte weiter, ohne Zahl und ohne den Haken „Anstehende Schritte bei … lassen“ (`pages/projekt/RollenImport.tsx`; braucht eine Store-Aktion mit einem `mutate`) | 4 | schwer | mittel | bestätigt |
 | 5 | Ungültige E-Mail-Adressen fallen nirgends auf. Hinweis ohne Sperre im Personendialog, im Import und in den E-Mail-Dialogen | 3 | mittel | niedrig | bestätigt |
 | 6 | Zweites Projekt mit derselben Projektnummer ohne Hinweis (`pages/Projekte.tsx`); keine Sperre | 2 | leicht | niedrig | bestätigt |
 | 7 | „Lücken der Zuständigkeit“ nennt bei Plänen ohne Gewerk nicht die Ursache und führt zum Anlegen einer übergreifenden Funktion. Hauptweg „Gewerk eintragen …“ (`pages/projekt/RollenFunktionen.tsx`); das Einspringen der übergreifenden Funktion bleibt | 3 | mittel | niedrig | bestätigt |
@@ -57,7 +66,6 @@ Schwierigkeit und Risiko nach der Einstufung in Runde 1 (Nr. 1 bis 15), Runde 2 
 | 15 | „E-Mail-Regeln in laufende Planläufe übernehmen“ lässt umbenannte Funktionen womöglich aus (`mailRegelnUebernehmen`) | – | – | – | zu prüfen |
 | 17 | Versehentlicher neuer Index lässt sich nicht zurücknehmen; nach „Lauf löschen“ steht der neue Index als „Abgeschlossen“ in der Planliste und fehlt in „Planläufe“ (`laufLoeschen` in `domain/bestand.ts`). „Neuen Index zurücknehmen“, dazu am neuen Lauf festhalten, was vorher galt. Vorgewählter Workflow: der des letzten Laufs dieses Eintrags | 4 | schwer | mittel bis hoch | bestätigt |
 | 19 | Im Planlauf umbenannter Schritt löst „Der Workflow … wurde … geändert“ aus (`alteFassung` in `pages/projekt/PlanlaufDetail.tsx`); das Kennzeichen „Abweichung“ dabei nicht zurücknehmen, `vorlageMitProjektnamen` braucht es | 3 | leicht bis mittel | niedrig | bestätigt |
-| 20 | „Schritt anpassen“ und „Schritt einfügen“ speichern Ist und Eingang in der Zukunft, leere Frist als 0, „2,5“ als 25 (Fristfeld auch W-3 in `docs/OPTIMIERUNG.md`). Nur geänderte Felder sperren; Soll vor dem Eingang nur als Hinweis | 3 | leicht | niedrig | bestätigt |
 | 21 | Übersprungene Entscheidung: Protokoll, Terminnachweis und Chronik schreiben „Antwort „Ja““, obwohl niemand geantwortet hat; nur Anzeige ändern, der Weg bleibt | 3 | mittel | niedrig | bestätigt |
 | 22 | „Schritt anpassen“: sagen, dass eine geänderte Frist im Terminnachweis beim Auftraggeber zählt, ein Soll von Hand bei der Seite der Funktion; README ergänzen | 3 | leicht | niedrig | bestätigt |
 | 23 | Keine Vorwarnung, bevor der Browserspeicher voll ist (alle Bereiche). Gemessen: rund 14 KB je Planlauf, etwa 300 Pläne mit je einem neuen Index passen nicht mehr; die Kurzmeldung nennt trotzdem Erfolg | 4 | mittel bis schwer | mittel | bestätigt |
@@ -72,7 +80,6 @@ Schwierigkeit und Risiko nach der Einstufung in Runde 1 (Nr. 1 bis 15), Runde 2 
 | 32 | Langsamer Doppelklick am Erledigt-Haken (gedrückt vor, losgelassen nach 500 ms) wählt noch in der nächsten Stufe weiter: Wurde das Drücken verworfen, auch den zugehörigen Klick verwerfen (`zweitenKlickVerwerfen` in `components/SchrittStatus.tsx`) | 2 | leicht | niedrig | Abnahme Runde 2 |
 | 33 | „offen bei Abbruch“ mit 0 Arbeitstagen, wenn zwischen Soll und Abbruch nur freie Tage liegen – die begonnene Nacharbeit zählt dann wie im laufenden Lauf mit (`domain/nachweis.ts`); prüfen, ob „überfällig“ dort in Arbeitstagen zählen soll | 1 | leicht | mittel | Abnahme Runde 2 |
 | 34 | Bei 400 px verdeckt die Kurzmeldung unten einige Sekunden lang den nächsten „Erledigt“-Knopf im Planlauf; der Klick trifft die Meldung und tut nichts | 2 | leicht | niedrig | Abnahme Runde 2 |
-| 38 | Datum mit zweistelligem Jahr (20.01.27) wird zu 1927: rund 26 000 Arbeitstage Verzug, auch nach dem Berichtigen („Basis neu festlegen …“ heilt). In `TextInput` (`src/shared/ui.tsx`) beim Verlassen und bei Enter 00JJ → 20JJ, nicht beim Tippen und nicht in `parseISO`; alle Bereiche prüfen | 4 | schwer (gemeinsam) | mittel | bestätigt, mit Nr. 20 |
 | 39 | Terminnachweis: Liegt ein Ist vor dem Eingang, bucht er eine Übergabelücke ab dem Ist, obwohl der Eingang als Abschluss gilt. `i` und `ende` = späteres von Ist und Eingang, beide zusammen, nur bei erledigten und übersprungenen Ausführungen (`domain/nachweis.ts`) | 3 | schwer | mittel | bestätigt, unabhängig von Frage 8 |
 | 40 | „Workflow ändern …“ für die Auswahl startet auch Läufe neu, die den Workflow schon haben. Kennzeichnen, Kästchen „auslassen“ vorgewählt – nicht pauschal ausschließen | 3 | leicht | niedrig | bestätigt |
 | 41 | Gefilterte Planlaufliste und Kurzfassung: Die Paketzeile zeigt den Stand aller Einträge neben der Zahl der gefilterten. „2 von 5“ nennen, im Kopf von PDF und Excel die Auswahl; der Paketstand bleibt | 3 | mittel | niedrig | bestätigt |
@@ -81,7 +88,7 @@ Schwierigkeit und Risiko nach der Einstufung in Runde 1 (Nr. 1 bis 15), Runde 2 
 | 44 | Lange Listen: Die Aktionsleiste liegt nach dem Ankreuzen weit außerhalb des Bildes. Mitlaufen lassen, Tabellenkopf darunter; schmal gesondert (`components/planliste.css`, `components/auswahl.css`) | 3 | mittel | niedrig bis mittel | bestätigt |
 | 45 | Einträge ohne aktuellen Planlauf fehlen ohne Hinweis in „Planläufe“ und Export („14 von 14“). Zahl nennen, Weg zur Planliste | 3 | leicht | niedrig | bestätigt |
 | 46 | Vorgemerkter Rücksprung in einem parallelen Zweig: Die Schrittliste rechnet die Schritte nach dem Block ohne den zweiten Durchlauf, Kopf und Prognose mit ihm. Anzeige aus `prognose`, `verfolgen` nicht ändern | 3 | schwer | mittel | beim Umsetzen gefunden, mit Nr. 28 |
-| 47 | „Erinnern …“: Der Kopf zählt Schritte ohne Person mit; Pläne ohne Codierung stehen ohne Namen da (`components/SammelErinnern.tsx`) | 2 | leicht | niedrig | bestätigt |
+| 47 | „Erinnern …“: Der Kopf zählt Schritte ohne Person mit; Pläne ohne Codierung stehen ohne Namen da; „1 anstehende Schritt“; im Einzeldialog ist „In Outlook öffnen“ ohne Adresse grau ohne Grund (`components/SammelErinnern.tsx`, `components/EmailDialog.tsx`) | 2 | leicht | niedrig | bestätigt |
 | 48 | Texte: Tooltip „… herausgelöst“ und Feldhinweis bei einem zugeordneten Plan mit eigenem Lauf; „Eintrag angelegt …“ bei einem vorhandenen Eintrag (`pages/projekt/Plaene.tsx`) | 2 | leicht | niedrig | bestätigt |
 | 49 | Reihenfolge in „Planläufe“ und Exporten weicht von der Planliste ab, ein neuer Index wandert ans Ende (`massgeblicheLaeufe` in `domain/uebersicht.ts`) | 2 | leicht | niedrig | bestätigt |
 | 50 | Alte .xls-Datei: „ZIP-Ende fehlt“ hilft nicht – „bitte als .xlsx speichern“ (`src/shared/xlsxLesen.ts`, alle Bereiche) | 2 | leicht | niedrig | bestätigt |
@@ -96,6 +103,24 @@ Schwierigkeit und Risiko nach der Einstufung in Runde 1 (Nr. 1 bis 15), Runde 2 
 | 59 | „Alle Pläne einzeln weiterführen …“ gibt auch nicht gestarteten Plänen (`eigenerLauf` ohne Lauf) den Stand des Verzeichnislaufs | 2 | mittel | mittel | beim Umsetzen gefunden, zu prüfen |
 | 60 | Sammelaktion „Neuer Index …“ nennt für Pläne in einem abgeschlossenen Verzeichnis nicht den Weg über den Eintrag; nach „– Einzelpläne –“ ist dort der zuletzt verwendete Workflow vorgewählt, nicht der des Verzeichnisses | 2 | leicht | niedrig | Abnahme Runde 4 |
 | 61 | Tab-Reihenfolge im Eintragsdialog ab 641 px: Die Frage zum Verzeichnis kommt vor „Planpaket“, steht aber darunter (`components/planliste.css`, `.pl-eintrag`) | 1 | leicht | niedrig | Abnahme Runde 4 |
+| 62 | Funktionen-Import: Gleiche E-Mail mit anderem Namen überschreibt die vorhandene Person ohne Hinweis (auch im Register und in der Projektsteuerung); von zwei Personen mit gemeinsamem Postfach in einer Datei verschwindet eine. Umgekehrt legt gleicher Name mit neuer E-Mail still eine zweite an (früher Nr. 4). Wahl je Person „Dieselbe“ oder „Neue Person“ mit Vorwahl nach Ähnlichkeit des Namens; Kennung im Import ist die des Kontakts, nicht die E-Mail (`pages/projekt/RollenImport.tsx`) | 5 | mittel | mittel | bestätigt |
+| 63 | „Noch nie erinnert“ und „In der letzten Woche erinnert“ zählen Versand- und Übergabemails als Erinnerung; Liste, Planlauf und Protokoll nennen die Art nicht. Aus `erinnerungen` ableiten, Einträge ohne `anlass` zählen weiter | 4 | leicht bis mittel | niedrig | bestätigt |
+| 64 | Gesammelt erinnern bei Überfälligem: vorgewählter Text bittet um Antwort „bis zu den genannten Terminen“ und zählt als Erinnerung. Vorwahl je Person, Vorlage „Sammelmahnung“ mitliefern (`DATEN_VERSION`, mit Nr. 66 in einer Fassung); „0 Arbeitstage“ in E-Mails vermeiden | 3 | mittel | niedrig | bestätigt |
+| 65 | `{{versandliste}}` nennt keinen Index, `{{liste}}` beim Verzeichnis „Index“ statt „Ausgabe“ (`domain/email.ts`) | 4 | leicht | niedrig | bestätigt |
+| 66 | Mahnung, „Freigabe erteilt“ und „Rückmeldung mit Prüfvermerken“ nennen den Index nicht, auch nicht im Betreff. Platzhalter ohne leere Klammer; `mitgelieferteTexteUmstellen` auf den Betreff erweitern | 4 | mittel | niedrig bis mittel | bestätigt, mit Nr. 64 |
+| 67 | Eine E-Mail zu mehreren Plänen nennt in Betreff und Satz nur den ersten. Fest gewählte Vorlagen ohne Liste je Plan getrennt vorschlagen (`domain/mailRegeln.ts`) | 3 | mittel | niedrig bis mittel | bestätigt |
+| 68 | Fristenliste vergisst Filter, Suche und Gliederung, wenn man aus einem Planlauf zurückkommt. Nur bei der Rückkehr wiederherstellen, nicht dauerhaft – die Kacheln müssen genau die gezählte Menge öffnen | 3 | mittel | niedrig | bestätigt |
+| 69 | Übersicht: „Alle Projekte auf einen Blick“ und „Nichts offen“, obwohl nicht markierte Projekte fehlen. Nur Text, kein Umschalter (`App.tsx`, `pages/Dashboard.tsx`) | 3 | leicht | niedrig | bestätigt |
+| 70 | „ORDNERNAME EINFÜGEN“ und unbekannte `{{…}}` gehen ohne Hinweis in die E-Mail, der Betreff wird nie geprüft; der Vorlagen-Editor speichert Unbekanntes still. Hinweis, keine Sperre | 3 | leicht | niedrig | bestätigt |
+| 71 | „Versandte Erinnerungen“ im Terminnachweis sind vorbereitete E-Mails; Vermerk und Protokoll nennen den Namen auch bei geänderter Adresse | 2 | leicht | niedrig | bestätigt |
+| 73 | Kurzmeldung nach dem Erledigen in den Listen nennt den Plan nicht (`components/SchrittStatus.tsx`) | 2 | leicht | niedrig | bestätigt |
+| 74 | Escape, X, „Abbrechen“ und Vorlagenwechsel verwerfen geänderten E-Mail- und Vorlagentext ohne Rückfrage | 3 | leicht | niedrig | bestätigt |
+| 75 | Zu lange E-Mail: Empfänger, Betreff und Text nur in einem Stück kopierbar; ohne E-Mail-Adresse im Sammeldialog kein Feld dafür | 3 | leicht bis mittel | niedrig | bestätigt |
+| 76 | Fristfelder im Workflow-Editor machen aus „2,5“ still 25 (`FristEingabe`); „Wieder öffnen …“ nimmt einen Eingang in der Zukunft an | 3 | leicht | niedrig | beim Umsetzen gefunden |
+| 77 | Projektregister: Wird ein Projekt erstmals verknüpft, kann ein gemeinsames Postfach zwei Personen vermischen (`src/gemeinsam/abgleich.ts`, alle Bereiche) | 2 | schwer (gemeinsam) | mittel | nach Nr. 62 |
+| 78 | Terminrechner hängt beim Tippen eines Jahres je Zwischenstand rund eine Sekunde (`pages/Terminrechner.tsx`) | 1 | leicht | niedrig | beim Umsetzen gefunden |
+| 79 | Felder, die sofort speichern (Protokolltermine, Unterschriften im Pflichtenheft), halten beim Tippen kurz das Jahr 0027 im Bestand; Neuladen in diesem Moment lässt es stehen (alle Bereiche) | 1 | mittel (gemeinsam) | niedrig | Abnahme Runde 5 |
+| 80 | Schritt ohne Funktion eingefügt: Das Protokoll schreibt „ergänzt (, Frist …)“ (`domain/protokoll.ts`) | 1 | leicht | niedrig | Abnahme Runde 5 |
 
 Weitere Ideen aus einer früheren Durchsicht stehen in `docs/OPTIMIERUNG.md` (nicht neu geprüft).
 
@@ -111,7 +136,7 @@ Reihum, der am längsten zurückliegende zuerst. „Zuletzt“ nennt die Runde.
 | --- | --- |
 | Planlauf bearbeiten: Schritte, Rücksprung, neuer Index | 2 |
 | Pläne und Planverzeichnisse: Listen, Import, Sammelaktionen | 3 |
-| Übersicht, Fristen und Erinnerungen, E-Mails | – |
+| Übersicht, Fristen und Erinnerungen, E-Mails | 5 |
 | Projekt anlegen, Funktionen und Beteiligte | 1 |
 | Terminnachweis, Terminrechner, Prognose | – |
 | Workflows und Workflow-Editor | – |
