@@ -91,8 +91,8 @@ export function laufAendern(daten: AppData, runId: ID, fn: (run: PlanRun) => Pla
  * Tage beendeter Läufe (`freieTageFesthalten`), den Basisplan bei einem
  * erstmals nachgetragenen Eingang Soll (`basisNachtragen`), Termine aller
  * Läufe, das Änderungsprotokoll der Läufe und den Änderungszeitpunkt geänderter
- * Objekte. `protokoll: false` (Ersetzen, Zurücksetzen, Abgleich) lässt Protokoll und Änderungszeitpunkte aus. Liefert `alt`, wenn die Aktion
- * nichts ändert.
+ * Objekte. `protokoll: false` (Ersetzen, Zurücksetzen, Abgleich) lässt Protokoll
+ * und Änderungszeitpunkte aus. Liefert `alt`, wenn die Aktion nichts ändert.
  */
 export function bestandAendern(
   alt: AppData,

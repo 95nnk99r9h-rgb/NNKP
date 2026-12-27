@@ -32,7 +32,8 @@ export function zeitrahmen(project?: Pick<Project, 'settings'> | null): Zeitrahm
  * denen, die beim Beenden galten (`PlanRun.freieTageFest`). Alles, was an einem
  * Lauf auch nach seinem Ende noch gezählt wird, fragt hier und nicht
  * `zeitrahmen` – Terminnachweis, Fristenrechnung, Prognose, Basisplan,
- * Abweichungen im Planlauf und in der Langfassung.
+ * Abweichungen im Planlauf und in der Langfassung. Nicht die E-Mails
+ * (domain/email.ts): Sie zählen den Abstand bis heute.
  */
 export function zeitrahmenDesLaufs(
   run: Pick<PlanRun, 'freieTageFest'>,

@@ -531,10 +531,7 @@ function Verschiebungen({ folgen }: { folgen: Folgen }) {
           {'Im Änderungsprotokoll jedes laufenden Planlaufs steht eine Zeile.'}
         </Callout>
       ) : null}
-      <p className="small muted">
-        {'Beendete Planläufe bleiben samt Terminnachweis unverändert. In einem abgeschlossenen Planlauf zählt ein vergessener'}{' '}
-        {'Zeitraum erst, wenn Sie den letzten Schritt wieder öffnen und erneut erledigen.'}
-      </p>
+      <p className="small muted">Beendete Planläufe bleiben samt Terminnachweis unverändert.</p>
     </div>
   );
 }
