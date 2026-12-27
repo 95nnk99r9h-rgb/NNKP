@@ -1432,8 +1432,9 @@ gültig. Filter und Gliederung der Listen stellt *Zurück* nicht wieder her.
   berechenbar“, wenn der Basisplan kein Ende ergibt; „ohne Basisplan“, wenn es keinen gibt), den
   Verzug gegenüber der Basis und den am stärksten überfälligen Schritt. Ist die Bemerkung des Eintrags gefüllt, steht sie darunter als
   **Bemerkung** (der Export führt sie nicht); geändert wird sie im Eintragsdialog.
-* Jede vorbereitete E-Mail wird am Schritt als **Erinnerung** vermerkt („E-Mail vorbereitet am … an
-  …“, das Datum zweistellig als TT.MM.JJJJ). Die Karte **Protokoll** führt alle Änderungen am Lauf – wer wann einen Schritt erledigt,
+* Jede vorbereitete E-Mail wird am Schritt vermerkt, mit ihrer Art („Erinnerung vorbereitet am … an
+  …“, „Mahnung …“, „E-Mail zur Übergabe …“ für die Versandmail, „E-Mail „Freigabe erteilt“ …“, sonst
+  „E-Mail …“ – dieselben Namen im Protokoll und in der Chronik des Exports; das Datum zweistellig als TT.MM.JJJJ). Die Karte **Protokoll** führt alle Änderungen am Lauf – wer wann einen Schritt erledigt,
   wieder geöffnet, angepasst, eine Person gewählt oder eine E-Mail vorbereitet hat, Rücksprünge,
   geänderte Feiertage, freie Tage oder Eingang Soll (an den Läufen, deren Termine sich dadurch
   verschieben – nicht an einem Lauf, der mit derselben Änderung erst beginnt, etwa mit einem neuen
@@ -1668,7 +1669,10 @@ die Liste mit genau den Schritten, die sie zählen.
   zuständige Person“), *Gewerk* (in der Schreibweise der Gewerkeliste – ein älterer Eintrag mit
   „lst“ steht unter „LST“), *Seite* und *zuletzt erinnert* („Noch nie erinnert“, „Seit über
   einer Woche nicht erinnert“, „Seit über zwei Wochen nicht erinnert“, „In der letzten Woche
-  erinnert“); daneben **Filter zurücksetzen**. Die Suche findet alles, was die Zeile zeigt –
+  erinnert“ – es zählen Erinnerungen und Mahnungen des laufenden Durchlaufs, dazu allgemeine E-Mails an
+  die zuständige Person und ältere Einträge ohne Anlass, nicht aber Versandmail, Übergabe und
+  Freigabe; die Zeile nennt die letzte Erinnerung und eine danach vorbereitete andere E-Mail mit ihrer
+  Art); daneben **Filter zurücksetzen**. Die Suche findet alles, was die Zeile zeigt –
   Schritt, Planlauf, Plannummer und -titel, Projektnummer und -name, Funktion, Gewerk, Person und
   Firma –, dazu Nummer, Titel und Index der Pläne, die im Planlauf eines Verzeichnisses mitlaufen;
   auch *Gewerk* trifft sie (ein Plan ohne Gewerk zählt zu dem seines Verzeichnisses). Passt eine Zeile nur über solche Pläne, nennt sie den ersten („mit
@@ -1703,7 +1707,7 @@ mit Einheit in Arbeitstagen („in 3 Arbeitstagen“, „5 Arbeitstage überfäl
 Stehen bei einer Person mehrere Schritte an, entsteht eine **Sammel-E-Mail** (Vorlage
 *Sammelerinnerung*, Platzhalter `{{liste}}` und `{{anzahl}}`). Sie umfasst stets ein Projekt:
 Projektname und -nummer stehen im Satz und im Betreff („[2026-014] Offene Prozessschritte (2)“),
-nicht vor jeder Zeile von `{{liste}}`; `{{projekte}}` bleibt für eigene Vorlagen gültig und lautet
+nicht vor jeder Zeile von `{{liste}}` (jede Zeile mit „(Index C)“, beim Planverzeichnis „(Ausgabe 2)“); `{{projekte}}` bleibt für eigene Vorlagen gültig und lautet
 „im Projekt „Ausbaustrecke Nordkreuz“ (2026-014)“. Plan, Schritt und übrige Einzelwerte kommen vom
 dringlichsten Schritt. Ist sie für die Übergabe an das Mailprogramm zu lang, bietet der Dialog
 stattdessen **Text kopieren** an.
@@ -1727,9 +1731,9 @@ Ordnername: ORDNERNAME EINFÜGEN
 Die Anrede kommt aus `{{anrede}}` („Sehr geehrter Herr Lindqvist,“, ohne Anrede „Guten Tag Vorname
 Nachname,“), das Anliegen aus dem
 vorangehenden Versandschritt, die Links aus dem Kontakt. `{{versandliste}}` gliedert die Unterlagen
-nach Planpaketen („PP-Nordkanal Eisenbahnüberführung Nordkanal:“, darunter „* Codierung Titel“),
-ein Planverzeichnis mit seinen mitlaufenden Plänen eingerückt („  – …“); ein einzelner Plan ohne
-Paket steht mit seinem Namen für sich, mehrere unter „Ohne Planpaket:“. Fehlt ein Link, steht
+nach Planpaketen („PP-Nordkanal Eisenbahnüberführung Nordkanal:“, darunter „* Codierung Titel (Index C)“),
+ein Planverzeichnis mit „(Ausgabe 2)“ und seinen mitlaufenden Plänen eingerückt („  – …“); ein einzelner Plan ohne
+Paket steht mit seinem Namen für sich, mehrere unter „Ohne Planpaket:“. Ohne Index entfällt die Klammer. Fehlt ein Link, steht
 „[SharePoint-Link Eingang fehlt]“ bzw. „[SharePoint-Link Ausgang fehlt]“ im Text und der Dialog
 weist darauf hin. Ein Link ohne „https://“ steht mit „https://“ im Text, ein Eintrag, der kein
 Weblink ist, wie eingegeben. „ORDNERNAME EINFÜGEN“ wird vor dem Absenden von Hand ersetzt.
@@ -3165,6 +3169,8 @@ src/
                      (schritteOhneZustaendige, zustaendigkeitsLuecken)
         funktionErkennen.ts  Funktion aus dem Text einer Liste erkennen (volle Bezeichnung, Kürzel,
                      gleichbedeutende Bezeichnung) und ähnliche vorschlagen – Funktionen-Import
+        erinnerung.ts  Art einer vorbereiteten E-Mail (emailArt) und letzte Erinnerung an einem
+                     Schritt (letzteErinnerungVon)
         abgleich.ts  Selektiver Abgleich mit einer Sicherung
         terminrechner.ts  Späteste Übergabe bzw. Ende des Planlaufs aus einem Workflow (freie
                      Tage: terminrechnerFeiertage)

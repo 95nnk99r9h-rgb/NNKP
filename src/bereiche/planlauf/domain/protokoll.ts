@@ -47,6 +47,7 @@ import {
   type RunStep,
   type VerzugAnteil,
 } from './types';
+import { emailArt } from './erinnerung';
 
 /**
  * Grund und Seite eines Solls von Hand, wie das Protokoll sie nennt – leer ohne
@@ -242,7 +243,7 @@ export function laufAenderungenProtokollieren(
     if ((s.erinnerungen ?? []).length > (a.erinnerungen ?? []).length) {
       for (const e of s.erinnerungen.slice((a.erinnerungen ?? []).length)) {
         const weg = { outlook: 'Outlook', web: 'Outlook im Web', kopie: 'Zwischenablage', sammel: 'Sammel-E-Mail' }[e.weg];
-        schreibe(`E-Mail zu „${s.name}“ vorbereitet an ${e.kontaktName || e.an || 'unbekannt'} (${weg})`, s.id);
+        schreibe(`${emailArt(e)} zu „${s.name}“ vorbereitet an ${e.kontaktName || e.an || 'unbekannt'} (${weg})`, s.id);
       }
     }
     if (JSON.stringify(a.verzugZuordnung ?? []) !== JSON.stringify(s.verzugZuordnung ?? [])) {

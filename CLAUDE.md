@@ -709,6 +709,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     wird nicht) und Vorschläge für eine neue Funktion, die kein Workflow nennt
     (`aehnlicheFunktionen`); nur für den Funktionen-Import (`pages/projekt/RollenImport.tsx`), der
     Import der Projektsteuerung sucht weiter mit `funktionSuchen`,
+  * `domain/erinnerung.ts` vorbereitete E-Mails an einem Schritt: Wie eine heißt, sagt für
+    Fristenliste, Planlauf, Änderungsprotokoll und Chronik allein `emailArt`; wann zuletzt erinnert
+    wurde, allein `letzteErinnerungVon` (Versand-, Übergabe- und Freigabemails zählen nicht) – nicht
+    `RunStep.letzteErinnerung`, das die letzte E-Mail jeder Art nennt,
   * `domain/abgleich.ts` selektiver Abgleich mit einer Sicherung; Verweise zwischen Objekten
     stehen zentral in `VERWEISFELDER`. Funktionen ordnet er über die Kennung zu, dann über die
     Kennung ohne angehängtes „~Gewerk“ bei gleichem Gewerk (`kennungOhneGewerk`, auch für
@@ -1160,8 +1164,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   anpassen“ hat er kein Feld „Eingang“). Was in „Schritt anpassen“/„Schritt einfügen“ das Speichern
   sperrt, steht als Meldung am Feld (`fehler` in `SchrittDialog`), der Fokus geht an das erste: Frist
   ganze Arbeitstage von 0 bis 999 (`fristLesen`, nichts still umrechnen), Ist und Eingang höchstens
-  heute – Frist, Ist und Eingang nur, wenn sie geändert sind, damit ein älterer Bestand bearbeitbar
-  bleibt. Ein Soll vor dem Eingang sperrt nicht.
+  heute, ebenso das Freigabedatum – Frist, Ist, Eingang und Freigabedatum nur, wenn sie geändert sind,
+  damit ein älterer Bestand bearbeitbar bleibt. Ein Soll vor dem Eingang sperrt nicht.
 * Wer löscht, hinterlässt einen Löschvermerk in `AppData.geloescht` (`loeschvermerk` bzw. die
   Löschfunktionen in `domain/bestand.ts`) – der Abgleich braucht ihn. Neue Verweisfelder in `VERWEISFELDER`
   (`domain/abgleich.ts`) eintragen.

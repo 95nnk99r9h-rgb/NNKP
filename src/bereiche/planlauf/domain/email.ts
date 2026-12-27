@@ -9,6 +9,7 @@ import { kontaktName } from './engine';
 import { webAdresse } from './kontaktangaben';
 import { mitlaufendePlaene, paketVon } from './uebersicht';
 import {
+  INDEX_LABEL,
   VERSAND_ANLIEGEN_LABEL,
   type AppData,
   type Contact,
@@ -67,7 +68,7 @@ export const PLATZHALTER: Platzhalter[] = [
   ),
   P('plan', 'Plantitel', 'plan', 'Titel von Plan / Paket / Verzeichnis', 'Planverzeichnis Überbau'),
   P('plan.nummer', 'Plannummer', 'plan', 'Plannummer', 'NK-KIB-PLV-001'),
-  P('plan.index', 'Planindex', 'plan', 'Planindex', 'C'),
+  P('plan.index', 'Planindex', 'plan', 'Index des Plans bzw. Ausgabe des Planverzeichnisses', '2'),
   P('plan.gewerk', 'Gewerk', 'plan', 'Gewerk des Plans', 'KIB'),
   P('plan.phase', 'Planungsphase', 'plan', 'Planungsphase', 'Ausführungsplanung'),
   P('planlauf', 'Planlauf', 'plan', 'Bezeichnung des Planlaufs', 'Planlauf NK-KIB-PLV-001'),
@@ -115,15 +116,15 @@ export const PLATZHALTER: Platzhalter[] = [
     'versandliste',
     'Versandliste',
     'versand',
-    'Versandmail: Unterlagen nach Planpaketen („Paket:“ und darunter „* Codierung Titel“)',
-    'NK-KIB-PP-01 Überbau:\n* NK-KIB-PLV-001 Planverzeichnis Überbau\n  – NK-KIB-001 Übersicht\n  – NK-KIB-002 Bewehrung',
+    'Versandmail: Unterlagen nach Planpaketen („Paket:“ und darunter „* Codierung Titel (Index C)“, bei Planverzeichnissen „(Ausgabe 2)“)',
+    'NK-KIB-PP-01 Überbau:\n* NK-KIB-PLV-001 Planverzeichnis Überbau (Ausgabe 2)\n  – NK-KIB-001 Übersicht (Index C)\n  – NK-KIB-002 Bewehrung (Index B)',
   ),
   P(
     'liste',
     'Planliste',
     'sonstiges',
     'Sammel-E-Mail: Liste der Pläne mit Schritt und Soll',
-    '• NK-KIB-PLV-001 – Planverzeichnis Überbau (Index C): Fachprüfung, Soll 30.09.2026',
+    '• NK-KIB-PLV-001 – Planverzeichnis Überbau (Ausgabe 2): Fachprüfung, Soll 30.09.2026',
   ),
   P('anzahl', 'Anzahl Pläne', 'sonstiges', 'Sammel-E-Mail: Anzahl der Pläne in der Liste', '1'),
   P(
@@ -360,13 +361,16 @@ export interface SammelPosten {
   step: RunStep;
 }
 
-/** Eine Zeile der Liste: „• Plancodierung – Titel: Schritt, Soll 14.03.2026 (3 Arbeitstage überfällig)“. */
+/** „ (Index C)“ bzw. beim Planverzeichnis „ (Ausgabe 2)“ hinter dem Namen eines Eintrags; ohne Index leer. */
+const indexZusatz = (d: Pick<PlanDocument, 'kind' | 'index'>) => (d.index.trim() ? ` (${INDEX_LABEL[d.kind]} ${d.index.trim()})` : '');
+
+/** Eine Zeile der Liste: „• Plancodierung – Titel (Index C): Schritt, Soll 14.03.2026 (3 Arbeitstage überfällig)“. */
 function listenZeile(
-  posten: { step: RunStep; doc: Pick<PlanDocument, 'nummer' | 'titel' | 'index'> | undefined },
+  posten: { step: RunStep; doc: Pick<PlanDocument, 'kind' | 'nummer' | 'titel' | 'index'> | undefined },
   verzug?: number,
 ): string {
   const { step, doc } = posten;
-  const plan = doc ? [doc.nummer, doc.titel].filter(Boolean).join(' – ') + (doc.index ? ` (Index ${doc.index})` : '') : '';
+  const plan = doc ? [doc.nummer, doc.titel].filter(Boolean).join(' – ') + indexZusatz(doc) : '';
   const ueber = verzug && verzug > 0 ? ` (${tageText(verzug)} überfällig)` : '';
   return `• ${plan ? `${plan}: ` : ''}${step.name}, Soll ${formatDate(step.sollDatum)}${ueber}`;
 }
@@ -536,12 +540,14 @@ export function versandPosten(run: PlanRun): VersandPosten[] {
 }
 
 const planName = (d: Pick<PlanDocument, 'nummer' | 'titel'>) => [d.nummer.trim(), d.titel.trim()].filter(Boolean).join(' ');
+/** Eine Unterlage der Versandliste: „Codierung Titel (Index C)“. */
+const unterlage = (d: PlanDocument) => planName(d) + indexZusatz(d);
 const nachNummer = (a: PlanDocument, b: PlanDocument) => a.nummer.localeCompare(b.nummer, 'de', { numeric: true });
 
 /**
  * Liste der Unterlagen für die Versandmail ({{versandliste}}): je Planpaket
- * „<Paket>:“ und darunter „* <Codierung> <Titel>“, Planverzeichnisse mit ihren
- * mitlaufenden Plänen eingerückt („  – …“). Ohne Paket: ein einzelner Plan
+ * „<Paket>:“ und darunter „* <Codierung> <Titel> (Index C)“, Planverzeichnisse mit
+ * „(Ausgabe 2)“ und ihren mitlaufenden Plänen eingerückt („  – …“). Ohne Paket: ein einzelner Plan
  * steht mit seinem Namen als Überschrift, sonst gesammelt unter „Ohne
  * Planpaket:“. Gruppen durch eine Leerzeile getrennt.
  */
@@ -556,8 +562,8 @@ export function versandListe(documentIds: ID[], documents: PlanDocument[]): stri
   }
   const zeilen = (liste: PlanDocument[]) =>
     [...liste].sort(nachNummer).flatMap((d) => [
-      `* ${planName(d)}`,
-      ...(d.kind === 'verzeichnis' ? mitlaufendePlaene(documents, d.id).sort(nachNummer).map((p) => `  – ${planName(p)}`) : []),
+      `* ${unterlage(d)}`,
+      ...(d.kind === 'verzeichnis' ? mitlaufendePlaene(documents, d.id).sort(nachNummer).map((p) => `  – ${unterlage(p)}`) : []),
     ]);
   const pakete = [...gruppen.entries()]
     .filter(([id]) => id !== null)
@@ -568,7 +574,7 @@ export function versandListe(documentIds: ID[], documents: PlanDocument[]): stri
     .sort((a, b) => a.titel.localeCompare(b.titel, 'de', { numeric: true }));
   const bloecke = pakete.map((p) => [`${p.titel}:`, ...zeilen(p.liste)].join('\n'));
   const ohne = gruppen.get(null) ?? [];
-  if (ohne.length === 1 && ohne[0].kind === 'plan') bloecke.push(planName(ohne[0]));
+  if (ohne.length === 1 && ohne[0].kind === 'plan') bloecke.push(unterlage(ohne[0]));
   else if (ohne.length > 0) bloecke.push(['Ohne Planpaket:', ...zeilen(ohne)].join('\n'));
   return bloecke.join('\n\n');
 }
