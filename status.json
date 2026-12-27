@@ -1,5 +1,5 @@
 {
- "at": "2026-12-27T03:58:16Z",
+ "at": "2026-12-27T07:16:02Z",
  "runde": 3,
  "phase": "Abnahme",
  "stufe": 5,
@@ -18,6 +18,18 @@
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T07:16:02Z",
+   "von": "chef",
+   "an": "abnahme-nutzer",
+   "text": "weiter nach Pause"
+  },
+  {
+   "zeit": "2026-12-27T07:16:02Z",
+   "von": "chef",
+   "an": "abnahme-code",
+   "text": "weiter nach Pause"
+  },
   {
    "zeit": "2026-12-27T03:58:16Z",
    "von": "entwickler",
@@ -77,18 +89,6 @@
    "von": "chef",
    "an": "tester",
    "text": "Pläne & Verzeichnisse"
-  },
-  {
-   "zeit": "2026-12-27T03:30:38Z",
-   "von": "chef",
-   "an": "entwickler-schwer",
-   "text": "Soll vor dem Eingang"
-  },
-  {
-   "zeit": "2026-12-27T03:26:21Z",
-   "von": "chef",
-   "an": "alle",
-   "text": "Runde 2 ist online"
   }
  ],
  "ergebnis": ""
