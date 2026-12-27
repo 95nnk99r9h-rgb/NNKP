@@ -1,10 +1,23 @@
 {
- "at": "2026-12-27T17:57:15Z",
- "runde": 9,
- "phase": "Pause",
- "stufe": 0,
- "aktiv": [],
+ "at": "2026-12-27T18:00:40Z",
+ "runde": 10,
+ "phase": "Umsetzen",
+ "stufe": 4,
+ "aktiv": [
+  {
+   "name": "entwickler-schwer",
+   "mit": "chef",
+   "tut": "berichtigt Kalender",
+   "seit": "2026-12-27T18:00:40Z"
+  }
+ ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T18:00:40Z",
+   "von": "chef",
+   "an": "entwickler-schwer",
+   "text": "Zurechnung im Nachweis"
+  },
   {
    "zeit": "2026-12-27T17:57:15Z",
    "von": "chef",
@@ -70,13 +83,7 @@
    "von": "chef",
    "an": "tester-projektleiter",
    "text": "Runde 9 folgt"
-  },
-  {
-   "zeit": "2026-12-27T13:32:57Z",
-   "von": "chef",
-   "an": "abnahme-nutzer",
-   "text": "Mahnung nur wo fällig"
   }
  ],
- "ergebnis": "Runde 9 ist online"
+ "ergebnis": ""
 }
