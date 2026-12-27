@@ -1,17 +1,23 @@
 {
- "at": "2026-12-27T17:53:17Z",
+ "at": "2026-12-27T17:55:14Z",
  "runde": 9,
- "phase": "Abnehmen",
+ "phase": "Mergen",
  "stufe": 5,
  "aktiv": [
   {
-   "name": "abnahme-nutzer",
-   "mit": "chef",
-   "tut": "prüft Hinweis erneut",
-   "seit": "2026-12-27T17:43:07Z"
+   "name": "chef",
+   "mit": "abnahme-nutzer",
+   "tut": "wartet auf GitHub",
+   "seit": "2026-12-27T17:55:14Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T17:55:14Z",
+   "von": "abnahme-nutzer",
+   "an": "chef",
+   "text": "beide Punkte gut"
+  },
   {
    "zeit": "2026-12-27T17:53:17Z",
    "von": "abnahme-nutzer",
@@ -77,12 +83,6 @@
    "von": "entwickler",
    "an": "chef",
    "text": "2 Punkte fertig"
-  },
-  {
-   "zeit": "2026-12-27T13:14:01Z",
-   "von": "chef",
-   "an": "entwickler",
-   "text": "Mahnung und Index"
   }
  ],
  "ergebnis": ""
