@@ -1,17 +1,29 @@
 {
- "at": "2026-12-27T17:39:40Z",
+ "at": "2026-12-27T17:43:07Z",
  "runde": 9,
- "phase": "Umsetzen",
- "stufe": 4,
+ "phase": "Abnehmen",
+ "stufe": 5,
  "aktiv": [
   {
-   "name": "entwickler",
+   "name": "abnahme-code",
    "mit": "entwickler-schwer",
-   "tut": "sichert Zuordnungen",
-   "seit": "2026-12-27T17:39:40Z"
+   "tut": "liest die Änderung",
+   "seit": "2026-12-27T17:43:07Z"
+  },
+  {
+   "name": "abnahme-nutzer",
+   "mit": "entwickler",
+   "tut": "prüft im Browser",
+   "seit": "2026-12-27T17:43:07Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T17:43:07Z",
+   "von": "entwickler",
+   "an": "abnahme-nutzer",
+   "text": "Zuordnen fertig"
+  },
   {
    "zeit": "2026-12-27T17:39:40Z",
    "von": "entwickler-schwer",
@@ -77,12 +89,6 @@
    "von": "chef",
    "an": "entwickler",
    "text": "Runde 8 folgt"
-  },
-  {
-   "zeit": "2026-12-27T12:59:19Z",
-   "von": "chef",
-   "an": "abnahme-nutzer",
-   "text": "Liste springt nicht mehr"
   }
  ],
  "ergebnis": ""
