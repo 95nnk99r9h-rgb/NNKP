@@ -43,8 +43,8 @@ export function NeuZustaendig({
   const [gewaehlt, setGewaehlt] = useState<Record<string, string>>({});
   const [vermerkt, setVermerkt] = useState<string[]>([]);
   const [mailFuer, setMailFuer] = useState<string | null>(null);
-  /** Die Zeile, aus der zuletzt eine E-Mail geöffnet wurde. */
-  const [zuletzt, setZuletzt] = useState<string | null>(null);
+  /** Die Zeile, aus der zuletzt eine E-Mail geöffnet wurde, und ihre Stelle – eine vorbereitete Versandmail fällt aus der Liste. */
+  const [zuletzt, setZuletzt] = useState<{ schluessel: string; stelle: number } | null>(null);
 
   // Frisch aus dem Bestand: was die Regeln nach diesen Abschlüssen vorsehen
   const vorschlaege = mailVorschlaege(data, ereignisse);
@@ -55,6 +55,8 @@ export function NeuZustaendig({
       const step = run?.steps.find((s) => s.id === p.stepId);
       return run && step ? [{ run, step }] : [];
     });
+  /** Der eine Planlauf einer E-Mail; umfasst sie mehrere, null. */
+  const einLauf = (v: MailVorschlag) => (new Set(v.posten.map((p) => p.runId)).size === 1 ? v.posten[0].runId : null);
   /** Anliegen, wenn die Person nach einem Versandschritt an der Reihe ist (z. B. „Freigabe“). */
   const anliegenVon = (v: MailVorschlag) =>
     v.art === 'schritt'
@@ -80,9 +82,10 @@ export function NeuZustaendig({
   }
 
   // Wo es weitergeht: Ist die letzte E-Mail vorbereitet, an der nächsten offenen Zeile (von dort an reihum), sonst an ihr selbst
-  const start = vorschlaege.findIndex((v) => v.schluessel === zuletzt);
+  const gefunden = vorschlaege.findIndex((v) => v.schluessel === zuletzt?.schluessel);
+  const start = gefunden >= 0 ? gefunden : Math.min(zuletzt?.stelle ?? 0, vorschlaege.length - 1);
   const weiter =
-    start < 0
+    !zuletzt || start < 0
       ? null
       : ([...vorschlaege.slice(start), ...vorschlaege.slice(0, start)].find((v) => !vermerkt.includes(v.schluessel)) ?? vorschlaege[start])
           .schluessel;
@@ -109,13 +112,19 @@ export function NeuZustaendig({
         <p className="small muted">Der Workflow sieht hierzu keine E-Mail (mehr) vor.</p>
       ) : (
         <div>
-          {vorschlaege.map((v) => {
+          {vorschlaege.map((v, stelle) => {
             const kontakt = data.contacts.find((c) => c.id === v.contactId);
             const fertig = vermerkt.includes(v.schluessel);
             const anliegen = anliegenVon(v);
             const person = kontakt ? kontaktName(kontakt) : 'Keine Person zugeordnet';
             // Mehrere E-Mails an dieselbe Person, je Plan eine: Der Plan unterscheidet sie und steht vorn
-            const jePlan = vorschlaege.some((x) => x !== v && x.contactId === v.contactId && x.vorlageId === v.vorlageId && x.art === v.art);
+            const lauf = einLauf(v);
+            const jePlan =
+              lauf !== null &&
+              vorschlaege.some(
+                (x) =>
+                  x.contactId === v.contactId && x.vorlageId === v.vorlageId && x.art === v.art && ![null, lauf].includes(einLauf(x)),
+              );
             const plan = jePlan ? (schritte(v)[0]?.run.name ?? '') : '';
             return (
               <div className="pl-zustaendig" key={v.schluessel}>
@@ -163,7 +172,7 @@ export function NeuZustaendig({
                   className={`btn btn-sm ${fertig ? 'btn-outline' : 'btn-primary'}`}
                   autoFocus={v.schluessel === weiter}
                   onClick={() => {
-                    setZuletzt(v.schluessel);
+                    setZuletzt({ schluessel: v.schluessel, stelle });
                     setMailFuer(v.schluessel);
                   }}
                   disabled={vorlagen.length === 0}
