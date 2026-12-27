@@ -32,6 +32,15 @@ export function parseISO(iso: string): Date | null {
   return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
 }
 
+/**
+ * Ergänzt das Jahrhundert eines zweistellig eingetippten Jahres: Aus „20.01.27“ macht das
+ * Datumsfeld des Browsers „0027-01-20“ – gemeint ist 2027. Alles andere bleibt, wie es ist. Nur für
+ * fertige Eingaben (`TextInput`): Auf dem Weg zu „2027“ steht im Feld ebenfalls kurz „0002“.
+ */
+export function jahrhundertErgaenzen(iso: ISODate): ISODate {
+  return /^00\d\d-/.test(iso) ? `20${iso.slice(2)}` : iso;
+}
+
 export function toISO(d: Date): ISODate {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, '0');

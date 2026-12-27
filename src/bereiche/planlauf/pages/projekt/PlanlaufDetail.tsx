@@ -532,12 +532,11 @@ export function PlanlaufDetail({
             </button>
             <label className="pl-ist-feld" title="Tag der Erledigung – höchstens heute">
               <span>Ist</span>
-              <input
+              <TextInput
                 type="date"
-                className="input"
                 value={istWahl[step.id] ?? today()}
                 max={today()}
-                onChange={(e) => setIstWahl((alt) => ({ ...alt, [step.id]: e.target.value }))}
+                onChange={(ist) => setIstWahl((alt) => ({ ...alt, [step.id]: ist }))}
               />
             </label>
             {step.eingangIst && (istWahl[step.id] ?? today()) < step.eingangIst ? (
