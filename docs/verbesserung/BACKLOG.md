@@ -26,10 +26,17 @@ Wer die Runden anhalten will, legt eine leere Datei `docs/verbesserung/PAUSE` an
    Angabe ohne Zurechnung.*
 7. **Eingefügte und künftige Schritte.** Einen irrtümlich eingefügten Schritt entfernen, künftige vorab
    überspringen? *Empfehlung: nur das Entfernen eines eingefügten, noch nicht begonnenen Schritts.*
+8. **Plan kam vor dem Tag, an dem er angelegt wurde.** Der erste Schritt bekommt das frühere Ist, die Frist
+   des nächsten zählt trotzdem erst ab dem Anlegetag. README und Unterzeile sagen „ab dem Ist des vorherigen
+   Schritts“, Rechnung und „Schritt anpassen“ „der Eingang als Abschluss“. *Empfehlung: Am ersten Schritt im ersten
+   Durchlauf gilt ein früheres Ist als Eingang; sonst bleibt der Eingang die Untergrenze. Laufende
+   Planläufe ändern sich nicht.*
+9. **„– Einzelplan –“ mit Stand.** Verlässt ein mitlaufender Plan so sein Verzeichnis, soll er dessen Stand
+   übernehmen wie beim Herauslösen, statt ohne Planlauf dazustehen? *Empfehlung: ja.*
 
 ## Offen
 
-Schwierigkeit und Risiko nach der Einstufung in Runde 1 (Nr. 1 bis 15) und Runde 2 (ab Nr. 16). Pfade ab `src/bereiche/planlauf/`.
+Schwierigkeit und Risiko nach der Einstufung in Runde 1 (Nr. 1 bis 15), Runde 2 (Nr. 16 bis 34) und Runde 3 (ab Nr. 35). Pfade ab `src/bereiche/planlauf/`.
 
 | Nr. | Punkt | Nutzen | Schwierigkeit | Risiko | Stand |
 | --- | --- | --- | --- | --- | --- |
@@ -48,14 +55,12 @@ Schwierigkeit und Risiko nach der Einstufung in Runde 1 (Nr. 1 bis 15) und Runde
 | 13 | Umbenannte Funktion mit nur einem Schritt, dessen Frist im Lauf angepasst ist: Der Neustart setzt den alten Namen ohne Person (`gegenstueck` in `domain/bestand.ts`). Führt das Projekt den alten Namen nicht mehr, auch einen abweichenden Schritt als Beleg zulassen – entfällt, wenn Frage 2 bejaht wird | 2 | mittel | niedrig | aus der Code-Abnahme Runde 1 |
 | 14 | SharePoint-Link: „Plan.pdf“ gilt als Webadresse; Leerzeichen im Pfad brechen den Link in der E-Mail ab (`domain/kontaktangaben.ts`) | 1 | leicht | niedrig | aus der Code-Abnahme Runde 1 |
 | 15 | „E-Mail-Regeln in laufende Planläufe übernehmen“ lässt umbenannte Funktionen womöglich aus (`mailRegelnUebernehmen`) | – | – | – | zu prüfen |
-| 16 | Soll von Hand vor dem erwarteten Eingang: Kopf und Schrittliste nennen verschiedene Enden, die Freigabe liegt vor dem Vorgänger, der Terminnachweis bucht eine „Übergabelücke“, die es nicht gibt. Regel: Ein offener Schritt endet frühestens an seinem Eingang, das Soll bleibt stehen (`prognoseFertig` in `domain/engine.ts`, `termin` in `domain/simulation.ts`), Hinweis am Schritt | 5 | schwer | mittel | bestätigt, **als Nächstes** |
 | 17 | Versehentlicher neuer Index lässt sich nicht zurücknehmen; nach „Lauf löschen“ steht der neue Index als „Abgeschlossen“ in der Planliste und fehlt in „Planläufe“ (`laufLoeschen` in `domain/bestand.ts`). „Neuen Index zurücknehmen“, dazu am neuen Lauf festhalten, was vorher galt. Vorgewählter Workflow: der des letzten Laufs dieses Eintrags | 4 | schwer | mittel bis hoch | bestätigt |
-| 18 | Herausgelöster Plan bleibt im zugeklappten Verzeichnis verborgen, auch beim Filter „Überfällige Planläufe“ (Kachel 5, sichtbar 4; `components/PlanlaufListe.tsx`) | 4 | leicht | niedrig | bestätigt |
 | 19 | Im Planlauf umbenannter Schritt löst „Der Workflow … wurde … geändert“ aus (`alteFassung` in `pages/projekt/PlanlaufDetail.tsx`); das Kennzeichen „Abweichung“ dabei nicht zurücknehmen, `vorlageMitProjektnamen` braucht es | 3 | leicht bis mittel | niedrig | bestätigt |
 | 20 | „Schritt anpassen“ und „Schritt einfügen“ speichern Ist und Eingang in der Zukunft, leere Frist als 0, „2,5“ als 25 (Fristfeld auch W-3 in `docs/OPTIMIERUNG.md`). Nur geänderte Felder sperren; Soll vor dem Eingang nur als Hinweis | 3 | leicht | niedrig | bestätigt |
 | 21 | Übersprungene Entscheidung: Protokoll, Terminnachweis und Chronik schreiben „Antwort „Ja““, obwohl niemand geantwortet hat; nur Anzeige ändern, der Weg bleibt | 3 | mittel | niedrig | bestätigt |
 | 22 | „Schritt anpassen“: sagen, dass eine geänderte Frist im Terminnachweis beim Auftraggeber zählt, ein Soll von Hand bei der Seite der Funktion; README ergänzen | 3 | leicht | niedrig | bestätigt |
-| 23 | Keine Vorwarnung, bevor der Browserspeicher voll ist (alle Bereiche) | 3 | mittel bis schwer | mittel | bestätigt |
+| 23 | Keine Vorwarnung, bevor der Browserspeicher voll ist (alle Bereiche). Gemessen: rund 14 KB je Planlauf, etwa 300 Pläne mit je einem neuen Index passen nicht mehr; die Kurzmeldung nennt trotzdem Erfolg | 4 | mittel bis schwer | mittel | bestätigt |
 | 24 | Rücksprung lässt sich nicht zurücknehmen, wenn sein Auslöser versehentlich erledigt wurde (`domain/abschluss.ts`) | 3 | schwer | mittel bis hoch | bestätigt |
 | 25 | „Schritte erledigen …“: Der Knopf zählt Ausgelassene mit (`components/SammelErledigen.tsx`) | 2 | leicht | niedrig | bestätigt |
 | 26 | Begriffe: „Vorgabe Auftraggeber“ → „vorbelegt: …“ im Terminnachweis; Fortschritt „nach Fristen gewichtet“ | 2 | leicht | niedrig | bestätigt |
@@ -67,6 +72,28 @@ Schwierigkeit und Risiko nach der Einstufung in Runde 1 (Nr. 1 bis 15) und Runde
 | 32 | Langsamer Doppelklick am Erledigt-Haken (gedrückt vor, losgelassen nach 500 ms) wählt noch in der nächsten Stufe weiter: Wurde das Drücken verworfen, auch den zugehörigen Klick verwerfen (`zweitenKlickVerwerfen` in `components/SchrittStatus.tsx`) | 2 | leicht | niedrig | Abnahme Runde 2 |
 | 33 | „offen bei Abbruch“ mit 0 Arbeitstagen, wenn zwischen Soll und Abbruch nur freie Tage liegen – die begonnene Nacharbeit zählt dann wie im laufenden Lauf mit (`domain/nachweis.ts`); prüfen, ob „überfällig“ dort in Arbeitstagen zählen soll | 1 | leicht | mittel | Abnahme Runde 2 |
 | 34 | Bei 400 px verdeckt die Kurzmeldung unten einige Sekunden lang den nächsten „Erledigt“-Knopf im Planlauf; der Klick trifft die Meldung und tut nichts | 2 | leicht | niedrig | Abnahme Runde 2 |
+| 35 | Excel-Import: Index „2“ statt „02“ oder „c“ statt „C“ gilt als neuer Index, ist vorgewählt und bricht den laufenden Planlauf ab. `indexVergleich` liefert dafür 0, `zeileAbgleichen` (`domain/planlisteImport.ts`, auch bei `frueher`) vergleicht den Text | 5 | leicht | niedrig | bestätigt, **Runde 4** |
+| 36 | Neuer Plan, neuer Index oder Zuordnen eines Plans ohne Lauf in einem **abgeschlossenen** gebündelten Verzeichnis: gilt sofort als „Abgeschlossen im Verzeichnis“, mit dessen Terminen in der Terminmatrix. Hinweis und Wahl „eigener Planlauf“ (vorgewählt, `eigenerLauf`) in Eintragsdialog, „Planverzeichnis zuordnen …“ und Import; `hatEigenenPlanlauf` nicht ändern, laufende Verzeichnisse bleiben | 5 | mittel | mittel | bestätigt, **Runde 4** |
+| 37 | „– Einzelplan –“ im Eintragsdialog und in der Sammelaktion: vor dem Speichern sagen, dass der Stand des Verzeichnisses nicht mitgeht, und auf „Herauslösen …“ verweisen; Workflow des Verzeichnislaufs vorwählen (`FOLGE_TEXT` in `components/PlanlisteAktionen.tsx`, `pages/projekt/Plaene.tsx`) | 4 | leicht | niedrig | bestätigt, **Runde 4** |
+| 38 | Datum mit zweistelligem Jahr (20.01.27) wird zu 1927: rund 26 000 Arbeitstage Verzug, auch nach dem Berichtigen („Basis neu festlegen …“ heilt). In `TextInput` (`src/shared/ui.tsx`) beim Verlassen und bei Enter 00JJ → 20JJ, nicht beim Tippen und nicht in `parseISO`; alle Bereiche prüfen | 4 | schwer (gemeinsam) | mittel | bestätigt, mit Nr. 20 |
+| 39 | Terminnachweis: Liegt ein Ist vor dem Eingang, bucht er eine Übergabelücke ab dem Ist, obwohl der Eingang als Abschluss gilt. `i` und `ende` = späteres von Ist und Eingang, beide zusammen, nur bei erledigten und übersprungenen Ausführungen (`domain/nachweis.ts`) | 3 | schwer | mittel | bestätigt, unabhängig von Frage 8 |
+| 40 | „Workflow ändern …“ für die Auswahl startet auch Läufe neu, die den Workflow schon haben. Kennzeichnen, Kästchen „auslassen“ vorgewählt – nicht pauschal ausschließen | 3 | leicht | niedrig | bestätigt |
+| 41 | Gefilterte Planlaufliste und Kurzfassung: Die Paketzeile zeigt den Stand aller Einträge neben der Zahl der gefilterten. „2 von 5“ nennen, im Kopf von PDF und Excel die Auswahl; der Paketstand bleibt | 3 | mittel | niedrig | bestätigt |
+| 42 | Import verschweigt abweichendes Planverzeichnis, Planpaket und Bemerkung („unverändert“). Hinweis je Zeile, Hilfetext berichtigen; nichts still umhängen | 3 | leicht | niedrig | bestätigt, mit Nr. 43 |
+| 43 | Import-Vorschau: Nicht übernommene Angaben gehen zwischen Routinehinweisen unter. Zuerst und im Warnton nennen, getrennt zählen (`pages/projekt/PlaeneImport.tsx`) | 3 | leicht | niedrig | bestätigt |
+| 44 | Lange Listen: Die Aktionsleiste liegt nach dem Ankreuzen weit außerhalb des Bildes. Mitlaufen lassen, Tabellenkopf darunter; schmal gesondert (`components/planliste.css`, `components/auswahl.css`) | 3 | mittel | niedrig bis mittel | bestätigt |
+| 45 | Einträge ohne aktuellen Planlauf fehlen ohne Hinweis in „Planläufe“ und Export („14 von 14“). Zahl nennen, Weg zur Planliste | 3 | leicht | niedrig | bestätigt |
+| 46 | Vorgemerkter Rücksprung in einem parallelen Zweig: Die Schrittliste rechnet die Schritte nach dem Block ohne den zweiten Durchlauf, Kopf und Prognose mit ihm. Anzeige aus `prognose`, `verfolgen` nicht ändern | 3 | schwer | mittel | beim Umsetzen gefunden, mit Nr. 28 |
+| 47 | „Erinnern …“: Der Kopf zählt Schritte ohne Person mit; Pläne ohne Codierung stehen ohne Namen da (`components/SammelErinnern.tsx`) | 2 | leicht | niedrig | bestätigt |
+| 48 | Texte: Tooltip „… herausgelöst“ und Feldhinweis bei einem zugeordneten Plan mit eigenem Lauf; „Eintrag angelegt …“ bei einem vorhandenen Eintrag (`pages/projekt/Plaene.tsx`) | 2 | leicht | niedrig | bestätigt |
+| 49 | Reihenfolge in „Planläufe“ und Exporten weicht von der Planliste ab, ein neuer Index wandert ans Ende (`massgeblicheLaeufe` in `domain/uebersicht.ts`) | 2 | leicht | niedrig | bestätigt |
+| 50 | Alte .xls-Datei: „ZIP-Ende fehlt“ hilft nicht – „bitte als .xlsx speichern“ (`src/shared/xlsxLesen.ts`, alle Bereiche) | 2 | leicht | niedrig | bestätigt |
+| 51 | Abbruch, bevor ein Schritt mit festem Eingang in der Zukunft beginnt: Mit einem Soll von Hand vor dem Abbruch zählt die Übergabelücke über den Abbruchtag hinaus (Abbruch 21.12., Eingang 11.01.: 23 Arbeitstage; `domain/nachweis.ts`) | 2 | mittel | mittel | Abnahme Runde 3 |
+| 52 | „Soll vorgeben …“ in der Fristenliste zeigt keinen Hinweis, wenn das neue Soll vor dem Eingang liegt (`sollVorEingang` in `domain/engine.ts`) | 2 | leicht | niedrig | Abnahme Runde 3 |
+| 53 | Planverzeichnis mit „Pläne einzeln“: Die Suche nach der Nummer des Verzeichnisses findet seine Pläne nicht (`pages/projekt/Uebersicht.tsx`) | 3 | leicht | niedrig | Abnahme Runde 3 |
+| 54 | Terminnachweis: Ein von Hand vorgezogenes Soll heißt „Zeitgewinn: … (vereinbarte Fristverlängerung)“ – bei einer Verkürzung falsch; ein Soll vor dem Eingang im Nachweis erklären, eingeklappt am Schritt „(von Hand)“ nennen | 2 | leicht | niedrig | Abnahme Runde 3 |
+| 55 | Abgebrochenes Verzeichnis: Seine Pläne zeigen „läuft im Planlauf des Verzeichnisses mit“, der Export wählt den getroffenen Plan nicht vor; trifft die Suche auch laufende Läufe, sagt nur die zugeklappte Gruppe, dass dort noch ein Treffer steckt (`components/PlanlaufListe.tsx`) | 2 | leicht | niedrig | Abnahme Runde 3 |
+| 56 | Klapp-Pfeile der Verzeichnisse und Pakete ohne `aria-expanded` (`components/PlanlaufListe.tsx`) | 2 | leicht | niedrig | Abnahme Runde 3 |
 
 Weitere Ideen aus einer früheren Durchsicht stehen in `docs/OPTIMIERUNG.md` (nicht neu geprüft).
 
@@ -81,7 +108,7 @@ Reihum, der am längsten zurückliegende zuerst. „Zuletzt“ nennt die Runde.
 | Schwerpunkt | Zuletzt |
 | --- | --- |
 | Planlauf bearbeiten: Schritte, Rücksprung, neuer Index | 2 |
-| Pläne und Planverzeichnisse: Listen, Import, Sammelaktionen | – |
+| Pläne und Planverzeichnisse: Listen, Import, Sammelaktionen | 3 |
 | Übersicht, Fristen und Erinnerungen, E-Mails | – |
 | Projekt anlegen, Funktionen und Beteiligte | 1 |
 | Terminnachweis, Terminrechner, Prognose | – |
