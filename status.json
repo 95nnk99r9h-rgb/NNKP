@@ -1,17 +1,16 @@
 {
- "at": "2026-12-27T18:45:21Z",
+ "at": "2026-12-27T18:47:53Z",
  "runde": 10,
- "phase": "Mergen",
+ "phase": "Online",
  "stufe": 5,
- "aktiv": [
-  {
-   "name": "chef",
-   "mit": "mit",
-   "tut": "bringt Runde online",
-   "seit": "2026-12-27T18:45:21Z"
-  }
- ],
+ "aktiv": [],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T18:47:53Z",
+   "von": "chef",
+   "an": "mit",
+   "text": "Runde 10 online"
+  },
   {
    "zeit": "2026-12-27T18:45:21Z",
    "von": "abnahme-code",
@@ -77,13 +76,7 @@
    "von": "entwickler",
    "an": "abnahme-nutzer",
    "text": "Zuordnen fertig"
-  },
-  {
-   "zeit": "2026-12-27T17:39:40Z",
-   "von": "entwickler-schwer",
-   "an": "entwickler",
-   "text": "fester Nachweis fertig"
   }
  ],
- "ergebnis": ""
+ "ergebnis": "2 Punkte online"
 }
