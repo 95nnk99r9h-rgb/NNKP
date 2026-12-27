@@ -1,17 +1,11 @@
 {
- "at": "2026-12-27T22:36:16Z",
+ "at": "2026-12-27T22:45:52Z",
  "runde": 13,
  "phase": "Testen",
  "stufe": 1,
  "aktiv": [
   {
    "name": "tester-planlaufmanager",
-   "mit": "chef",
-   "tut": "testet Workflows",
-   "seit": "2026-12-27T22:36:16Z"
-  },
-  {
-   "name": "tester-projektleiter",
    "mit": "chef",
    "tut": "testet Workflows",
    "seit": "2026-12-27T22:36:16Z"
@@ -24,6 +18,12 @@
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T22:45:52Z",
+   "von": "tester-projektleiter",
+   "an": "chef",
+   "text": "7 Befunde gemeldet"
+  },
   {
    "zeit": "2026-12-27T22:36:16Z",
    "von": "chef",
@@ -89,12 +89,6 @@
    "von": "chef",
    "an": "mit",
    "text": "Runde 10 online"
-  },
-  {
-   "zeit": "2026-12-27T18:45:21Z",
-   "von": "abnahme-code",
-   "an": "chef",
-   "text": "beide zugestimmt"
   }
  ],
  "ergebnis": "Runde 12: 3 Punkte online"
