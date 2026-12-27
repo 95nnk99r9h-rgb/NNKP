@@ -78,7 +78,7 @@ const norm = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase();
 export const vollerName = (p: Name) => `${p.vorname} ${p.nachname}`.trim().replace(/\s+/g, ' ');
 const nameNorm = (p: Name) => norm(vollerName(p));
 
-const TITEL = new Set(['dr', 'prof', 'dipl', 'ing', 'herr', 'frau']);
+const TITEL = new Set(['dr', 'prof', 'dipl', 'ing', 'fh', 'herr', 'frau']);
 
 /** Wörter eines Namens für den Vergleich: ohne Titel, Umlaute und gleich klingende Schreibweisen vereinheitlicht. */
 function woerter(text: string): string[] {
@@ -114,30 +114,39 @@ const fastGleich = (a: string, b: string) => a === b || (Math.min(a.length, b.le
 /** Vornamen: Eine andere Endung ist ein anderer Name („Martin“/„Martina“, „Christian“/„Christiane“), kein Tippfehler. */
 const vornameFastGleich = (a: string, b: string) => fastGleich(a, b) && a.slice(-1) === b.slice(-1) && !(a !== b && (a.startsWith(b) || b.startsWith(a)));
 
+/** Wörter eines Namens, wie sie dastehen (klein, ohne Titel) – „Kathrin“ und „Katrin“ sind hier verschieden. */
+const genaueWoerter = (text: string) => norm(text).split(/[\s.,()-]+/).filter((w) => w && !TITEL.has(w));
+/** Die Teile eines Namens in ihrer Schreibweise, ohne Titel. */
+const teileVon = (text: string) => text.trim().split(/\s+/).filter((t) => genaueWoerter(t).length > 0);
+
 /** Gehören zum Nachnamen, wenn der ganze Name in „Name“ steht („Anna von Berg“). */
 const NAMENSZUSATZ = new Set(['von', 'van', 'vom', 'zu', 'zum', 'zur', 'de', 'den', 'der', 'di', 'da', 'del', 'la', 'le', 'el', 'al', 'ten', 'ter']);
 
 /**
  * Vor- und Nachname, auch wenn der ganze Name in „Name“ steht: „Dr. Anna von
  * Berg“ und „von Berg, Anna“ sind „Anna“ und „von Berg“. Ein einzelnes Wort ist
- * ein Nachname.
+ * ein Nachname. Bei mehr Wörtern ist das eine Annahme („Karin Müller
+ * Lüdenscheid“, „Planprüfung Süd“) – zum Vergleichen genügt sie.
  */
 function zerlegen(p: Name): { vor: string; nach: string } {
   if (p.vorname.trim()) return { vor: p.vorname.trim(), nach: p.nachname.trim() };
+  const trennen = (teile: string[]) => {
+    let beginn = Math.max(0, teile.length - 1);
+    while (beginn > 0 && NAMENSZUSATZ.has(teile[beginn - 1].toLowerCase())) beginn--;
+    return { vor: teile.slice(0, beginn).join(' '), nach: teile.slice(beginn).join(' ') };
+  };
   const [vorKomma, nachKomma] = p.nachname.split(',').map((t) => t.trim());
-  if (vorKomma && nachKomma) return { vor: nachKomma, nach: vorKomma };
-  const teile = p.nachname.trim().split(/\s+/).filter((t) => !TITEL.has(t.toLowerCase().replace(/\.$/, '')));
-  let beginn = teile.length - 1;
-  while (beginn > 0 && NAMENSZUSATZ.has(teile[beginn - 1].toLowerCase())) beginn--;
-  return { vor: teile.slice(0, Math.max(0, beginn)).join(' '), nach: teile.slice(Math.max(0, beginn)).join(' ') };
+  // „Anna Alt, Firma X“ ist kein vertauschter Name: Vor dem Komma steht schon ein ganzer
+  if (vorKomma && nachKomma && !trennen(teileVon(vorKomma)).vor) return { vor: nachKomma, nach: vorKomma };
+  return trennen(teileVon(p.nachname));
 }
 
-/** Wörter eines Namens, wie sie dastehen (klein, ohne Titel) – „Kathrin“ und „Katrin“ sind hier verschieden. */
-const genaueWoerter = (text: string) => norm(text).split(/[\s.,-]+/).filter((w) => w && !TITEL.has(w));
-
-/** Sagt der neue Text nichts, was der bisherige nicht ausführlicher sagt? Dasselbe Wort oder sein Anfangsbuchstabe. */
-const steckenIn = (neu: string, bisher: string) =>
-  genaueWoerter(neu).every((w) => genaueWoerter(bisher).some((b) => b === w || (w.length === 1 && b.startsWith(w))));
+/** Kürzt der neue Text den bisherigen nur ab („K. Vogel“ statt „Kathrin Vogel“)? */
+function nurAbgekuerzt(neu: string, bisher: string): boolean {
+  const [n, b] = [genaueWoerter(neu), genaueWoerter(bisher)];
+  const kurz = n.filter((w) => !b.includes(w));
+  return kurz.length > 0 && kurz.every((w) => w.length === 1 && b.some((x) => x.startsWith(w)));
+}
 
 /**
  * Wie nahe sich zwei Namen sind – für die Vorwahl bei gleicher E-Mail:
@@ -160,25 +169,49 @@ export function aehnlichkeit(a: Name, b: Name): 0 | 1 | 2 {
     return { vor: woerter(vor).join(' '), nach: woerter(nach).join(' ') };
   });
   if (fastGleich(ta.nach, tb.nach) && (!ta.vor || !tb.vor || vornameFastGleich(ta.vor, tb.vor))) return 2;
-  return ta.vor && tb.vor && vornameFastGleich(ta.vor, tb.vor) ? 1 : 0;
+  // Ohne eigenen Vornamen auf beiden Seiten steht dort vielleicht keiner: „Planprüfung Süd“ und „Planprüfung Nord“
+  const vornameBelegt = Boolean(a.vorname.trim() || b.vorname.trim());
+  return vornameBelegt && ta.vor && tb.vor && vornameFastGleich(ta.vor, tb.vor) ? 1 : 0;
 }
 
 /**
  * Der Name einer Person, nachdem eine Zeile der Datei für sie übernommen ist.
- * Fehlt der Vorname, ist er abgekürzt oder sind die Felder vertauscht („K.
- * Vogel“, „Vogel | Kathrin“), bleibt der vorhandene Name. Steht der volle Name in
- * „Name“, wird er zerlegt – sonst hieße „Marcus | Becker“ danach „Marcus | Markus
- * Becker“, und der nächste Import derselben Datei fände die Person nicht.
+ * Abgekürzt („K. Vogel“), mit vertauschten Feldern („Vogel | Kathrin“) oder ohne
+ * Vornamen lässt sie den vorhandenen Namen stehen. Steht der volle Name in
+ * „Name“, wird er nur aufgeteilt, wo die Grenze feststeht – am vorhandenen Vor-
+ * oder Nachnamen oder bei genau zwei Teilen –, sonst hieße „Marcus | Becker“
+ * danach „Marcus | Markus Becker“. Alles andere bleibt ungeteilt, ebenso jeder
+ * Name, der es bisher war („Planprüfung Süd“).
  */
 export function nameUebernehmen(bisher: Name, zeile: Name): Name {
-  const alt = { vorname: bisher.vorname, nachname: bisher.nachname };
+  const alt = { vorname: bisher.vorname.trim(), nachname: bisher.nachname.trim() };
   const neu = { vorname: zeile.vorname.trim(), nachname: zeile.nachname.trim() };
   if (!nameNorm(alt)) return neu;
   // Derselbe Name: Nennt die Zeile den Vornamen für sich, gilt ihre Aufteilung
   if (nameNorm(alt) === nameNorm(neu)) return neu.vorname ? neu : alt;
-  const [a, n] = [zerlegen(alt), zerlegen(neu)];
-  if (steckenIn(vollerName(neu), vollerName(alt)) && (!n.vor || steckenIn(a.nach, vollerName(neu)))) return alt;
-  return { vorname: steckenIn(n.vor, a.vor) ? a.vor : n.vor, nachname: n.nach || a.nach };
+  if (nurAbgekuerzt(vollerName(neu), vollerName(alt))) return alt;
+  if (neu.vorname) {
+    if (norm(neu.vorname) === norm(alt.nachname) && norm(neu.nachname) === norm(alt.vorname)) return alt;
+    return { vorname: nurAbgekuerzt(neu.vorname, alt.vorname) ? alt.vorname : neu.vorname, nachname: neu.nachname || alt.nachname };
+  }
+  const worte = genaueWoerter(vollerName(alt));
+  if (genaueWoerter(neu.nachname).every((w) => worte.includes(w))) return alt;
+  if (!alt.vorname) return neu;
+
+  const teile = teileVon(neu.nachname);
+  const gleich = (t: string[], text: string) => genaueWoerter(t.join(' ')).join(' ') === genaueWoerter(text).join(' ');
+  const grenzen = teile.map((_, i) => i).slice(1);
+  const vorNachname = grenzen.find((i) => gleich(teile.slice(i), alt.nachname));
+  if (vorNachname !== undefined) return { vorname: teile.slice(0, vorNachname).join(' '), nachname: alt.nachname };
+  const nachVorname = grenzen.find((i) => gleich(teile.slice(0, i), alt.vorname));
+  if (nachVorname !== undefined) return { vorname: alt.vorname, nachname: teile.slice(nachVorname).join(' ') };
+  // „Müller Lüdenscheid“ bei „Anna | Müller“: ein längerer Nachname
+  if (grenzen.some((i) => gleich(teile.slice(0, i), alt.nachname))) return { vorname: alt.vorname, nachname: neu.nachname };
+
+  const { vor, nach } = zerlegen(neu);
+  if (!vor) return { vorname: alt.vorname, nachname: nach };
+  if (teileVon(vor).length > 1) return neu;
+  return { vorname: nurAbgekuerzt(vor, alt.vorname) ? alt.vorname : vor, nachname: nach };
 }
 
 /** Name und E-Mail einer Person nach dem Import: ihre bisherigen und alle Zeilen, die sie meinen – spätere gelten. */

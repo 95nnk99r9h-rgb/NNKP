@@ -176,14 +176,13 @@ function fallHinweis(fall: PersonenFall, person: PersonenAngabe, danach: Persone
   return `${treffer} – ${aenderungen.length > 0 ? aenderungen.join(', ') : 'dieselbe Person'}`;
 }
 
-/** Auswahl in der Vorschau zu einem solchen Fall – wer gemeint ist, sagt sie nur bei mehreren; sonst nennt es der Hinweis. */
+/** Auswahl in der Vorschau zu einem solchen Fall – mit dem Namen: Schmal steht der Hinweis daneben außerhalb des Bilds. */
 function fallOptionen(fall: PersonenFall) {
-  const mehrere = fall.kandidaten.length > 1;
   return [
     ...fall.kandidaten.map((k) => ({
       value: k.kennung,
       label: [
-        mehrere ? `Wie ${k.name}${k.grund === 'name' && k.email ? ` (${k.email})` : ''}` : 'Dieselbe Person',
+        `Ist ${k.name}${k.grund === 'name' && k.email ? ` (${k.email})` : ''}`,
         k.grund === 'email' ? (k.andererName ? 'Name ändern' : '') : k.eigen ? '' : 'E-Mail ersetzen',
       ]
         .filter(Boolean)
@@ -254,7 +253,7 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
   const [over, setOver] = useState(false);
   const [fehler, setFehler] = useState('');
   const [datei, setDatei] = useState('');
-  // Die gelesene Datei (Datenzeilen und Spalten) und die Wahl je Zeile; die Vorschau entsteht daraus bei jedem Zeichnen
+  // Die gelesene Datei (Datenzeilen und Spalten) und die Wahl je Zeile; daraus entsteht die Vorschau
   const [roh, setRoh] = useState<{ zeilen: string[][]; spalten: Record<string, number> } | null>(null);
   /** Je Zeile der Vorschau (Index): Kennung der gewählten Funktion bzw. OHNE_FUNKTION; fehlt = wie erkannt. */
   const [wahl, setWahl] = useState<Record<number, string>>({});
