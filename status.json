@@ -1,17 +1,29 @@
 {
- "at": "2026-12-27T02:27:06Z",
+ "at": "2026-12-27T02:35:40Z",
  "runde": 2,
  "phase": "Umsetzen",
  "stufe": 4,
  "aktiv": [
   {
-   "name": "entwickler-schwer",
+   "name": "entwickler",
    "mit": "einstufer",
-   "tut": "berichtigt den Nachweis",
-   "seit": "2026-12-27T02:27:06Z"
+   "tut": "verhindert Doppelklick",
+   "seit": "2026-12-27T02:35:40Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T02:35:40Z",
+   "von": "chef",
+   "an": "entwickler",
+   "text": "Auftrag: Doppelklick"
+  },
+  {
+   "zeit": "2026-12-27T02:35:40Z",
+   "von": "entwickler-schwer",
+   "an": "chef",
+   "text": "Nachweis fertig"
+  },
   {
    "zeit": "2026-12-27T02:27:06Z",
    "von": "chef",
@@ -70,18 +82,6 @@
    "zeit": "2026-12-26T22:14:05Z",
    "von": "chef",
    "an": "tester-einsteiger",
-   "text": "Auftrag Runde 2"
-  },
-  {
-   "zeit": "2026-12-26T22:14:05Z",
-   "von": "chef",
-   "an": "tester-projektleiter",
-   "text": "Auftrag Runde 2"
-  },
-  {
-   "zeit": "2026-12-26T22:14:05Z",
-   "von": "chef",
-   "an": "tester-planlaufmanager",
    "text": "Auftrag Runde 2"
   }
  ],
