@@ -1,23 +1,41 @@
 {
- "at": "2026-12-27T08:20:15Z",
+ "at": "2026-12-27T08:21:01Z",
  "runde": 5,
- "phase": "Prüfen",
- "stufe": 2,
+ "phase": "Abnahme",
+ "stufe": 5,
  "aktiv": [
+  {
+   "name": "abnahme-code",
+   "mit": "entwickler-schwer",
+   "tut": "liest die Änderungen",
+   "seit": "2026-12-27T08:21:01Z"
+  },
+  {
+   "name": "abnahme-nutzer",
+   "mit": "entwickler-schwer",
+   "tut": "prüft Datumsfelder",
+   "seit": "2026-12-27T08:21:01Z"
+  },
   {
    "name": "pruefer-befunde",
    "mit": "chef",
    "tut": "stellt 15 Punkte nach",
    "seit": "2026-12-27T08:20:15Z"
-  },
-  {
-   "name": "entwickler-schwer",
-   "mit": "chef",
-   "tut": "korrigiert Eingaben",
-   "seit": "2026-12-27T08:06:55Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T08:21:01Z",
+   "von": "entwickler-schwer",
+   "an": "abnahme-nutzer",
+   "text": "Datumsfelder fertig"
+  },
+  {
+   "zeit": "2026-12-27T08:21:01Z",
+   "von": "entwickler-schwer",
+   "an": "abnahme-code",
+   "text": "Datumsfelder fertig"
+  },
   {
    "zeit": "2026-12-27T08:20:15Z",
    "von": "tester-planlaufmanager",
@@ -77,18 +95,6 @@
    "von": "chef",
    "an": "GitHub",
    "text": "Runde 4 ist online"
-  },
-  {
-   "zeit": "2026-12-27T07:59:33Z",
-   "von": "abnahme-nutzer",
-   "an": "chef",
-   "text": "dreimal 5 von 5"
-  },
-  {
-   "zeit": "2026-12-27T07:59:33Z",
-   "von": "abnahme-code",
-   "an": "chef",
-   "text": "Noten 5, 4 und 5"
   }
  ],
  "ergebnis": ""
