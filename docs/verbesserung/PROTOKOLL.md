@@ -3,6 +3,26 @@
 Neueste Runde oben. Je Runde: Datum, Schwerpunkt, Befunde (gemeldet / bestätigt), umgesetzte Punkte
 mit den Noten der beiden Abnahmen, Zurückgenommenes mit Grund, Pull Request.
 
+## Runde 10 – 27.12.2026
+
+**Schwerpunkt:** Terminnachweis (aus dem Backlog, ohne neue Tests).
+
+**Befunde:** keine neuen gemeldet; umgesetzt sind zwei bestätigte Punkte aus Runde 9.
+
+| Umgesetzt | Code | Nutzer |
+| --- | --- | --- |
+| „Kalender geändert“ rechnet dem Auftraggeber keine freien Tage mehr zu, die zwischen Ist und Soll eines vorzeitig erledigten Schritts liegen; der Zeitgewinn bleibt, wie er beim Erledigen war. Gesamtverzug und Termine unverändert (Nr. 87) | 4 | 5 |
+| Terminnachweis in Karte und PDF verständlicher: „… endet n Arbeitstage früher als geplant“, gezählte Zeitgewinne immer sichtbar, nicht gezählte grau und erklärt, Grund einer Zuordnung von Hand beim Posten (Nr. 90) | 5 | 5 |
+
+**Nachgebessert:** Beide Punkte einmal (Nr. 87 zuerst Code 3): Ein früherer Durchlauf des ersten Schritts zeigte in
+Planlauf und Langfassung eine andere Abweichung als im Terminnachweis. Bei Nr. 90 blieb ein gezählter Zeitgewinn
+versteckt, wenn der Planlauf insgesamt im Verzug ist, und ein Zusatz stimmte nicht in jedem Fall.
+
+**Nicht geheilt:** Was in vorhandenen Planläufen schon falsch zugerechnet ist, bleibt – die freien Tage beim Erledigen
+sind dort nicht bekannt.
+
+**Zurückgenommen:** nichts. **Offen:** Backlog Nr. 104 und 105 neu.
+
 ## Runde 9 – 27.12.2026
 
 **Schwerpunkt:** Terminnachweis, Terminrechner, Prognose (erstmals getestet, alle drei Tester; Daten-Fassung 24).

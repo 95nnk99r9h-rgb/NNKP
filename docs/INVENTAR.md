@@ -406,12 +406,19 @@ Seiten + Seite fehlt − Zeitgewinn; ein Rest ist „Nicht erklärt“);
 „Verzug je Ausführung“ mit Posten (`POSTEN_ART_LABEL`: Fristüberschreitung,
 Nacharbeit, Planänderung, Soll von Hand, Übergabelücke, Erster Termin
 verschoben, Nacharbeit (paralleler Block), Zeitgewinn, Kalender geändert; ohne Posten „Kein
-Verzug – der Planlauf liegt im Basisplan.“, bei einem abgebrochenen Lauf „Bis zum Abbruch kein
-Verzug.“; ein beim Abbruch überfälliger Schritt trägt „offen bei Abbruch“, Zustand
+Verzug – der Planlauf liegt im Basisplan.“ (nur bei Gesamtverzug 0, sonst „Keine Ausführung mit gezähltem Verzug.“), bei einem abgebrochenen Lauf „Bis zum Abbruch kein
+Verzug.“, bei früherem Ende stets „Kein Verzug – der Planlauf endet … früher als geplant.“ –
+abgeschlossen „endete“, neben gezähltem Verzug „Insgesamt kein Verzug – …“, `keinVerzugText`;
+gezählte Posten und Zeitgewinne stehen ohne Aufklappen da, `postenGruppen`; ein nicht gezählter
+Zeitgewinn gedämpft mit „(läuft parallel – zählt nur, soweit der ganze Block früher fertig ist)“,
+`postenTeile`; Grund einer Zuordnung als „Von Hand: … – …“ unter den Posten,
+`zuordnungsGruende`; Texte in Karte und PDF gleich); ein beim Abbruch überfälliger Schritt trägt „offen bei Abbruch“, Zustand
 `offen_bei_abbruch` in `nachweis.ts`). „Kalender geändert“
 ist die Verschiebung durch seit dem Basisplan geänderte freie Tage des Projekts – sie zählt zum
 Auftraggeber: das Ende des Basisplans mit den heutigen freien Tagen nachgerechnet,
-verrechnet mit dem festgehaltenen Soll erledigter Ausführungen (`kalenderLauf` in
+verrechnet mit dem festgehaltenen Soll erledigter Ausführungen (vor dem Soll erledigte mit dem
+Abstand von damals: `RunStep.vorSollFest`, gesetzt und zurückgenommen von `recalcSollDaten` und – an
+früheren Durchläufen – `historieFesthalten` in `engine.ts`, nicht am ersten Schritt mit Eingang Soll, gelesen über `abweichungVomSoll` in `zaehlweise.ts`; `kalenderLauf` in
 `Terminnachweis`, `nachweis.ts`; bei einem Lauf aus der Zeit vor Fassung 20 in Kalendertagen
 steckt darin auch der Unterschied der Zählweise). Beendete Läufe zählen überall mit den freien
 Tagen, die beim Beenden galten (`PlanRun.freieTageFest`, gesetzt und beim Wieder öffnen entfernt
@@ -446,7 +453,7 @@ Ausführungen und Erinnerungen die Firma in Klammern (`personMitFirma` in `nachw
 als Excel“ mit den Blättern „Ausführungen“, „Verzug je Seite“, „Erinnerungen“ und
 „Protokoll“ und „Nachweis als PDF“: Dialog „Terminnachweis als PDF“
 (`NachweisPdfDialog`; Haken je Kapitel „Übersicht“, „Verzug je Ausführung“ – darunter „Auch
-aufgefangene Posten und Zeitgewinne (…)“ –, „Ursache der Nacharbeit“, „Basisplan“,
+aufgefangene Posten und nicht gezählte Zeitgewinne (…)“ –, „Ursache der Nacharbeit“, „Basisplan“,
 „Ausführungen“, „Erinnerungen“, „Protokoll“; leere Kapitel fehlen, Abgewähltes merkt sich die
 Seite; „Welche Kapitel soll die PDF enthalten? Der Kopf mit Projekt, Stand, Basisplan, Ende und Gesamtverzug steht immer darin.“ – der Kopf nennt „Basisplan vom … · geplantes Ende …“ bzw. „Ohne Basisplan“, „Ende“ bzw. „Ende voraussichtlich“ und „Gesamtverzug …“), dann „PDF erstellen“ (`nachweisHtml` mit `NACHWEIS_STIL` über `druckeHtml`, Logo oben
 rechts über `logoImSeitenrand` und `DRUCK_LOGO` aus `src/shared/print.ts`; Meldung
@@ -1020,7 +1027,7 @@ Verwendet werden ausschließlich die von Vite bereitgestellten Werte:
    ein Bestand gar keine Vorlage mehr, kommen nur die zurück, die kein Löschvermerk nennt.
    Fassung 24 hält an beendeten Planläufen die freien Tage des Projekts fest
    (`freieTageFesthalten`, aufgerufen aus `durchrechnen` – auch für Sicherungen und Demodaten);
-   ihre Zahlen bleiben.
+   ihre Zahlen bleiben. `vorSollFest` entsteht ebenso beim Laden, ohne eigene Fassung.
    Stammdatenfassung 7 stellt den Bestand auf den
    Funktionskatalog um (`funktionenAufKatalogUmstellen` in
    `src/bereiche/planlauf/store/katalogUmstellung.ts`, aufgerufen aus

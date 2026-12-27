@@ -1596,7 +1596,11 @@ Block. Ein Gesamtverzug fehlt, weil es kein Ende gibt. Der Lauf behält sein Ein
 es am Eintrag später geändert wird (nicht bei Läufen, die eine frühere Fassung abgebrochen hat). **Kalender geändert** ist die Verschiebung, weil sich die Feiertage oder freien Tage des
 Projekts seit dem Basisplan geändert haben: Das Ende des Basisplans wird dafür mit den heutigen
 freien Tagen nachgerechnet und mit dem beim Erledigen festgehaltenen Soll erledigter Schritte
-verrechnet – übrig bleibt, was die Änderung an offenen Schritten verschiebt. **Beendete Planläufe
+verrechnet – übrig bleibt, was die Änderung an offenen Schritten verschiebt.
+Freie Tage zwischen Ist und Soll eines vor dem Soll erledigten Schritts hat niemand gebraucht: Sein
+Zeitgewinn bleibt, wie er beim Erledigen war, auch wenn sie danach eingetragen oder entfernt werden
+(im Planlauf „… vor dem Soll“ und in der Langfassung ebenso; nicht bei einem Soll von Hand und beim
+Eingang Soll des ersten Schritts – das sind feste Daten). **Beendete Planläufe
 zählen mit den freien Tagen, die beim Beenden galten**: Was danach eingetragen oder entfernt wird,
 ändert ihren Nachweis nicht. Wird ein abgeschlossener Planlauf wieder geöffnet, gelten bis zum
 erneuten Abschluss die heutigen; erledigte Schritte behalten auch dann ihr Soll. Ein abgebrochener Lauf hat keine Zeile „Kalender geändert“ für den Lauf als Ganzes,
@@ -1607,13 +1611,20 @@ er als eigene Zeile „Kalender geändert“ mit „Freie Tage des Projekts seit
 und der Marke „Auftraggeber … AT“ (weniger Tage – entfallene freie Tage – als „… gewonnen“, also
 Zeitgewinn); diese Zeile lässt sich nicht umordnen. Im parallelen Block ist es ein Posten an der
 Ausführung („Soll mit den damaligen freien Tagen festgehalten“, vorbelegt Auftraggeber). „Basis neu
-festlegen …“ braucht es dafür nicht. Es gilt Gesamtverzug = Summe der Seiten + Seite fehlt −
+festlegen …“ braucht es dafür nicht. Endet der Planlauf früher als im
+Basisplan, sagt der Nachweis „Kein Verzug – der Planlauf endet n Arbeitstage früher als geplant.“
+(steht daneben gezählter Verzug: „Insgesamt kein Verzug – …“). Gezählte Posten und Zeitgewinne
+stehen immer ohne Aufklappen da, ihre Zeilen ergeben den Gesamtverzug. Ein Zeitgewinn im parallelen
+Zweig, der nicht für sich zählt, steht gedämpft mit „(läuft parallel – zählt nur, soweit der ganze
+Block früher fertig ist)“.
+Es gilt Gesamtverzug = Summe der Seiten + Seite fehlt −
 Zeitgewinn; ein Rest erscheint als *Nicht erklärt* (etwa wenn seit dem
 Basisplan ein Schritt des Basisplans entfiel).
 
 Die **Ursache der Nacharbeit** lässt sich je Entscheidung einer Seite zuordnen (ohne Wahl gilt und
 heißt sie „Planer“), mit **Zuordnen …**
-der Verzug einer Ausführung von Hand auf die Seiten verteilen (Grund Pflicht; erst wenn der Schritt
+der Verzug einer Ausführung von Hand auf die Seiten verteilen (Grund Pflicht, er steht danach als „Von Hand: … – Grund“ unter den Posten,
+in Karte und PDF; erst wenn der Schritt
 ansteht – bis dahin steht dort „Zuordnen, sobald der Schritt ansteht“ bzw. eine schon gespeicherte
 Zuordnung) und mit **Basis neu
 festlegen …** der Basisplan erneuern (Grund Pflicht). Der Dialog sagt vorher, was das bewirkt: Der
@@ -1632,8 +1643,8 @@ Mailänder Consult). Im Kopf stehen immer – auch ohne das Kapitel *Übersicht*
 und Stand sowie Basisplan (Tag der Festlegung, geplantes Ende), Ende bzw. voraussichtliches Ende
 und Gesamtverzug („Basisplan vom … · geplantes Ende … · Ende voraussichtlich … · Gesamtverzug …“;
 ohne Basisplan „Ohne Basisplan“). Darunter der Nachweis wie in der Karte – *Übersicht* (Kennzahlen, Hinweise),
-*Verzug je Ausführung* mit denselben Abzeichen (aufgefangene Posten und Zeitgewinne auf Wunsch,
-vorgewählt, wenn sie in der Karte aufgeklappt sind), *Ursache der Nacharbeit* und *Basisplan* –,
+*Verzug je Ausführung* mit denselben Abzeichen (aufgefangene Posten und nicht gezählte
+Zeitgewinne auf Wunsch, vorgewählt, wenn sie in der Karte aufgeklappt sind), *Ursache der Nacharbeit* und *Basisplan* –,
 darunter die Tabellen *Ausführungen*, *Erinnerungen* und *Protokoll*; gestaltet wie der PDF-Export
 der Planläufe.
 
