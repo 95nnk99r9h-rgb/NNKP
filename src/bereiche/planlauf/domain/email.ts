@@ -11,6 +11,7 @@ import { mitlaufendePlaene, paketVon } from './uebersicht';
 import {
   INDEX_LABEL,
   VERSAND_ANLIEGEN_LABEL,
+  istAktuellerLauf,
   type AppData,
   type Contact,
   type EmailTemplate,
@@ -65,6 +66,13 @@ export const PLATZHALTER: Platzhalter[] = [
     'plan',
     '„im Projekt „Name“ (Nummer)“ – ohne Nummer nur mit dem Namen',
     'im Projekt „Ausbaustrecke Nordkreuz“ (2026-014)',
+  ),
+  P(
+    'plan.bezeichnung',
+    'Plan mit Index',
+    'plan',
+    'Plannummer, Titel und Index in einem – beim Planverzeichnis „(Ausgabe 2)“; was fehlt, entfällt samt Strich bzw. Klammer',
+    'NK-KIB-PLV-001 – Planverzeichnis Überbau (Ausgabe 2)',
   ),
   P('plan', 'Plantitel', 'plan', 'Titel von Plan / Paket / Verzeichnis', 'Planverzeichnis Überbau'),
   P('plan.nummer', 'Plannummer', 'plan', 'Plannummer', 'NK-KIB-PLV-001'),
@@ -150,7 +158,9 @@ export interface MailKontext {
 
 export function werteFuerKontext(ctx: MailKontext): Record<string, string> {
   const { project, run, step, contact, data } = ctx;
-  const doc = data.documents.find((d) => d.id === run.documentId);
+  const eintrag = data.documents.find((d) => d.id === run.documentId);
+  // Ein abgelöster oder abgebrochener Lauf nennt seinen eigenen Index, nicht den heutigen des Eintrags
+  const doc = eintrag && !istAktuellerLauf(run) ? { ...eintrag, index: run.index } : eintrag;
   // Frist und Verzug wie im Terminnachweis: Arbeitstage ohne die freien Tage des Projekts
   const rahmen = zeitrahmen(project);
   const verzug = verzugBisHeute(step, rahmen);
@@ -163,6 +173,7 @@ export function werteFuerKontext(ctx: MailKontext): Record<string, string> {
     projekt: project.name,
     'projekt.nummer': project.nummer,
     projekte: projekteText(project),
+    'plan.bezeichnung': planBezeichnung(doc),
     plan: doc?.titel ?? '',
     'plan.nummer': doc?.nummer ?? '',
     'plan.index': doc?.index ?? '',
@@ -364,13 +375,22 @@ export interface SammelPosten {
 /** „ (Index C)“ bzw. beim Planverzeichnis „ (Ausgabe 2)“ hinter dem Namen eines Eintrags; ohne Index leer. */
 const indexZusatz = (d: Pick<PlanDocument, 'kind' | 'index'>) => (d.index.trim() ? ` (${INDEX_LABEL[d.kind]} ${d.index.trim()})` : '');
 
+/**
+ * {{plan.bezeichnung}}: „Plancodierung – Titel (Index C)“, beim Planverzeichnis
+ * „(Ausgabe 2)“ – ohne Nummer oder Titel ohne Strich, ohne Index ohne Klammer.
+ */
+export function planBezeichnung(doc: Pick<PlanDocument, 'kind' | 'nummer' | 'titel' | 'index'> | undefined): string {
+  if (!doc) return '';
+  return ([doc.nummer.trim(), doc.titel.trim()].filter(Boolean).join(' – ') + indexZusatz(doc)).trim();
+}
+
 /** Eine Zeile der Liste: „• Plancodierung – Titel (Index C): Schritt, Soll 14.03.2026 (3 Arbeitstage überfällig)“. */
 function listenZeile(
   posten: { step: RunStep; doc: Pick<PlanDocument, 'kind' | 'nummer' | 'titel' | 'index'> | undefined },
   verzug?: number,
 ): string {
   const { step, doc } = posten;
-  const plan = doc ? [doc.nummer, doc.titel].filter(Boolean).join(' – ') + indexZusatz(doc) : '';
+  const plan = planBezeichnung(doc);
   const ueber = verzug && verzug > 0 ? ` (${tageText(verzug)} überfällig)` : '';
   return `• ${plan ? `${plan}: ` : ''}${step.name}, Soll ${formatDate(step.sollDatum)}${ueber}`;
 }

@@ -754,22 +754,94 @@ der Plan {{plan.nummer}} – {{plan}} wurde am {{heute}} mit der Freigabe-Nr. {{
 };
 
 /**
- * Stellt mitgelieferte Vorlagen auf ihren heutigen Text um (`standardVorlagen`),
- * wenn ihr Text noch genau einem früher mitgelieferten aus `frueher` entspricht
- * (Zeilenenden und Leerraum am Ende zählen nicht); Name, Anlass und Betreff
+ * Betreffe der mitgelieferten E-Mail-Vorlagen bis Daten-Fassung 22, soweit sie
+ * sich mit Fassung 23 geändert haben (Plan mit Index, {{plan.bezeichnung}}); sie
+ * lauteten in allen früheren Fassungen gleich. Nicht aus `standardVorlagen` ableiten.
+ */
+const VORLAGENBETREFFE_BIS_FASSUNG22: Record<ID, string[]> = {
+  'mail-erinnerung': ['[{{projekt.nummer}}] Erinnerung: {{schritt}} – {{plan.nummer}} (fällig {{soll}})'],
+  'mail-ueberfaellig': ['[{{projekt.nummer}}] Überfällig ({{verzug}} Verzug): {{schritt}} – {{plan.nummer}}'],
+  'mail-freigabe': ['[{{projekt.nummer}}] Freigabe: {{plan.nummer}} – {{plan}}'],
+  'mail-uebergabe': ['[{{projekt.nummer}}] Planversand: {{plan.nummer}} – {{plan}}'],
+  'mail-rueckmeldung': ['[{{projekt.nummer}}] Überarbeitung erforderlich: {{plan.nummer}} – {{plan}}'],
+};
+
+/**
+ * Texte der mitgelieferten E-Mail-Vorlagen in Daten-Fassung 22, soweit sie sich
+ * mit Fassung 23 geändert haben: Sie nannten den Plan ohne Index. Wie
+ * VORLAGENTEXTE_BIS_FASSUNG19 nicht aus `standardVorlagen` ableiten.
+ */
+const VORLAGENTEXTE_FASSUNG22: Record<ID, string[]> = {
+  'mail-erinnerung': [
+    `{{anrede}}
+
+im Projekt „{{projekt}}“ ({{projekt.nummer}}) steht der Prozessschritt „{{schritt}}“ für den Planlauf „{{planlauf}}“ aus.
+
+  Plan:        {{plan.nummer}} – {{plan}}
+  Gewerk:      {{plan.gewerk}}
+  Ihre Rolle:  {{rolle}}
+  Soll-Termin: {{soll}} ({{frist}})
+
+Bitte geben Sie uns bis zum genannten Termin eine kurze Rückmeldung, damit der weitere Planlauf eingehalten werden kann.`,
+  ],
+  'mail-ueberfaellig': [
+    `{{anrede}}
+
+der Prozessschritt „{{schritt}}“ im Projekt „{{projekt}}“ ({{projekt.nummer}}) ist überfällig – Verzug: {{verzug}}.
+
+  Plan:        {{plan.nummer}} – {{plan}}
+  Gewerk:      {{plan.gewerk}}
+  Ihre Rolle:  {{rolle}}
+  Soll-Termin: {{soll}}
+
+Da der weitere Planlauf hiervon abhängt, bitten wir um Erledigung bis spätestens Ende dieser Woche oder um eine kurze Information, bis wann mit der Rückmeldung zu rechnen ist.`,
+  ],
+  'mail-freigabe': [
+    `{{anrede}}
+
+der Plan {{plan.nummer}} – {{plan}} wurde am {{freigabe.datum}} mit der Freigabe-Nr. {{freigabe.nr}} freigegeben und kann der Bauausführung zugrunde gelegt werden.`,
+  ],
+  'mail-uebergabe': [
+    `{{anrede}}
+
+anbei erhalten Sie den Plan {{plan.nummer}} – {{plan}} aus dem Planlauf „{{planlauf}}“ zur weiteren Bearbeitung.
+
+Wir bitten um Rückmeldung bis zum {{soll}}.`,
+  ],
+  'mail-rueckmeldung': [
+    `{{anrede}}
+
+im Projekt „{{projekt}}“ ({{projekt.nummer}}) hat der Prozessschritt „{{ausloeser.schritt}}“ für den Plan {{plan.nummer}} – {{plan}} das Ergebnis „{{ausloeser.antwort}}“ ergeben ({{ausloeser.person}}, {{ausloeser.datum}}).
+
+Die Prüfvermerke stellen wir Ihnen mit den geprüften Unterlagen bereit. Bitte arbeiten Sie die Vermerke ein und legen Sie den überarbeiteten Plan bis zum {{soll}} erneut vor.`,
+  ],
+};
+
+/**
+ * Stellt mitgelieferte Vorlagen auf ihren heutigen Text und – mit `betreffe` –
+ * Betreff um (`standardVorlagen`), jeden für sich und nur, wenn er noch genau
+ * einem früher mitgelieferten aus `texte` bzw. `betreffe` entspricht
+ * (Zeilenenden und Leerraum am Ende zählen nicht); Name und Anlass
  * bleiben. Selbst angelegte und geänderte Vorlagen bleiben, wie sie sind.
  * Idempotent: Ein umgestellter Text steht nicht in der Tabelle, ohne Treffer
  * kommt derselbe Bestand zurück.
  */
-function mitgelieferteTexteUmstellen(daten: AppData, frueher: Record<ID, string[]>): AppData {
-  const aktuell = new Map(standardVorlagen().map((v) => [v.id, v.text]));
+function mitgelieferteTexteUmstellen(
+  daten: AppData,
+  texte: Record<ID, string[]>,
+  betreffe: Record<ID, string[]> = {},
+): AppData {
+  const aktuell = new Map(standardVorlagen().map((v) => [v.id, v]));
   const normal = (text: string) => text.replace(/\r\n/g, '\n').trimEnd();
   let geaendert = false;
   const emailVorlagen = daten.emailVorlagen.map((v) => {
     const neu = aktuell.get(v.id);
-    if (neu === undefined || v.text === neu || !(frueher[v.id] ?? []).includes(normal(v.text))) return v;
+    if (!neu) return v;
+    const text = (texte[v.id] ?? []).includes(normal(v.text)) ? neu.text : v.text;
+    const betreff = (betreffe[v.id] ?? []).includes(normal(v.betreff)) ? neu.betreff : v.betreff;
+    if (text === v.text && betreff === v.betreff) return v;
     geaendert = true;
-    return { ...v, text: neu };
+    return { ...v, betreff, text };
   });
   return geaendert ? { ...daten, emailVorlagen } : daten;
 }
@@ -795,6 +867,17 @@ function vorlagenOhneGruss(daten: AppData): AppData {
  */
 function vorlageFreigabeFassung21(daten: AppData): AppData {
   return mitgelieferteTexteUmstellen(daten, VORLAGENTEXTE_FASSUNG20);
+}
+
+/**
+ * Fassung 23 (Nr. 66): Erinnerung, Mahnung, „Freigabe erteilt“, „Versand /
+ * Übergabe“ und „Rückmeldung mit Prüfvermerken“ nennen den Plan in Betreff und
+ * Text mit Index bzw. Ausgabe ({{plan.bezeichnung}}) – Betreff und Text je für
+ * sich, nur bei unverändertem Stand der Fassung 22. Idempotent wie
+ * `mitgelieferteTexteUmstellen`.
+ */
+function vorlagenMitIndexFassung23(daten: AppData): AppData {
+  return mitgelieferteTexteUmstellen(daten, VORLAGENTEXTE_FASSUNG22, VORLAGENBETREFFE_BIS_FASSUNG22);
 }
 
 /** Schrittname, an dessen E-Mail-Regeln R-41 die Vorlage „Rückmeldung mit Prüfvermerken“ hinterlegt. */
@@ -871,6 +954,8 @@ function rueckmeldungsVorlageInWorkflows(daten: AppData): AppData {
  * (`pflichtenheftFassung20`).
  * Ab Fassung 21: „Freigabe erteilt“ mit dem Tag der Freigabe statt {{heute}},
  * wo der Text der Fassung 20 unverändert steht (`vorlageFreigabeFassung21`).
+ * Ab Fassung 23: mitgelieferte Vorlagen nennen den Plan mit Index, wo Betreff
+ * bzw. Text der Fassung 22 unverändert steht (`vorlagenMitIndexFassung23`).
  */
 function migriere(daten: AppData): AppData {
   if (daten.version === DATEN_VERSION) return ohneFarbmodus(daten);
@@ -1092,6 +1177,8 @@ function migriere(daten: AppData): AppData {
   gehoben = ohneProjektstatus(gehoben);
   // Fassung 22: Prüfberichte werden nicht gespeichert, nur als PDF erzeugt
   gehoben = ohnePruefberichte(gehoben);
+  // Fassung 23 – Nr. 66: mitgelieferte Vorlagen nennen den Plan mit Index, Betreff und Text je für sich
+  gehoben = vorlagenMitIndexFassung23(gehoben);
   return gehoben;
 }
 
