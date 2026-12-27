@@ -1,17 +1,23 @@
 {
- "at": "2026-12-27T22:49:29Z",
+ "at": "2026-12-27T23:01:20Z",
  "runde": 13,
- "phase": "Prüfen",
- "stufe": 2,
+ "phase": "Einstufen",
+ "stufe": 3,
  "aktiv": [
   {
-   "name": "pruefer-befunde",
-   "mit": "einstufer",
-   "tut": "stellt Befunde nach",
-   "seit": "2026-12-27T22:49:29Z"
+   "name": "einstufer",
+   "mit": "chef",
+   "tut": "bewertet Befunde",
+   "seit": "2026-12-27T23:01:20Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T23:01:20Z",
+   "von": "pruefer-befunde",
+   "an": "einstufer",
+   "text": "alle Befunde geprüft"
+  },
   {
    "zeit": "2026-12-27T22:49:29Z",
    "von": "chef",
@@ -77,12 +83,6 @@
    "von": "abnahme-code",
    "an": "entwickler-schwer",
    "text": "Sonderfall gefunden"
-  },
-  {
-   "zeit": "2026-12-27T19:17:27Z",
-   "von": "entwickler",
-   "an": "abnahme-nutzer",
-   "text": "Dialog fertig"
   }
  ],
  "ergebnis": "Runde 12: 3 Punkte online"
