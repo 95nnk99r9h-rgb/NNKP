@@ -1,23 +1,35 @@
 {
- "at": "2026-12-27T03:56:23Z",
+ "at": "2026-12-27T03:58:16Z",
  "runde": 3,
- "phase": "Umsetzen",
- "stufe": 4,
+ "phase": "Abnahme",
+ "stufe": 5,
  "aktiv": [
   {
    "name": "abnahme-code",
-   "mit": "entwickler-schwer",
-   "tut": "prüft Terminrechnung",
+   "mit": "entwickler",
+   "tut": "liest beide Änderungen",
    "seit": "2026-12-27T03:51:04Z"
   },
   {
-   "name": "entwickler",
-   "mit": "chef",
-   "tut": "verbessert die Suche",
-   "seit": "2026-12-27T03:51:04Z"
+   "name": "abnahme-nutzer",
+   "mit": "entwickler",
+   "tut": "prüft im Browser",
+   "seit": "2026-12-27T03:58:16Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T03:58:16Z",
+   "von": "entwickler",
+   "an": "abnahme-code",
+   "text": "Suche fertig"
+  },
+  {
+   "zeit": "2026-12-27T03:58:16Z",
+   "von": "entwickler",
+   "an": "abnahme-nutzer",
+   "text": "Suche fertig"
+  },
   {
    "zeit": "2026-12-27T03:56:23Z",
    "von": "einstufer",
@@ -77,18 +89,6 @@
    "von": "chef",
    "an": "alle",
    "text": "Runde 2 ist online"
-  },
-  {
-   "zeit": "2026-12-27T03:18:12Z",
-   "von": "chef",
-   "an": "abnahme-nutzer",
-   "text": "Sperre verfeinert"
-  },
-  {
-   "zeit": "2026-12-27T03:18:12Z",
-   "von": "abnahme-nutzer",
-   "an": "chef",
-   "text": "bestanden: 5, 4, 5"
   }
  ],
  "ergebnis": ""
