@@ -1611,7 +1611,10 @@ er als eigene Zeile „Kalender geändert“ mit „Freie Tage des Projekts seit
 und der Marke „Auftraggeber … AT“ (weniger Tage – entfallene freie Tage – als „… gewonnen“, also
 Zeitgewinn); diese Zeile lässt sich nicht umordnen. Im parallelen Block ist es ein Posten an der
 Ausführung („Soll mit den damaligen freien Tagen festgehalten“, vorbelegt Auftraggeber). „Basis neu
-festlegen …“ braucht es dafür nicht. Endet der Planlauf früher als im
+festlegen …“ braucht es dafür nicht. Nachgerechnet wird der Basisplan ohne später eingefügte Schritte:
+Ein eingefügter Schritt verschiebt ihn nicht, er zählt als „Zusätzlicher Schritt“ beim Auftraggeber –
+auch vor dem ersten, wenn es kein Eingang Soll gibt. (Springt eine eingefügte Entscheidung mit jeder
+Antwort an einen selbst gewählten Schritt, kann ein kleiner Rest bleiben.) Endet der Planlauf früher als im
 Basisplan, sagt der Nachweis „Kein Verzug – der Planlauf endet n Arbeitstage früher als geplant.“
 (steht daneben gezählter Verzug: „Insgesamt kein Verzug – …“). Gezählte Posten und Zeitgewinne
 stehen immer ohne Aufklappen da, ihre Zeilen ergeben den Gesamtverzug. Ein Zeitgewinn im parallelen
@@ -1626,8 +1629,11 @@ heißt sie „Planer“), mit **Zuordnen …**
 der Verzug einer Ausführung von Hand auf die Seiten verteilen (Grund Pflicht, er steht danach als „Von Hand: … – Grund“ unter den Posten,
 in Karte und PDF; erst wenn der Schritt
 ansteht – bis dahin steht dort „Zuordnen, sobald der Schritt ansteht“ bzw. eine schon gespeicherte
-Zuordnung) und mit **Basis neu
-festlegen …** der Basisplan erneuern (Grund Pflicht). Der Dialog sagt vorher, was das bewirkt: Der
+Zuordnung). Der Dialog nennt die Vorbelegung ohne Zuordnung von Hand („Vorbelegt: …“) und während der
+Eingabe, wie viele Tage danach bei welcher Seite liegen („Danach: Planer 3 AT · Prüfer 1 AT“). Es
+zählen nur ganze Tage; unlesbare Tage, Tage ohne Grund und ein Grund ohne Tage stehen als Meldung am
+Feld und sperren das Speichern. Sind alle Felder leer, gilt nach dem Speichern wieder die Vorbelegung.
+Mit **Basis neu festlegen …** lässt sich der Basisplan erneuern (Grund Pflicht). Der Dialog sagt vorher, was das bewirkt: Der
 neue Basisplan wird mit dem heutigen Stand berechnet – Beginn am Eingang Soll des Eintrags (ohne
 Eingang Soll am Start), mit den heutigen Schritten, Fristen und freien Tagen (an einem abgeschlossenen
 Planlauf mit den freien Tagen bei seinem Abschluss) –, und er zeigt

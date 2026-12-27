@@ -573,7 +573,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     `schrittStatusSetzen` und rechnet mit `recalcSollDaten`, also ohne eigene Regeln; der Basisplan
     (`basisplanFestlegen`) beginnt am früheren Datum aus Start und Eingang Soll – der erste Schritt
     endet so genau am Eingang Soll, auch in einem später angelegten Lauf; `eingangSollDesBasisplans`
-    nennt sein Eingang Soll, `basisplanEnde` rechnet sein Ende mit den heutigen freien Tagen nach (bei beendeten Läufen den festgehaltenen),
+    nennt sein Eingang Soll, `basisplanEnde` rechnet sein Ende mit den heutigen freien Tagen nach (bei beendeten Läufen den festgehaltenen) –
+    ohne später eingefügte Schritte; den Weg durch sie bestimmt allein `zielDesEingefuegten` –,
     `basisVerlegen` legt ihn auf ein neues Eingang Soll (Fristen, Festlegung und Grund bleiben;
     lässt sich das Ende nicht nachrechnen, bleibt er unverändert),
   * `domain/nachweis.ts` Terminnachweis (Verzug gegenüber dem Basisplan je Seite; der Basisplan
@@ -590,7 +591,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     künftigen Schritten und in parallelen Zweigen (Posten „Soll von Hand gesetzt“ mit der Seite der
     Funktion; an einem noch nicht begonnenen Schritt frühestens ab dessen Eingang, `sollGezaehlt`); „Ursache der Nacharbeit“ ohne festgelegten Wert zählt beim Planer; Personen stehen
     mit Firma (`personMitFirma` – Firma aus dem heutigen Kontakt, nur bei gleichem Namen).
-    Gesamtverzug = Seiten + Seite fehlt − Zeitgewinn, ein Rest ist `nichtErklaert`. Ein abgebrochener
+    Gesamtverzug = Seiten + Seite fehlt − Zeitgewinn, ein Rest ist `nichtErklaert`.
+    Wie sich die gezählten Tage einer Ausführung nach einer Zuordnung von Hand verteilen, sagt allein
+    `verzugVerteilen` (abgezogen vom letzten Posten her) – auch im Dialog „Verzug zuordnen“. Ein abgebrochener
     Lauf rechnet dieselbe Prognose mit dem Stichtag `abbruchDatum` statt heute und lässt Künftiges erst
     **nach** Blöcken und Posten weg (sonst entsteht ein falscher Zeitgewinn); überschrittene offene
     Schritte tragen den Zustand `offen_bei_abbruch`, einen Gesamtverzug hat er nicht. Der Nachweis

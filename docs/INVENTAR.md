@@ -415,7 +415,9 @@ Zeitgewinn gedämpft mit „(läuft parallel – zählt nur, soweit der ganze Bl
 `zuordnungsGruende`; Texte in Karte und PDF gleich); ein beim Abbruch überfälliger Schritt trägt „offen bei Abbruch“, Zustand
 `offen_bei_abbruch` in `nachweis.ts`). „Kalender geändert“
 ist die Verschiebung durch seit dem Basisplan geänderte freie Tage des Projekts – sie zählt zum
-Auftraggeber: das Ende des Basisplans mit den heutigen freien Tagen nachgerechnet,
+Auftraggeber: das Ende des Basisplans mit den heutigen freien Tagen nachgerechnet – ohne später
+eingefügte Schritte (`schritteDesBasisplans`, Weg durch sie `zielDesEingefuegten` in
+`simulation.ts`) –,
 verrechnet mit dem festgehaltenen Soll erledigter Ausführungen (vor dem Soll erledigte mit dem
 Abstand von damals: `RunStep.vorSollFest`, gesetzt und zurückgenommen von `recalcSollDaten` und – an
 früheren Durchläufen – `historieFesthalten` in `engine.ts`, nicht am ersten Schritt mit Eingang Soll, gelesen über `abweichungVomSoll` in `zaehlweise.ts`; `kalenderLauf` in
@@ -435,7 +437,8 @@ einer früheren Fassung geht vor; es gilt im laufenden Durchlauf des Schritts, a
 noch nicht ansteht – die Prognose erledigt ihn an diesem Soll, frühestens an seinem Eingang, und so
 zählt es dort auch (`sollGezaehlt`; `sollHandText`, `sollHandSeite` in
 `nachweis.ts`). Je Ausführung „Zuordnen …“ (Dialog „Verzug zuordnen“, Tage je Seite, „Grund (Pflicht)“ – ohne Zuordnung von
-Hand ist dort der Grund eines Solls von Hand für dessen Seite eingetragen; Store
+Hand ist dort der Grund eines Solls von Hand für dessen Seite eingetragen; „Vorbelegt: …“ ohne
+Zuordnung von Hand und „Danach: …“ mit der Eingabe, beide aus `verzugVerteilen` in `nachweis.ts`; Store
 `verzugZuordnen`; an einer noch nicht begonnenen Ausführung, Zustand `prognose`, steht statt des
 Knopfs „Zuordnen, sobald der Schritt ansteht“ oder eine schon gespeicherte Zuordnung als
 „Gespeichert: … – gilt, sobald der Schritt ansteht“, `vorgemerkteZuordnung`),
@@ -1115,7 +1118,10 @@ Verwendet werden ausschließlich die von Vite bereitgestellten Werte:
 | „Schritt …: Funktion „…“ gibt es nicht – meinten Sie „…“?“ / „… – im Planlauf hätte der Schritt keine zuständige Person.“ | `src/bereiche/planlauf/domain/workflowGraph.ts` (`pruefen`) | Workflow-Editor: verantwortliche Funktion unbekannt; Hinweis in Fußzeile, Schrittdetails und Tabelle, sperrt das Speichern nicht. |
 | „Bitte jeden Schritt der Workflow benennen.“ | `src/bereiche/planlauf/pages/projekt/Plaene.tsx`, `PlanlaufDetail.tsx` | Beim Start bzw. Neustart eines Planlaufs ist ein Schritt unbenannt. |
 | „Bitte einen Grund angeben.“ | `src/bereiche/planlauf/components/AbbruchDialog.tsx`, `src/bereiche/planlauf/components/Terminnachweis.tsx` | Abbruch bzw. „Basis neu festlegen“ ohne Begründung. |
-| „Bitte einen Grund für … angeben.“ | `src/bereiche/planlauf/components/Terminnachweis.tsx` | „Verzug zuordnen“: Tage für eine Seite ohne Grund. |
+| „Bitte einen Grund für … angeben.“ | `src/bereiche/planlauf/components/Terminnachweis.tsx` | „Verzug zuordnen“: Tage für eine Seite ohne Grund; am Feld. |
+| „Bitte ganze Tage von 0 bis 999 angeben.“ | `src/bereiche/planlauf/components/Terminnachweis.tsx` | „Verzug zuordnen“: Tage ungültig (etwa „1,5“); am Feld, schon während der Eingabe. |
+| „Bitte mindestens 1 Tag für … eintragen oder den Grund leeren.“ | `src/bereiche/planlauf/components/Terminnachweis.tsx` | „Verzug zuordnen“: Grund ohne Tage; am Feld. |
+| „Nichts zugeordnet – es gilt die Vorbelegung.“ | `src/bereiche/planlauf/components/Terminnachweis.tsx` | „Verzug zuordnen“ leer gespeichert, ohne dass eine Zuordnung bestand. |
 | „Bitte den Eingang des neuen Durchlaufs angeben.“ | `src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx` | „Wieder öffnen …“ als erneute Bearbeitung ohne Eingang. |
 | „Bitte einen Namen angeben.“ | `src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx` | „Schritt anpassen“/„Schritt einfügen“ ohne Bezeichnung; am Feld. |
 | „Bitte eine ganze Zahl von 0 bis 999 angeben.“ | `src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx` | „Schritt anpassen“/„Schritt einfügen“: Frist leer oder ungültig (etwa „2,5“); am Feld. |
