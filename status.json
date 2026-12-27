@@ -1,5 +1,5 @@
 {
- "at": "2026-12-27T03:03:34Z",
+ "at": "2026-12-27T03:05:13Z",
  "runde": 2,
  "phase": "Abnahme",
  "stufe": 5,
@@ -9,15 +9,15 @@
    "mit": "entwickler",
    "tut": "prüft im Browser",
    "seit": "2026-12-27T03:03:26Z"
-  },
-  {
-   "name": "abnahme-code",
-   "mit": "chef",
-   "tut": "liest den Haken-Punkt",
-   "seit": "2026-12-27T03:03:26Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T03:05:13Z",
+   "von": "abnahme-code",
+   "an": "chef",
+   "text": "alle drei: 4 von 5"
+  },
   {
    "zeit": "2026-12-27T03:03:34Z",
    "von": "entwickler",
@@ -83,12 +83,6 @@
    "von": "entwickler-schwer",
    "an": "chef",
    "text": "Nachweis fertig"
-  },
-  {
-   "zeit": "2026-12-27T02:27:06Z",
-   "von": "chef",
-   "an": "entwickler-schwer",
-   "text": "Auftrag: Terminnachweis"
   }
  ],
  "ergebnis": ""
