@@ -9,7 +9,9 @@
  * Kacheln der Übersicht die Liste), Gliederung nach Dringlichkeit, Projekt oder
  * Person/Firma, Filter nach Projekt, Funktion, Person/Firma, Gewerk (in der
  * Schreibweise der Gewerkeliste, gewerkWieInListe – „lst“ eines älteren Eintrags
- * steht unter „LST“), Seite und letzter Erinnerung, dazu die Suche. Mehrfachauswahl: „Erinnern …“ öffnet
+ * steht unter „LST“), Seite und letzter Erinnerung, dazu die Suche. Suche und Gewerk
+ * treffen auch die Pläne, die im Lauf eines Verzeichnisses mitlaufen (laufTreffer);
+ * passt die Zeile nur über sie, nennt sie den Plan. Mehrfachauswahl: „Erinnern …“ öffnet
  * SammelErinnern mit den gewählten Schritten, je E-Mail-Adresse eine E-Mail –
  * nur, wenn alle zu einem Projekt gehören (sonst gesperrt, mit Hinweis; eine
  * E-Mail umfasst nie mehrere Projekte) und nicht alle bei der eigenen Person
@@ -34,6 +36,7 @@ import {
 import { formatDate } from '../../../shared/dates';
 import { relativText, zeitrahmen } from '../domain/zaehlweise';
 import { SEITE_LABEL, type Contact, type PlanDocument, type PlanRun, type Project, type RunStep, type Seite } from '../domain/types';
+import { laufTreffer, mitlaufendeJeVerzeichnis } from '../domain/uebersicht';
 import type { FristFilter, Route } from '../lib/router';
 import { useStore } from '../store/store';
 import { AmpelBadge, AmpelPunkt } from '../components/common';
@@ -60,6 +63,8 @@ interface Zeile extends FristEintrag {
   doc: PlanDocument | undefined;
   kontakt: Contact | undefined;
   gewerk: string;
+  /** Pläne, die im Lauf eines Verzeichnisses mitlaufen – Gewerk in der Schreibweise der Gewerkeliste. */
+  mitlaufend: PlanDocument[];
   seite: Seite | null;
   /** Person über Projekte hinweg: E-Mail-Adresse, sonst Name und Firma; leer ohne Person. */
   person: string;
@@ -116,11 +121,13 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
   const zeilen = useMemo((): Zeile[] => {
     const ids = sichtbareProjekte(data.projects, archiviert).map((p) => p.id);
     const gewerkListen = new Map(ids.map((id) => [id, gewerkeFuerProjekt(data, id)]));
+    const mitlaufend = mitlaufendeJeVerzeichnis(data.documents);
     return offeneFristen(data, ids).map((f) => {
       const doc = data.documents.find((d) => d.id === f.run.documentId);
       const kontakt = data.contacts.find((c) => c.id === f.step.contactId);
       // In der Schreibweise der Gewerkeliste: Ein älterer Eintrag mit „lst“ steht unter „LST“
-      const gewerk = gewerkWieInListe(gewerkListen.get(f.project.id) ?? [], doc?.gewerk ?? '');
+      const inListe = (g: string) => gewerkWieInListe(gewerkListen.get(f.project.id) ?? [], g);
+      const gewerk = inListe(doc?.gewerk ?? '');
       const rollen = data.roles.filter((r) => r.projectId === f.project.id);
       const person = kontakt
         ? kontakt.email.trim().toLowerCase() || `${personName(kontakt)}|${kontakt.firma}`.toLowerCase()
@@ -131,6 +138,7 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
         doc,
         kontakt,
         gewerk,
+        mitlaufend: ((doc && mitlaufend.get(doc.id)) ?? []).map((p) => ({ ...p, gewerk: inListe(p.gewerk) })),
         seite: seiteFuerSchritt(f.step.roleName, rollen, gewerk),
         person,
         firma: kontakt?.firma.trim() ?? '',
@@ -144,7 +152,7 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
     `${a.nummer} ${a.name}`.localeCompare(`${b.nummer} ${b.name}`, 'de', { numeric: true }),
   );
   const funktionen = sortiert(zeilen.map((z) => z.step.roleName));
-  const gewerke = sortiert(zeilen.map((z) => z.gewerk));
+  const gewerke = sortiert(zeilen.flatMap((z) => [z.gewerk, ...z.mitlaufend.map((p) => p.gewerk)]));
   const seiten = (Object.keys(SEITE_LABEL) as Seite[]).filter((s) => zeilen.some((z) => z.seite === s));
   const personen = [...new Map(zeilen.filter((z) => z.kontakt).map((z) => [z.person, z.kontakt!])).entries()].sort(
     ([, a], [, b]) => `${a.nachname} ${a.vorname}`.localeCompare(`${b.nachname} ${b.vorname}`, 'de'),
@@ -164,19 +172,10 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
 
   const jetzt = Date.now();
   const q = suche.trim().toLowerCase();
-  // Alle Filter außer dem Status – die Zahlen am Statusfilter zählen, was sie übrig lassen
-  const vorStatus = zeilen.filter((z) => {
-    if (projektFilter && z.project.id !== projektFilter) return false;
-    if (funktionFilter && z.step.roleName !== funktionFilter) return false;
-    if (gewerkFilter && z.gewerk !== gewerkFilter) return false;
-    if (seiteFilter && (z.seite ?? 'ohne') !== seiteFilter) return false;
-    if (personFilter === 'ohne' && z.kontakt) return false;
-    if (personFilter.startsWith('p:') && z.person !== personFilter.slice(2)) return false;
-    if (personFilter.startsWith('f:') && z.firma !== personFilter.slice(2)) return false;
-    if (!erinnertPasst(z.step, erinnertFilter, jetzt)) return false;
-    if (!q) return true;
-    // Gesucht wird in allem, was die Zeile zeigt – auch Projekt- und Plannummer und der Vorname
-    return [
+  // Gesucht wird in allem, was die Zeile zeigt – auch Projekt- und Plannummer und der Vorname –, und in
+  // den mitlaufenden Plänen; das Gewerk ebenso
+  const trefferVon = (z: Zeile) => {
+    const text = [
       z.step.name,
       z.run.name,
       z.doc?.nummer ?? '',
@@ -188,10 +187,19 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
       z.kontakt?.vorname ?? '',
       z.kontakt?.nachname ?? '',
       z.kontakt?.firma ?? '',
-    ]
-      .join(' ')
-      .toLowerCase()
-      .includes(q);
+    ].join(' ');
+    return laufTreffer({ text, gewerk: z.gewerk }, z.mitlaufend, q, gewerkFilter);
+  };
+  // Alle Filter außer dem Status – die Zahlen am Statusfilter zählen, was sie übrig lassen
+  const vorStatus = zeilen.map((z) => ({ ...z, treffer: trefferVon(z) })).filter((z) => {
+    if (projektFilter && z.project.id !== projektFilter) return false;
+    if (funktionFilter && z.step.roleName !== funktionFilter) return false;
+    if (seiteFilter && (z.seite ?? 'ohne') !== seiteFilter) return false;
+    if (personFilter === 'ohne' && z.kontakt) return false;
+    if (personFilter.startsWith('p:') && z.person !== personFilter.slice(2)) return false;
+    if (personFilter.startsWith('f:') && z.firma !== personFilter.slice(2)) return false;
+    if (!erinnertPasst(z.step, erinnertFilter, jetzt)) return false;
+    return z.treffer.passt;
   });
   const eintraege = vorStatus.filter((z) => filter === 'alle' || z.ampel === filter);
   const zaehler = (a: Ampel) => vorStatus.filter((z) => z.ampel === a).length;
@@ -229,7 +237,7 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
     });
 
   // Gliederung
-  const gruppen: { schluessel: string; kopf: ReactNode; zeilen: Zeile[] }[] = (() => {
+  const gruppen: { schluessel: string; kopf: ReactNode; zeilen: typeof eintraege }[] = (() => {
     if (gliederung === 'dringlichkeit') {
       return DRINGLICHKEIT.map((a) => ({
         schluessel: `a:${a}`,
@@ -487,6 +495,8 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
                     const { kontakt } = z;
                     // Weitere Schritte desselben Laufs, die parallel anstehen
                     const parallel = aktuelleSchritte(z.run).filter((s) => s.id !== z.step.id);
+                    // Passt die Zeile nur über mitlaufende Pläne, sagt sie es
+                    const plaene = z.treffer.selbst ? [] : z.treffer.plaene;
                     const bezeichnung = `${z.step.name} – ${z.doc?.nummer ?? z.run.name}`;
                     return (
                       <tr key={z.schluessel}>
@@ -522,6 +532,12 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
                             {z.doc ? `${z.doc.nummer} · ${z.doc.titel}` : z.run.name}
                             {gliederung !== 'projekt' ? ` · ${z.project.nummer || z.project.name}` : ''}
                           </div>
+                          {plaene.length > 0 ? (
+                            <div className="small muted">
+                              mit {plaene[0].nummer || plaene[0].titel}
+                              {plaene.length > 1 ? ` und ${plaene.length - 1} ${plaene.length === 2 ? 'weiterer' : 'weitere'}` : ''}
+                            </div>
+                          ) : null}
                         </td>
                         <td className="small">
                           {z.step.roleName || <span className="tertiary">ohne Funktion</span>}

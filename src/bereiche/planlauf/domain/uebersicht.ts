@@ -279,6 +279,59 @@ export function mitlaufendePlaene(documents: PlanDocument[], verzeichnisId: ID):
 }
 
 /**
+ * Mitlaufende Pläne je Planverzeichnis (wie mitlaufendePlaene), in einem Zug
+ * über alle Einträge – für Suche und Filter langer Listen.
+ */
+export function mitlaufendeJeVerzeichnis(documents: PlanDocument[]): Map<ID, PlanDocument[]> {
+  const verzeichnisse = new Map(documents.filter((d) => d.kind === 'verzeichnis').map((d) => [d.id, d]));
+  const je = new Map<ID, PlanDocument[]>();
+  for (const d of documents) {
+    const eltern = d.kind === 'plan' && d.parentId ? verzeichnisse.get(d.parentId) : undefined;
+    if (!eltern || hatEigenenPlanlauf(d, [eltern])) continue;
+    const liste = je.get(eltern.id);
+    if (liste) liste.push(d);
+    else je.set(eltern.id, [d]);
+  }
+  return je;
+}
+
+/** Was Suche und Gewerkfilter an einem Planlauf treffen (laufTreffer). */
+export interface LaufTreffer {
+  passt: boolean;
+  /** Die Zeile passt selbst, nicht nur über einen mitlaufenden Plan. */
+  selbst: boolean;
+  /** Getroffene mitlaufende Pläne – leer, wenn die Suche nur die Zeile selbst trifft oder nichts gesetzt ist. */
+  plaene: PlanDocument[];
+}
+
+/**
+ * Suche und Gewerkfilter für einen Planlauf (Reiter „Planläufe“ und
+ * Fristenliste): Er gilt auch für die Pläne, die darin mitlaufen – Nummer,
+ * Titel, Index und Gewerk jedes Plans zählen mit. `eigen` ist, was die Zeile
+ * selbst zeigt. Sind Suche und Gewerk gesetzt, müssen beide auf denselben
+ * Eintrag passen; was die Zeile selbst zeigt, gilt dabei auch für ihre Pläne.
+ */
+export function laufTreffer(
+  eigen: { text: string; gewerk: string },
+  mitlaufend: PlanDocument[],
+  suche: string,
+  gewerk: string,
+): LaufTreffer {
+  const q = suche.trim().toLowerCase();
+  const eigenText = eigen.text.toLowerCase().includes(q);
+  const selbst = eigenText && (!gewerk || eigen.gewerk === gewerk);
+  const plaene =
+    q || gewerk
+      ? mitlaufend.filter(
+          (p) =>
+            (!gewerk || p.gewerk === gewerk) &&
+            ((gewerk !== '' && eigenText) || `${p.nummer} ${p.titel} ${p.index}`.toLowerCase().includes(q)),
+        )
+      : [];
+  return { passt: selbst || plaene.length > 0, selbst, plaene };
+}
+
+/**
  * Stand einer Klammer – eines Planpakets oder eines Verzeichnisses mit einzeln
  * laufenden Plänen: Sie laufen selbst nicht; Fortschritt und Status ergeben
  * sich aus den enthaltenen Einträgen mit eigenem Lauf. Je Eintrag zählt der

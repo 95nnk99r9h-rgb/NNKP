@@ -10,13 +10,17 @@
  * Die Kacheln „Demnächst fällige Planläufe“ und „Überfällige Planläufe“ zählen
  * Planläufe wie die Liste (Status je Lauf, `statusVon`) und zeigen beim Klick
  * genau diese Menge (Statusfilter, übrige Filter zurückgesetzt).
+ * Suche und Gewerkfilter treffen einen Verzeichnislauf auch über die Pläne, die
+ * darin mitlaufen (`laufTreffer`); die Liste klappt Treffer von selbst auf.
  */
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { eigenstaendigeLaeufe } from '../../domain/engine';
 import {
   anstehendeSchritte,
   auswahlAufloesen,
+  laufTreffer,
   massgeblicheLaeufe,
+  mitlaufendeJeVerzeichnis,
   mitlaufendHinweis,
   mittlererFortschritt,
   statusWerte,
@@ -93,6 +97,9 @@ export function Uebersicht({
   const statusVon = (r: (typeof laeufe)[number]) =>
     statusWerte(r, anstehendeSchritte(r), vorlaufVon(project));
 
+  const mitlaufend = useMemo(() => mitlaufendeJeVerzeichnis(data.documents), [data.documents]);
+  /** Mitlaufende Pläne, die Suche bzw. Gewerkfilter treffen – die Liste klappt ihr Verzeichnis auf. */
+  const treffer = new Set<ID>();
   // Suche, Status und Personenauswahl über alle anstehenden Schritte (parallele Zweige)
   const gefiltert = massgeblich.filter((r) => {
     const doc = data.documents.find((d) => d.id === r.documentId);
@@ -101,12 +108,16 @@ export function Uebersicht({
     const elternId = doc?.kind === 'plan' ? doc.parentId : null;
     const paketId = (elternId ? dokumente.find((d) => d.id === elternId)?.paketId : undefined) ?? doc?.paketId;
     const paket = paketId ? dokumente.find((d) => d.id === paketId) : undefined;
-    const text = [doc?.nummer, doc?.titel, doc?.index, r.name, ...anstehend.map((s) => s.name), paket?.titel]
-      .join(' ')
-      .toLowerCase();
+    const text = [doc?.nummer, doc?.titel, doc?.index, r.name, ...anstehend.map((s) => s.name), paket?.titel].join(' ');
+    const fund = laufTreffer(
+      { text, gewerk: doc?.gewerk ?? '' },
+      (doc && mitlaufend.get(doc.id)) ?? [],
+      suche,
+      gewerkFilter,
+    );
+    fund.plaene.forEach((p) => treffer.add(p.id));
     return (
-      (!suche || text.includes(suche.toLowerCase())) &&
-      (!gewerkFilter || (doc?.gewerk ?? '') === gewerkFilter) &&
+      fund.passt &&
       (!statusFilter || (statusVon(r) as string[]).includes(statusFilter)) &&
       (!personFilter || anstehend.some((s) => s.contactId === personFilter))
     );
@@ -166,9 +177,12 @@ export function Uebersicht({
    * übrige Filter zurück, Statusfilter gesetzt – und rollen zur Liste.
    */
   const listeRef = useRef<HTMLDivElement>(null);
+  /** Jeder Klick auf eine Kachel klappt die Treffer neu auf – auch bei schon gesetztem Filter. */
+  const [kachelKlicks, setKachelKlicks] = useState(0);
   const nachStatus = (wert: 'faellig' | 'ueberfaellig') => {
     filterLoeschen();
     setStatusFilter(wert);
+    setKachelKlicks((n) => n + 1);
     listeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
@@ -319,6 +333,7 @@ export function Uebersicht({
             }}
             alleRuns={laeufe}
             ebene={Number(ebene) as 1 | 2}
+            filter={filterAktiv ? { schluessel: `${filterSchluessel}\u0000${kachelKlicks}`, treffer } : undefined}
             auswahl={gewaehlt}
             onAuswahl={auswahlAendern}
             oeffneLauf={oeffneLauf}
