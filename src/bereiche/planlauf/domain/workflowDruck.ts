@@ -96,8 +96,9 @@ export function standText(w: Pick<WorkflowDruck, 'geaendertAm' | 'mitgeliefert' 
  * fehlt)“ wie im Editor (`vorlageFehlt`).
  */
 function regelKurz(ort: RegelOrt, step: ProcessTemplateStep, vorlagen: Pick<EmailTemplate, 'id' | 'name'>[]): string {
+  const n = step.antworten.findIndex((a) => a.id === ort.antwortId);
   const wann = ort.antwortId
-    ? `Bei „${step.antworten.find((a) => a.id === ort.antwortId)?.text || 'Antwort'}“`
+    ? `Bei „${n < 0 ? 'Antwort' : antwortName(step.antworten[n], n)}“`
     : ort.regel.wann === 'anstehen'
       ? 'Anstehen'
       : 'Erledigt';

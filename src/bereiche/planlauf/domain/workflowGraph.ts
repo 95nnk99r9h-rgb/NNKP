@@ -1188,6 +1188,9 @@ function gleicheZiele(steps: ProcessTemplateStep[]): { step: ProcessTemplateStep
   });
 }
 
+/** Hinweis zu einem Weg; `kennung` (Regel, Schritt, Antwort) erkennt ihn nach einer probeweisen Änderung wieder. */
+type WegHinweis = Hinweis & { kennung: string };
+
 /**
  * Hinweise zu Wegen, die der Ablauf zulässt, die aber meist ein Versehen sind –
  * sie sperren nie und lenken nichts um:
@@ -1195,22 +1198,29 @@ function gleicheZiele(steps: ProcessTemplateStep[]): { step: ProcessTemplateStep
  *  2. sie beendet den Planlauf,
  *  3. der Weg nach der Nacharbeit trifft den Standardverlauf erst hinter dem
  *     Schritt, der auf die Entscheidung folgt – das dazwischen entfällt
- *     (Schritte innerhalb eines Zweigs prüft sie nicht),
+ *     (Schritte innerhalb eines Zweigs prüft sie nicht; führt der Weg durch
+ *     einen parallelen Block abseits des Standardverlaufs, folgt sie nur
+ *     dessen erstem Zweig),
  *  4. eine E-Mail an die nächsten Zuständigen ginge an niemanden, weil danach
  *     nur das Planlaufmanagement an der Reihe ist oder der Planlauf endet.
+ * Ein Rat führt nicht im Kreis: Einen Schritt oder ein Ziel nennt er nur, wenn
+ * das keinen anderen Hinweis auslöst – außer dem vierten, wenn nach dem neuen
+ * Ziel das Planlaufmanagement an der Reihe ist. `probe`: Aufruf für einen
+ * probeweise geänderten Stand, ohne eigene Probe.
  */
-function wegeHinweise(steps: ProcessTemplateStep[], g: Gliederung, struktur: Struktur): Hinweis[] {
-  const hinweise: Hinweis[] = [];
+function wegeHinweise(steps: ProcessTemplateStep[], g: Gliederung, struktur: Struktur, probe = false): WegHinweis[] {
+  const hinweise: WegHinweis[] = [];
   const schritt = (id: ID) => steps[struktur.index.get(id)!];
   const nr = (id: ID) => stelle(steps, id);
   /** „09 „Freigabe““, ohne Bezeichnung „09“. */
   const nummerUndName = (id: ID) => (schritt(id).name.trim() ? `${nr(id)} „${schritt(id).name.trim()}“` : nr(id));
-  const melde = (id: ID, text: string, zusatz = '') =>
+  const melde = (regel: 1 | 2 | 3 | 4, id: ID, antwortId: ID | null, text: string, zusatz = '') =>
     hinweise.push({
       stepId: id,
       text: `Schritt ${nummerUndName(id)}${zusatz ? `, ${zusatz}` : ''}: ${text}`,
       amSchritt: zusatz ? `${zusatz}: ${text}` : text,
       sperrt: false,
+      kennung: `${regel}/${id}/${antwortId ?? ''}`,
     });
   const kantenJe = new Map<ID, Kante[]>();
   for (const k of g.kanten) kantenJe.set(k.von, [...(kantenJe.get(k.von) ?? []), k]);
@@ -1226,7 +1236,9 @@ function wegeHinweise(steps: ProcessTemplateStep[], g: Gliederung, struktur: Str
           ? `„${kante.text}“ beendet den Zweig genauso wie „${wie.text}“.`
           : `„${kante.text}“ führt zum selben Schritt wie „${wie.text}“ (${nummerUndName(kante.nach)}).`;
     melde(
+      1,
       step.id,
+      kante.antwortId,
       `${befund} Bitte bei „${kante.text}“ unter „Weiter mit“ den Schritt wählen, an dem nachgearbeitet wird. Sollen beide gleich weitergehen, „führt zu Nacharbeit“ abwählen.`,
     );
   }
@@ -1247,7 +1259,9 @@ function wegeHinweise(steps: ProcessTemplateStep[], g: Gliederung, struktur: Str
       if (k.art === 'ende') {
         gemeldet.add(a.id);
         melde(
+          2,
           s.id,
+          a.id,
           `„${k.text}“ beendet den Planlauf, obwohl die Antwort zu Nacharbeit führt. Bitte unter „Weiter mit“ den Schritt wählen, an dem nachgearbeitet wird. Soll der Planlauf damit enden, „führt zu Nacharbeit“ abwählen.`,
         );
         return;
@@ -1275,15 +1289,35 @@ function wegeHinweise(steps: ProcessTemplateStep[], g: Gliederung, struktur: Str
         const erster = g.hauptAnzeige[ab + 1];
         const ziel = istBlockAnzeige(erster) ? g.bloecke[erster.block].erster : erster;
         const weitere = entfallen.length - 1;
+        let rat: string;
+        if (e === k) {
+          // Die Antwort springt selbst nach vorn – Schritt `ziel` wäre dasselbe Ziel wie ohne Nacharbeit
+          rat = `Wird bei „${k.text}“ nachgearbeitet, bitte unter „Weiter mit“ den Schritt dafür wählen; sonst „führt zu Nacharbeit“ abwählen.`;
+        } else if (gleicheZiele(zielSetzen(steps, e.von, e.antwortId, ziel)).length > gleicheZiele(steps).length) {
+          rat = 'Ist das so gewollt, kann der Hinweis stehen bleiben.';
+        } else {
+          rat = `Soll er auch nach einer Nacharbeit durchlaufen werden, bitte ${e.text ? `bei „${e.text}“ ` : ''}unter „Weiter mit“ Schritt ${nr(ziel)} wählen. Ist das so gewollt, kann der Hinweis stehen bleiben.`;
+        }
         melde(
+          3,
           e.von,
+          e.antwortId,
           `${e.text ? `„${e.text}“` : 'Der Weg danach'} überspringt Schritt ${nummerUndName(ziel)}${
             weitere > 0 ? ` und ${weitere} ${weitere === 1 ? 'weiteren' : 'weitere'}` : ''
-          }. Soll er auch nach einer Nacharbeit durchlaufen werden, bitte ${e.text ? `bei „${e.text}“ ` : ''}unter „Weiter mit“ Schritt ${nr(ziel)} wählen. Ist das so gewollt, kann der Hinweis stehen bleiben.`,
+          }. ${rat}`,
         );
       }
     });
   }
+
+  /** Ob es dem Versand hilft, den nächsten Schritt vor ihn zu stellen: Danach ist jemand anderes an der Reihe, ohne neuen Hinweis. */
+  const verschiebenHilft = (versand: ID, antwortId: ID | null, naechster: ID): boolean => {
+    if (struktur.lage[struktur.index.get(naechster)!] || !verschiebbar(g, naechster).frueher) return false;
+    const danach = imVerlaufVerschieben(steps, naechster, -1).steps;
+    const vorher = new Set(wegeHinweise(steps, g, struktur, true).map((h) => h.kennung));
+    const nachher = wegeHinweise(danach, gliedern(danach), strukturVon(danach), true).map((h) => h.kennung);
+    return !nachher.includes(`4/${versand}/${antwortId ?? ''}`) && nachher.every((k) => vorher.has(k));
+  };
 
   steps.forEach((s, i) => {
     const entscheidung = s.typ === 'entscheidung' && s.antworten.length > 0;
@@ -1291,12 +1325,14 @@ function wegeHinweise(steps: ProcessTemplateStep[], g: Gliederung, struktur: Str
       if (regel.an !== 'naechste' || (antwortId && gemeldet.has(antwortId))) continue;
       const n = s.antworten.findIndex((a) => a.id === antwortId);
       const ziele = antwortId ? [s.antworten[n].ziel] : entscheidung ? s.antworten.map((a) => a.ziel) : [s.naechster];
-      const danach = ziele.flatMap((z) => folgeIndizes(steps, i, z, struktur)).map((j) => steps[j]);
+      const danach = [...new Set(ziele.flatMap((z) => folgeIndizes(steps, i, z, struktur)))].map((j) => steps[j]);
       if (danach.some((x) => !istEigeneRolle(x.roleName))) continue;
       const zusatz = antwortId ? `Antwort „${antwortName(s.antworten[n], n)}“` : '';
       if (danach.length === 0) {
         melde(
+          4,
           s.id,
+          antwortId,
           'Die E-Mail an die nächsten Zuständigen geht an niemanden, weil der Planlauf danach endet. Bitte eine Funktion als Empfänger wählen oder die E-Mail entfernen.',
           zusatz,
         );
@@ -1304,10 +1340,11 @@ function wegeHinweise(steps: ProcessTemplateStep[], g: Gliederung, struktur: Str
       }
       const naechster = danach[0].name.trim() ? `„${danach[0].name.trim()}“` : `Schritt ${nr(danach[0].id)}`;
       melde(
+        4,
         s.id,
-        `Die E-Mail an die nächsten Zuständigen entfällt in der Regel – danach ist mit ${naechster} das Planlaufmanagement an der Reihe, und an sich selbst schreibt KaPlan nicht. ${
-          // Ist der nächste Schritt selbst ein Versand, hülfe das Verschieben nicht
-          s.versandAnliegen && !danach[0].versandAnliegen
+        antwortId,
+        `Die E-Mail an die nächsten Zuständigen entfällt in der Regel – danach ist ${danach.length === 1 ? `mit ${naechster}` : 'nur'} das Planlaufmanagement an der Reihe, und an sich selbst schreibt KaPlan nicht. ${
+          !probe && s.versandAnliegen && danach.length === 1 && !danach[0].versandAnliegen && verschiebenHilft(s.id, antwortId, danach[0].id)
             ? `Soll erst danach versandt werden, bitte ${naechster} vor diesen Schritt verschieben; sonst eine Funktion als Empfänger wählen oder die E-Mail entfernen.`
             : 'Bitte eine Funktion als Empfänger wählen oder die E-Mail entfernen.'
         }`,

@@ -9,6 +9,8 @@
  * lesen danach schon wieder die bisherige Adresse. Der neue Eintrag ersetzt den,
  * den „Zurück“ verlassen hat: Der Verlauf wird nicht länger, und nach dem
  * Schließen führt „Zurück“ wie gewohnt auf die vorige Seite.
+ * Bei „Vorwärts“ und einer von Hand geänderten Adresse kommt er dagegen hinzu:
+ * Nach dem Schließen führt „Zurück“ dann auf die Seite, die dort geöffnet wurde.
  *
  * Neuladen und Schließen des Fensters: Mit `geaendert` fragt der Browser nach
  * (`beforeunload`; den Text dazu bestimmt er). Das greift auch, wenn „Zurück“
