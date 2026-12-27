@@ -309,7 +309,8 @@ export interface LaufTreffer {
  * Fristenliste): Er gilt auch für die Pläne, die darin mitlaufen – Nummer,
  * Titel, Index und Gewerk jedes Plans zählen mit. `eigen` ist, was die Zeile
  * selbst zeigt. Sind Suche und Gewerk gesetzt, müssen beide auf denselben
- * Eintrag passen; was die Zeile selbst zeigt, gilt dabei auch für ihre Pläne.
+ * Eintrag passen; was die Zeile selbst zeigt, gilt dabei auch für ihre Pläne –
+ * auch ihr Gewerk, wenn ein Plan keines trägt.
  */
 export function laufTreffer(
   eigen: { text: string; gewerk: string },
@@ -324,7 +325,7 @@ export function laufTreffer(
     q || gewerk
       ? mitlaufend.filter(
           (p) =>
-            (!gewerk || p.gewerk === gewerk) &&
+            (!gewerk || (p.gewerk || eigen.gewerk) === gewerk) &&
             ((gewerk !== '' && eigenText) || `${p.nummer} ${p.titel} ${p.index}`.toLowerCase().includes(q)),
         )
       : [];

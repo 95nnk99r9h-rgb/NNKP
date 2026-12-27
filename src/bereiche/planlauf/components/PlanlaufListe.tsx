@@ -100,6 +100,9 @@ const STATUS_RANG: Record<string, number> = {
   abgebrochen: 6,
 };
 
+/** Schlüssel der Gruppe „Abgebrochen“ unter dem von Hand Zugeklappten. */
+const ABGEBROCHEN = 'abgebrochen';
+
 export function PlanlaufListe({
   project,
   runs,
@@ -166,8 +169,8 @@ export function PlanlaufListe({
   /** Der Filter klappt die Pakete auf – bis man danach die Gliederung umschaltet. */
   const [paketeFolgenFilter, setPaketeFolgenFilter] = useState(true);
   const [zuletztGefiltert, setZuletztGefiltert] = useState(filter?.schluessel);
-  /** Die abgebrochenen Läufe am Ende der Liste sind zunächst zugeklappt. */
-  const [verworfeneOffen, setVerworfeneOffen] = useState(false);
+  /** Die abgebrochenen Läufe am Ende der Liste – von Hand aufgeklappt; zunächst sind sie zu. */
+  const [verworfeneAuf, setVerworfeneAuf] = useState(false);
   /** Sortierung; ohne Angabe gilt die vorgegebene Reihenfolge. */
   const [sortFeld, setSortFeld] = useState<SortFeld | null>(null);
   const [absteigend, setAbsteigend] = useState(false);
@@ -235,6 +238,14 @@ export function PlanlaufListe({
   const verzeichnisKlappen = (id: string, auf: boolean) => {
     setZugeklappt((z) => mitOderOhne(z, id, filter !== undefined && !auf));
     setOffeneVerzeichnisse((a) => mitOderOhne(a, id, auf));
+  };
+
+  /** Trifft der Filter nur abgebrochene Läufe, stehen sie offen – sonst wäre kein Treffer zu sehen. */
+  const verworfeneOffen =
+    !zugeklappt.includes(ABGEBROCHEN) && (verworfeneAuf || (filter !== undefined && laufende.length === 0));
+  const verworfeneKlappen = (auf: boolean) => {
+    setZugeklappt((z) => mitOderOhne(z, ABGEBROCHEN, filter !== undefined && !auf));
+    setVerworfeneAuf(auf);
   };
 
   /**
@@ -948,7 +959,7 @@ export function PlanlaufListe({
                   <button
                     type="button"
                     className={`gruppe-btn ${verworfeneOffen ? 'offen' : ''}`}
-                    onClick={() => setVerworfeneOffen((o) => !o)}
+                    onClick={() => verworfeneKlappen(!verworfeneOffen)}
                     title={verworfeneOffen ? 'Abgebrochene ausblenden' : 'Abgebrochene anzeigen'}
                   >
                     <span className="chev">

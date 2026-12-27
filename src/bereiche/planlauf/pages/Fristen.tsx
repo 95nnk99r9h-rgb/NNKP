@@ -535,7 +535,7 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
                           {plaene.length > 0 ? (
                             <div className="small muted">
                               mit {plaene[0].nummer || plaene[0].titel}
-                              {plaene.length > 1 ? ` und ${plaene.length - 1} ${plaene.length === 2 ? 'weiterer' : 'weitere'}` : ''}
+                              {plaene.length > 1 ? ` und ${plaene.length - 1} weiteren` : ''}
                             </div>
                           ) : null}
                         </td>
