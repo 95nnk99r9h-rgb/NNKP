@@ -80,7 +80,7 @@ import { IndexStaende } from '../../components/IndexStaende';
 import { paketVon } from '../../domain/uebersicht';
 import { aktuelleSchritte } from '../../domain/ablauf';
 import { beispielCodeFuer, codierungSchluessel, codierungsGruppen, gleicheCodierung, hatSchema } from '../../domain/plancodierung';
-import { abgeschlossenerVerzeichnislauf, aktuellerEigenerLauf, schritteOhnePerson } from '../../domain/planlisteImport';
+import { abgeschlossenerVerzeichnislauf, aktuellerEigenerLauf, schritteOhnePerson, verzeichnislaufVon } from '../../domain/planlisteImport';
 import { workflowOptionen, zuletztVerwendeterWorkflow } from '../../components/workflowAuswahl';
 import {
   EingangSollDialog,
@@ -1019,6 +1019,10 @@ function mitlaufHinweis(run: PlanRun | undefined): string {
  * Dialog fragt dann (AbgeschlossenesVerzeichnis): eigener Planlauf
  * (vorgewählt, `eigenerLauf`) oder im Verzeichnis mitlaufen.
  *
+ * Wird ein mitlaufender Plan zum Einzelplan, geht der Stand des
+ * Verzeichnislaufs nicht mit: Der Dialog sagt es, verweist auf das
+ * Herauslösen und wählt den Workflow dieses Laufs vor.
+ *
  * Neuer Eintrag: Vorgewählt ist der zuletzt im Projekt verwendete Workflow,
  * Projektvarianten stehen zuerst (workflowAuswahl.ts). Platzhalter der
  * Plancodierung ist das Beispiel des Pflichtenhefts (beispielCodeFuer); gegen
@@ -1281,7 +1285,7 @@ export function PlanDialog({
     // Ein zuvor angelegtes, ungenutztes Verzeichnis ersetzt das neue
     if (neuesVerzeichnis) deleteDocument(neuesVerzeichnis);
     setNeuesVerzeichnis(id);
-    set('parentId', id);
+    verzeichnisWaehlen(id);
     toast('Planverzeichnis angelegt – sein Planlauf startet mit dem Speichern.');
   };
 
@@ -1299,6 +1303,21 @@ export function PlanDialog({
     setTemplateId(id);
     setSteps(kopie(id));
     setAngepasst(false);
+  };
+
+  /** Der aktuelle Lauf des Verzeichnisses, in dem der Plan bisher mitläuft (verzeichnislaufVon). */
+  const bisherigerLauf = doc ? verzeichnislaufVon(doc, data.documents, data.runs) : undefined;
+  /** Als Einzelplan verlässt er ihn – dessen Stand geht nicht mit. */
+  const verlaesstLauf = form.kind === 'plan' && form.parentId === null ? bisherigerLauf : undefined;
+  /** Vorgewählter Workflow: beim Verlassen des Verzeichnislaufs dessen Workflow, sonst der zuletzt verwendete. */
+  const vorwahl = (parentId: ID | null): string =>
+    (parentId === null && vorlagen.find((t) => t.id === bisherigerLauf?.templateId)?.id) ||
+    (zuletztVerwendeterWorkflow(data, project.id, vorlagen)?.id ?? '');
+  /** Wechselt das Planverzeichnis – ein von Hand gewählter oder angepasster Workflow bleibt. */
+  const verzeichnisWaehlen = (parentId: ID | null) => {
+    const neu = vorwahl(parentId);
+    if (!angepasst && templateId === vorwahl(form.parentId) && neu !== templateId) vorlageWechseln(neu);
+    set('parentId', parentId);
   };
 
   /**
@@ -1580,7 +1599,7 @@ export function PlanDialog({
               >
                 <Select
                   value={form.parentId ?? ''}
-                  onChange={(v) => (v === NEU ? setSchnell('verzeichnis') : set('parentId', v || null))}
+                  onChange={(v) => (v === NEU ? setSchnell('verzeichnis') : verzeichnisWaehlen(v || null))}
                   placeholder="– Einzelplan –"
                   options={[
                     ...moeglicheEltern.map((d) => ({ value: d.id, label: `${d.nummer} · ${d.titel}` })),
@@ -1726,6 +1745,20 @@ export function PlanDialog({
             </Field>
           </div>
 
+          {verlaesstLauf ? (
+            <Callout ton="warn" icon="!">
+              Der Plan lief bisher im Planlauf „{verlaesstLauf.name}“ des Verzeichnisses mit. Als Einzelplan nimmt er
+              dessen Stand nicht mit{braucheLauf ? ' – sein neuer Planlauf beginnt von vorn' : ''}.
+              {verlaesstLauf.status === 'laufend' ? (
+                <>
+                  {' '}
+                  Soll der Stand mitgehen, wählen Sie wieder das bisherige Planverzeichnis und dann „Aus dem
+                  Verzeichnislauf herauslösen …“.
+                </>
+              ) : null}
+            </Callout>
+          ) : null}
+
           {wahlNoetig && eltern ? (
             <AbgeschlossenesVerzeichnis
               hinweis={`Der Planlauf des Planverzeichnisses „${eltern.nummer || eltern.titel}“ ist schon abgeschlossen. ${
@@ -1866,7 +1899,7 @@ export function PlanDialog({
           eintraege={projektEintraege.filter((d) => d.id !== neuesVerzeichnis)}
           onClose={() => setSchnell(null)}
           onAnlegen={(titel, nummer) => schnellAnlegen(schnell, titel, nummer)}
-          onWaehlen={(id) => set('parentId', id)}
+          onWaehlen={verzeichnisWaehlen}
         />
       ) : null}
 

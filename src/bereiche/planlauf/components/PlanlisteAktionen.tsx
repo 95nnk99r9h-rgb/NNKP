@@ -57,6 +57,7 @@ import {
   type EingangSollAenderung,
   type VerzeichnisFolge,
 } from '../domain/planlisteAktionen';
+import { verzeichnislaufVon } from '../domain/planlisteImport';
 import { mitZustaendigkeitsText, zustaendigkeitNeuerLaeufe } from '../domain/zustaendigkeitsMeldung';
 import { newId, useStore } from '../store/store';
 import { exportiereDaten } from '../store/storage';
@@ -466,7 +467,9 @@ const FOLGE_TEXT: Record<Exclude<VerzeichnisFolge, 'unveraendert' | 'abgeschloss
  * unterordnen oder zu Einzelplänen machen (`verzeichnisZuordnen`) – mit
  * denselben Folgen wie im Eintragsdialog. Ist der Planlauf des Verzeichnisses
  * schon abgeschlossen, fragt der Dialog, ob die Pläne dort mitlaufen; sonst
- * stehen sie ohne Planlauf da und erhalten ihn im Eintrag. Planverzeichnisse
+ * stehen sie ohne Planlauf da und erhalten ihn im Eintrag. Werden mitlaufende
+ * Pläne zu Einzelplänen, sagt er, dass der Stand des Verzeichnislaufs nicht
+ * mitgeht, und verweist auf das Herauslösen im Eintrag. Planverzeichnisse
  * der Auswahl bleiben unverändert.
  */
 export function VerzeichnisZuordnenDialog({
@@ -497,6 +500,11 @@ export function VerzeichnisZuordnenDialog({
   const anzahl = (folge: Exclude<VerzeichnisFolge, 'abgeschlossen'>) =>
     stand.filter((s) => s.folge === folge).length +
     (folge === (wahl === 'mit' ? 'laeuft-mit' : 'ohne-lauf') ? imAbgeschlossenen : 0);
+  /** Künftige Einzelpläne, die bisher im aktuellen Planlauf ihres Verzeichnisses mitlaufen – sein Stand geht nicht mit. */
+  const verlassen =
+    verzeichnisId === null
+      ? stand.flatMap(({ doc }) => verzeichnislaufVon(doc, data.documents, data.runs) ?? [])
+      : [];
   const zuzuordnen = stand.length - anzahl('unveraendert');
   const zielName = verzeichnisse.find((v) => v.id === verzeichnisId);
 
@@ -564,6 +572,19 @@ export function VerzeichnisZuordnenDialog({
                 : 'Nichts zuzuordnen.'}
           {andere > 0 ? ` ${andere === 1 ? 'Ein Planverzeichnis der Auswahl bleibt' : `${andere} Planverzeichnisse der Auswahl bleiben`} unverändert.` : ''}
         </div>
+        {verlassen.length > 0 ? (
+          <Callout ton="warn" icon="!">
+            {plaeneText(verlassen.length)} {verlassen.length === 1 ? 'läuft' : 'laufen'} bisher im Planlauf des
+            Verzeichnisses mit – dessen Stand geht nicht mit.
+            {verlassen.some((r) => r.status === 'laufend') ? (
+              <>
+                {' '}
+                Soll er mitgehen, nehmen Sie statt dieser Aktion im Eintrag „Aus dem Verzeichnislauf herauslösen …“ (nur
+                bei laufendem Planlauf).
+              </>
+            ) : null}
+          </Callout>
+        ) : null}
         {imAbgeschlossenen > 0 && zielName ? (
           <AbgeschlossenesVerzeichnis
             hinweis={`Der Planlauf des Planverzeichnisses „${eintragName(zielName)}“ ist schon abgeschlossen. Was gilt für ${plaeneText(imAbgeschlossenen)} ohne eigenen Planlauf?`}
