@@ -1,23 +1,29 @@
 {
- "at": "2026-12-27T23:25:05Z",
+ "at": "2026-12-27T23:29:43Z",
  "runde": 13,
- "phase": "Nachbessern",
+ "phase": "Abnehmen",
  "stufe": 5,
  "aktiv": [
   {
-   "name": "entwickler",
-   "mit": "abnahme-code",
-   "tut": "bessert Texte nach",
-   "seit": "2026-12-27T23:25:05Z"
-  },
-  {
-   "name": "abnahme-nutzer",
+   "name": "abnahme-code",
    "mit": "entwickler",
-   "tut": "prüft im Browser",
-   "seit": "2026-12-27T23:18:54Z"
+   "tut": "prüft erneut",
+   "seit": "2026-12-27T23:29:43Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T23:29:43Z",
+   "von": "abnahme-nutzer",
+   "an": "chef",
+   "text": "Noten 4, 5 und 5"
+  },
+  {
+   "zeit": "2026-12-27T23:29:43Z",
+   "von": "entwickler",
+   "an": "abnahme-code",
+   "text": "Texte berichtigt"
+  },
   {
    "zeit": "2026-12-27T23:25:05Z",
    "von": "abnahme-code",
@@ -77,18 +83,6 @@
    "von": "chef",
    "an": "tester-einsteiger",
    "text": "Auftrag Runde 13"
-  },
-  {
-   "zeit": "2026-12-27T22:33:55Z",
-   "von": "abnahme-nutzer",
-   "an": "chef",
-   "text": "beide zugestimmt"
-  },
-  {
-   "zeit": "2026-12-27T22:23:50Z",
-   "von": "entwickler",
-   "an": "chef",
-   "text": "3 Punkte fertig"
   }
  ],
  "ergebnis": "Runde 12: 3 Punkte online"
