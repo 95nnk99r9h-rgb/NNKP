@@ -24,15 +24,19 @@
  * Empfänger einer E-Mail-Regel. Die
  * Ablaufprüfung (`pruefen` in domain/workflowGraph.ts) meldet auch Funktionen,
  * die es nicht gibt (mit Vorschlag – etwa aus älteren Beständen), und
- * E-Mail-Regeln mit gelöschter Vorlage – ohne das Speichern zu sperren; ob
- * jemand eine Funktion im Projekt ausfüllt, prüft sie nicht. Auf schmalen
- * Bildschirmen stehen die Abweichungen unter dem Standardverlauf und die
- * Details öffnen sich als Blatt von unten.
+ * E-Mail-Regeln mit gelöschter Vorlage und Wege, die meist ein Versehen sind
+ * (Nacharbeit ohne eigenes Ziel, übersprungene Schritte, E-Mail an niemanden)
+ * – ohne das Speichern zu sperren; die Hinweise eines Schritts stehen auch in
+ * seinen Details. Ob jemand eine Funktion im Projekt ausfüllt, prüft sie nicht.
+ * Auf schmalen Bildschirmen stehen die Abweichungen unter dem Standardverlauf
+ * und die Details öffnen sich als Blatt von unten.
  *
  * Der Editor arbeitet auf einer eigenen Kopie der Schritte (mit Rückgängig
  * und Wiederholen) und gibt sie erst mit „Speichern“ bzw. „Übernehmen“ zurück.
  * „Drucken / PDF …“ im Kopf druckt diesen Stand – auch ungespeichert
  * (components/WorkflowDruck.tsx).
+ * „Zurück“ des Browsers wirkt wie Escape – mit Änderungen fragt der Editor
+ * nach –, beim Neuladen fragt der Browser (`useVerlassenAbfangen`).
  * Er wird über ein Portal an `document.body` gehängt, weil er auch aus einem
  * Dialog heraus geöffnet wird, dessen Hintergrundfilter fest positionierte
  * Elemente sonst einschließt.
@@ -46,6 +50,7 @@ import {
   NACHWEIS_LABEL,
   STANDARD_ANTWORTEN,
   STEP_TYPE_LABEL,
+  antwortName,
   ANLIEGEN_OPTIONEN,
   type EmailTemplate,
   type ID,
@@ -106,6 +111,7 @@ import {
 } from '../domain/mailRegeln';
 import { tageEinheit, tageText } from '../domain/zaehlweise';
 import { newId, useStore } from '../store/store';
+import { useVerlassenAbfangen } from '../lib/verlassen';
 import { KATALOG_GEWERKE, artVon, gewerkRang, kuerzelDerBezeichnung } from '../../../gemeinsam/funktionskatalog';
 import { FunktionsAuswahl, type FunktionsWahl } from './FunktionsAuswahl';
 import { useToast } from '../../../shared/toast';
@@ -372,6 +378,18 @@ export function WorkflowEditor({
     else onClose();
   }, [geaendert, onClose]);
 
+  /** Escape und „Zurück“ des Browsers: schließt, was zuoberst offen ist – zuletzt den Editor (mit Rückfrage). */
+  const einenSchrittZurueck = useCallback(() => {
+    if (verwerfenFrage) setVerwerfenFrage(false);
+    else if (druckOffen) setDruckOffen(false);
+    else if (menuOffen) setMenuOffen(false);
+    // Liegen die Schrittdetails als Blatt (schmal) oder Schublade (mittel) über der Fläche,
+    // schließen sich zuerst sie – wie in der Baubetriebsplanung
+    else if ((schmal || mittel) && auswahl) setAuswahl(null);
+    else schliessen();
+  }, [auswahl, druckOffen, menuOffen, mittel, schliessen, schmal, verwerfenFrage]);
+  useVerlassenAbfangen(geaendert, einenSchrittZurueck);
+
   /* ---------------------------------------------------------------- */
   /* Tastatur                                                          */
   /* ---------------------------------------------------------------- */
@@ -383,13 +401,7 @@ export function WorkflowEditor({
         if (e.target instanceof Element && e.target.closest('[role="combobox"][aria-expanded="true"]')) return;
         // Der Editor liegt über anderen Dialogen – Escape gilt nur ihm
         e.stopPropagation();
-        if (verwerfenFrage) setVerwerfenFrage(false);
-        else if (druckOffen) setDruckOffen(false);
-        else if (menuOffen) setMenuOffen(false);
-        // Liegen die Schrittdetails als Blatt (schmal) oder Schublade (mittel) über der Fläche,
-        // schließt Escape zuerst sie – wie in der Baubetriebsplanung
-        else if ((schmal || mittel) && auswahl) setAuswahl(null);
-        else schliessen();
+        einenSchrittZurueck();
         return;
       }
       const mod = e.ctrlKey || e.metaKey;
@@ -406,7 +418,7 @@ export function WorkflowEditor({
     };
     window.addEventListener('keydown', taste, true);
     return () => window.removeEventListener('keydown', taste, true);
-  }, [auswahl, druckOffen, menuOffen, mittel, rueckgaengig, schliessen, schmal, verwerfenFrage, wiederholen]);
+  }, [druckOffen, einenSchrittZurueck, rueckgaengig, verwerfenFrage, wiederholen]);
 
   /* ---------------------------------------------------------------- */
   /* Darstellung                                                       */
@@ -467,7 +479,7 @@ export function WorkflowEditor({
         gliederung={gliederung}
         bildFolge={bildFolge}
         funktionsWahl={funktionsWahl}
-        funktionsHinweise={hinweise.filter((h) => h.stepId === gewaehlt.id && h.funktion)}
+        hinweise={hinweise.filter((h) => h.stepId === gewaehlt.id && !h.leeresFeld)}
         onAuswahl={setAuswahl}
         onSchrittAendern={schrittAendern}
         onSchritteAendern={aendernSchritte}
@@ -1482,7 +1494,7 @@ function SchrittDetails({
   gliederung,
   bildFolge,
   funktionsWahl,
-  funktionsHinweise,
+  hinweise,
   onAuswahl,
   onSchrittAendern,
   onSchritteAendern,
@@ -1499,8 +1511,8 @@ function SchrittDetails({
   bildFolge: ID[];
   /** Funktionen zur Auswahl der verantwortlichen Funktion und der Empfänger einer E-Mail-Regel. */
   funktionsWahl: FunktionsWahl[];
-  /** Hinweise der Ablaufprüfung zur Funktion dieses Schritts (unbekannte Bezeichnung). */
-  funktionsHinweise: Hinweis[];
+  /** Hinweise der Ablaufprüfung zu diesem Schritt – die zur Funktion stehen am Feld, die übrigen oben. */
+  hinweise: Hinweis[];
   onAuswahl: (id: ID | 'uebersicht' | null) => void;
   onSchrittAendern: (id: ID, f: (s: ProcessTemplateStep) => ProcessTemplateStep, feld?: string | null) => void;
   onSchritteAendern: (f: (s: ProcessTemplateStep[]) => ProcessTemplateStep[], feld?: string | null) => void;
@@ -1699,6 +1711,13 @@ function SchrittDetails({
         </div>
       </div>
 
+      {hinweise.filter((h) => !h.funktion).map((h, n) => (
+        <div key={n} className={`wf-funktion-hinweis ${h.sperrt ? 'sperrt' : ''}`} role="status">
+          <Icon name="warnung" size={13} />
+          <span>{h.amSchritt ?? h.text}</span>
+        </div>
+      ))}
+
       <div className="wf-felder">
         <label className="wf-feld">
           <span>Bezeichnung</span>
@@ -1742,7 +1761,7 @@ function SchrittDetails({
             onWahl={(name) => onSchrittAendern(step.id, (s) => funktionSetzen(s, name))}
           />
         </label>
-        {funktionsHinweise.map((h) => (
+        {hinweise.filter((h) => h.funktion).map((h) => (
           <div key={h.text} className="wf-funktion-hinweis" role="status">
             <Icon name="warnung" size={13} />
             <span>{h.funktion!.text}</span>
@@ -1848,7 +1867,7 @@ function SchrittDetails({
                   </div>
                   <div className="wf-weiter">
                     <span>→ Weiter mit</span>
-                    {zielAuswahl(a.ziel, (z) => onSchritteAendern((alle) => zielSetzen(alle, step.id, a.id, z)), `Weiter mit nach „${a.text}“`)}
+                    {zielAuswahl(a.ziel, (z) => onSchritteAendern((alle) => zielSetzen(alle, step.id, a.id, z)), `Weiter mit nach „${antwortName(a, n)}“`)}
                   </div>
                   <label className="checkbox wf-parallel-nacharbeit" title="Wird diese Antwort gewählt, zählt der Weg danach als Nacharbeit – Ursache für Verzug.">
                     <input
@@ -2021,7 +2040,7 @@ function SchrittDetails({
                       {entscheidung
                         ? step.antworten.map((a, k) => (
                             <option key={a.id} value={`antwort:${a.id}`}>
-                              Bei Antwort „{a.text.trim() || STANDARD_ANTWORTEN[k] || `Antwort ${k + 1}`}“
+                              Bei Antwort „{antwortName(a, k)}“
                             </option>
                           ))
                         : null}

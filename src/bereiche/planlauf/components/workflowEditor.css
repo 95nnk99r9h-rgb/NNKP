@@ -465,7 +465,9 @@
   background: var(--orange-soft);
   color: var(--text);
 }
+.wf-funktion-hinweis.sperrt { background: var(--red-soft); }
 .wf-funktion-hinweis > svg { flex: none; color: var(--orange-text); }
+.wf-funktion-hinweis.sperrt > svg { color: var(--rot-text); }
 .wf-funktion-hinweis > span { flex: 1 1 160px; min-width: 0; }
 
 .wf-abschnitt {

@@ -766,6 +766,11 @@ export interface Antwort {
 
 export const STANDARD_ANTWORTEN = ['Ja', 'Nein'];
 
+/** Text der n-ten Antwort (ab 0); ohne Eingabe der, den sie beim Speichern erhält: „Ja“, „Nein“ bzw. „Antwort 3“. */
+export function antwortName(antwort: Pick<Antwort, 'text'>, n: number): string {
+  return antwort.text.trim() || STANDARD_ANTWORTEN[n] || `Antwort ${n + 1}`;
+}
+
 /* ------------------------------------------------------------------ */
 /* E-Mail-Regeln                                                       */
 /* ------------------------------------------------------------------ */

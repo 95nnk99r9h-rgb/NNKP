@@ -14,6 +14,7 @@ import { tageEinheit } from '../domain/zaehlweise';
 import { Badge } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
 import { WorkflowEditor } from './WorkflowEditor';
+import { workflowName } from './workflowAuswahl';
 import './workflowEditor.css';
 
 export function AblaufVorschau({ steps }: { steps: ProcessTemplateStep[] }) {
@@ -140,14 +141,14 @@ export function LaufSchritte({
       <AblaufVorschau steps={steps} />
       <p className="small muted">
         {angepasst
-          ? `Die Schritte weichen für ${bezug} vom Workflow „${vorlage?.name ?? '–'}“ ab; der Workflow selbst bleibt unverändert.`
-          : `Die Schritte folgen dem Workflow „${vorlage?.name ?? '–'}“. „Individueller Workflow“ passt sie nur für ${bezug} an.`}
+          ? `Die Schritte weichen für ${bezug} vom Workflow „${vorlage ? workflowName(vorlage) : '–'}“ ab; der Workflow selbst bleibt unverändert.`
+          : `Die Schritte folgen dem Workflow „${vorlage ? workflowName(vorlage) : '–'}“. „Individueller Workflow“ passt sie nur für ${bezug} an.`}
       </p>
 
       {offen ? (
         <WorkflowEditor
           titel="Individueller Workflow"
-          untertitel={`Nur für ${bezug} – Grundlage: „${vorlage?.name ?? 'ohne Workflow'}“, der Workflow selbst bleibt unverändert`}
+          untertitel={`Nur für ${bezug} – Grundlage: „${vorlage ? workflowName(vorlage) : 'ohne Workflow'}“, der Workflow selbst bleibt unverändert`}
           steps={steps}
           rollen={rollen}
           druck={{ art: `Individueller Workflow – nur für ${bezug}`, name: vorlage?.name ?? '' }}

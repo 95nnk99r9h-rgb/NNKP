@@ -25,6 +25,7 @@ import { kontaktFuerRolleUndGewerk } from './engine';
 import { listenVorlage, nenntAllePlaene, versandmailVorbereitet, versandPosten, versandSchrittVor, vorlageVorschlagen } from './email';
 import {
   EIGENE_ROLLE,
+  antwortName,
   type Antwort,
   type AppData,
   type Contact,
@@ -47,7 +48,7 @@ export interface MailSchritt extends AblaufSchritt {
 const gleich = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /** Die eigene Funktion (Planlaufmanagement) – an sie geht keine E-Mail. */
-const istEigeneRolle = (roleName: string) => gleich(roleName, EIGENE_ROLLE);
+export const istEigeneRolle = (roleName: string) => gleich(roleName, EIGENE_ROLLE);
 
 /**
  * Ginge eine E-Mail an die eigene Person? So beim eigenen Kontakt (`eigen`)
@@ -231,7 +232,10 @@ export function regelnBereinigen<T extends MitRegeln>(step: T): T {
 
 /** Zeitpunkt einer Regel in Worten: „Sobald der Schritt ansteht“, „Nach dem Erledigen“, „Bei „Nein““. */
 export function regelWannText(ort: RegelOrt, step: Pick<MitRegeln, 'antworten'>): string {
-  if (ort.antwortId) return `Bei „${step.antworten.find((a) => a.id === ort.antwortId)?.text || 'Antwort'}“`;
+  if (ort.antwortId) {
+    const n = step.antworten.findIndex((a) => a.id === ort.antwortId);
+    return `Bei „${n < 0 ? 'Antwort' : antwortName(step.antworten[n], n)}“`;
+  }
   return ort.regel.wann === 'anstehen' ? 'Sobald der Schritt ansteht' : 'Nach dem Erledigen';
 }
 

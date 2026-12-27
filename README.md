@@ -695,7 +695,10 @@ beim Paket und **Codierung** beim Verzeichnis, wo statt *Index* die **Ausgabe** 
 gekennzeichnet („… (Projektvariante, … Schritte)“, Gruppen *Projektvarianten* und *Übergreifende
 Workflows*); vorgewählt ist der **zuletzt im Projekt verwendete** Workflow – der des jüngsten
 Planlaufs, ohne Planlauf die erste Projektvariante (`components/workflowAuswahl.ts`; ebenso im
-Dialog *Neuer Index* und im Excel-Import). Gibt das Pflichtenheft eine Plancodierung vor, zeigt
+Dialog *Neuer Index*, in *Workflow ändern …* und im Excel-Import). Eine Projektvariante darf heißen wie
+der übergreifende Workflow, aus dem sie entstand; „(Projektvariante)“ steht deshalb überall, wo der
+Workflow eines Planlaufs genannt wird – im Kopf des Planlaufs, bei „Wie bisher“, in den früheren
+Läufen und in der Vorschau des Imports. Gibt das Pflichtenheft eine Plancodierung vor, zeigt
 das Feld einen Beispielcode als Platzhalter (beim Planverzeichnis mit „PLV“ als Planart); gegen das
 Schema geprüft wird die Codierung nicht. Trägt schon ein Eintrag die Codierung (ohne
 Rücksicht auf Groß- und Kleinschreibung), warnt der Dialog „Codierung bereits vorhanden – …
@@ -856,7 +859,10 @@ auf Einträge derselben Datei. **Jeder neue Eintrag mit eigenem
 Planlauf startet ihn beim Import** – auch Zeilen ohne Codierung, ein dabei neu angelegtes
 Planverzeichnis und ein vorhandenes gebündeltes Verzeichnis, das noch nie einen Lauf hatte: nach
 dem in *Workflow* genannten Workflow, sonst nach dem im Dialog unter *Workflow für Einträge ohne
-Angabe* gewählten (vorgewählt ist der zuletzt im Projekt verwendete).
+Angabe* gewählten (vorgewählt ist der zuletzt im Projekt verwendete). Heißt eine **Projektvariante**
+wie ein übergreifender Workflow, gilt für neue Einträge die Variante (von mehreren die zuletzt
+verwendete). Bei einem **neuen Index** und nach einem ersatzlosen Abbruch bleibt es beim Workflow des
+bisherigen Laufs, wenn die Zeile dessen Namen nennt („wie bisher: …“); nur ein anderer Name wechselt ihn.
 
 Eine **fortgeschriebene Planliste lässt sich erneut einlesen**: Jede Zeile wird über die
 Codierung (ohne Groß- und Kleinschreibung und „.pdf“; ein Planpaket über Name oder Kurzzeichen)
@@ -1081,6 +1087,20 @@ E-Mail-Regel, deren Vorlage gelöscht wurde: „Schritt …: Die E-Mail-Regel �
 die es nicht mehr gibt – bitte eine Vorlage wählen.“ – im Feld *Vorlage* der Regel steht dann
 „Vorlage fehlt – bitte wählen“, und der Satz der Regel sagt „E-Mail (Vorlage fehlt)“.
 
+Vier weitere Hinweise nennen **Wege, die meist ein Versehen sind** – auch sie sperren nicht und
+lenken nichts um, stehen in der Übersicht und oben in den Schrittdetails und sagen, was zu tun ist:
+
+* Eine Antwort mit „führt zu Nacharbeit“ führt **zum selben Schritt** wie eine ohne (so beginnt jede
+  im Editor neu hinzugefügte Entscheidung, bis „Nein“ sein eigenes Ziel hat).
+* Sie **beendet den Planlauf**.
+* Der Weg nach einer Nacharbeit **überspringt Schritte** des Standardverlaufs – etwa einen hinter der
+  Freigabe eingefügten, den „Freigabe der Nachreichung: Ja“ nicht kennt. Ist das gewollt, bleibt der
+  Hinweis stehen. Innerhalb eines parallelen Zweigs prüft der Editor das nicht.
+* Eine **E-Mail an die nächsten Zuständigen** erreicht niemanden, weil danach das Planlaufmanagement
+  an der Reihe ist oder der Planlauf endet.
+
+Verliert eine Antwort ihr eigenes Ziel, weil ein Schritt entfernt wird, sagt es die Kurzmeldung.
+
 Oben schaltet **Ablaufbild / Schritte und Fristen** auf eine **Tabelle** aller Schritte in der
 Reihenfolge des Ablaufbilds – gegliedert in *Standardverlauf*, *Abweichungen* und *Nicht
 erreichbar* – mit den Spalten *Nr.*, *Bezeichnung*, *Funktion*, *Frist* (die Überschrift nennt die
@@ -1092,7 +1112,9 @@ Standardverlauf steht seine Summe („Summe im Standardverlauf – je Block der 
 Fristfeld darf beim Tippen leer sein, ohne auf „0“ zu springen; gerechnet wird dann mit 0, beim
 Verlassen steht „0“ im Feld (0 bis 999, wie in den Schrittdetails). Auf schmalen Bildschirmen stehen die
 Schrittdetails in einem Blatt von unten, bei mittlerer Breite in einer Schublade; Escape schließt
-dann zuerst Blatt bzw. Schublade, erst danach den Editor. Unter 1280 px Fensterbreite entfallen die
+dann zuerst Blatt bzw. Schublade, erst danach den Editor. **„Zurück“ des Browsers** wirkt im offenen
+Editor wie Escape: Bei Änderungen fragt er „Änderungen verwerfen?“, die Seite oder der Dialog darunter
+bleibt stehen; beim Neuladen oder Schließen des Fensters fragt der Browser nach. Unter 1280 px Fensterbreite entfallen die
 Kennzahlen im Kopf (Schritte, Blöcke, Dauer im Standardverlauf – sie stehen auch in der *Übersicht*);
 reicht der Platz dann noch nicht, rücken Umschalter und Werkzeuge unter den Titel.
 
@@ -1302,9 +1324,10 @@ mit Funktion (z.B. Erdungsprüfer), Frist und Nachweis. Die Funktion (*Verantwor
 hier wie in *Schritt anpassen* in einem Feld mit Suche (`FunktionsAuswahl`, wie im Workflow-Editor)
 aus den Funktionen des Gewerks und den übergreifenden, nach Art gegliedert; eine schon gesetzte
 Funktion bleibt wählbar, auch wenn sie nicht zum Gewerk passt. Eine eingefügte **Entscheidung** bekommt
-ihre **Antworten** gleich mit – vorbelegt wie im Workflow-Editor mit „Ja“ (weiter, wohin es an der
+ihre **Antworten** gleich mit – vorbelegt mit „Ja“ (weiter, wohin es an der
 Stelle bisher ging) und „Nein“ (zurück zum Schritt, hinter dem eingefügt wird, mit Nacharbeit – die
-Vorbelegung zieht mit, wenn eine andere Stelle gewählt wird); je
+Vorbelegung zieht mit, wenn eine andere Stelle gewählt wird; im Workflow-Editor führen dagegen zunächst
+beide Antworten zum bisherigen Ziel, und ein Hinweis bittet um das Ziel für „Nein“); je
 Antwort Text, Weg (weiter, zurück zu einem Schritt bis zur Einfügestelle, weiter zu einem späteren
 Schritt oder zu einem Schritt außerhalb des bisherigen Wegs – etwa „Rückmeldung an Planer“, in der
 Auswahl „Zu „…“ (nicht im bisherigen Verlauf)“ –, Planlauf bzw. Zweig beenden; ausgeschlossen ist nur
@@ -1477,7 +1500,7 @@ gültig. Filter und Gliederung der Listen stellt *Zurück* nicht wieder her.
   vorbelegt, solange es nicht verstrichen ist; leer gelten die Termine ab heute. Der abgebrochene
   Lauf behält seine Soll-Termine und sein Eingang Soll.
 * Über **Workflow ändern …** lässt sich ein laufender Planlauf mit einem anderen (oder demselben)
-  Workflow **von vorn beginnen**: Workflow wählen, Schritte bei Bedarf über *Individueller Workflow*
+  Workflow **von vorn beginnen**: Workflow wählen (Projektvarianten zuerst und gekennzeichnet), Schritte bei Bedarf über *Individueller Workflow*
   anpassen, optional einen Grund angeben, dann **Neu starten**. Der neue Lauf behält den **Start**
   des bisherigen. Das Feld *Eingang Soll* ist mit dem des Eintrags vorbelegt – auch mit einem
   vergangenen Datum – und ändert den Eintrag nur, wenn man es selbst ändert; beginnt der Lauf von
@@ -3305,6 +3328,7 @@ src/
       lib/router.ts  Hash-Adressen unterhalb von #/planlauf (Übersicht unter #/planlauf selbst,
                      Statusfilter der Fristenliste unter #/planlauf/fristen/<filter>;
                      Herkunft eines Planlaufs als …/von/<Herkunft>)
+      lib/verlassen.ts  „Zurück“ und Neuladen im offenen Workflow-Editor
       pages/         Ansichten (Übersicht, Fristen, Projekte, Workflows, Funktionen, Vorlagen,
                      Terminrechner, Projektreiter; projekt/pflichtenheft/ der Reiter
                      „Pflichtenheft“ mit Assistent, Ausgabe-Dialog und Prüfliste (Pruefliste.tsx),
@@ -3332,7 +3356,8 @@ src/
                      Workflow-Editor samt Empfänger einer E-Mail-Regel, „Schritt anpassen“ und
                      „Schritt einfügen“ im Planlauf),
                      workflowAuswahl.ts (Workflow-Auswahl: Projektvarianten zuerst, zuletzt
-                     verwendeter vorgewählt) …)
+                     verwendeter vorgewählt; Kennzeichnung „(Projektvariante)“ und welcher
+                     Workflow ein Name aus einer Excel-Liste ist) …)
     baubetrieb/  Bereich „Baubetriebsplanung“ (erster Entwurf)
       index.tsx  Einstiegspunkt samt Datenbestand des Bereichs
       App.tsx    Seitenleiste, Kopfzeile und Auswahl der Ansicht
