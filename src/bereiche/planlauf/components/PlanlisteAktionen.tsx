@@ -60,6 +60,7 @@ import {
 import { mitZustaendigkeitsText, zustaendigkeitNeuerLaeufe } from '../domain/zustaendigkeitsMeldung';
 import { newId, useStore } from '../store/store';
 import { exportiereDaten } from '../store/storage';
+import { AbgeschlossenesVerzeichnis, type PlanlaufWahl } from './AbgeschlossenesVerzeichnis';
 import { indexWorte } from './NeuerIndexDialog';
 import { workflowOptionen } from './workflowAuswahl';
 import { useToast } from '../../../shared/toast';
@@ -452,7 +453,7 @@ export function EingangSollDialog({
 const KEIN_VERZEICHNIS = '__einzelplan__';
 
 /** Was die Zuordnung für die Pläne bedeutet – je Folge ein Satz (n Pläne …). */
-const FOLGE_TEXT: Record<Exclude<VerzeichnisFolge, 'unveraendert'>, (n: number) => string> = {
+const FOLGE_TEXT: Record<Exclude<VerzeichnisFolge, 'unveraendert' | 'abgeschlossen'>, (n: number) => string> = {
   'behaelt-lauf': (n) => `${n === 1 ? 'behält seinen' : 'behalten ihren'} eigenen Planlauf`,
   'laeuft-mit': (n) => `${n === 1 ? 'läuft' : 'laufen'} im Planlauf des Verzeichnisses mit`,
   wartet: (n) => `${n === 1 ? 'läuft' : 'laufen'} im Planlauf des Verzeichnisses mit, sobald er startet`,
@@ -463,8 +464,10 @@ const FOLGE_TEXT: Record<Exclude<VerzeichnisFolge, 'unveraendert'>, (n: number) 
 /**
  * „Planverzeichnis zuordnen …“: gewählte Pläne einem Planverzeichnis
  * unterordnen oder zu Einzelplänen machen (`verzeichnisZuordnen`) – mit
- * denselben Folgen wie im Eintragsdialog. Planverzeichnisse der Auswahl
- * bleiben unverändert.
+ * denselben Folgen wie im Eintragsdialog. Ist der Planlauf des Verzeichnisses
+ * schon abgeschlossen, fragt der Dialog, ob die Pläne dort mitlaufen; sonst
+ * stehen sie ohne Planlauf da und erhalten ihn im Eintrag. Planverzeichnisse
+ * der Auswahl bleiben unverändert.
  */
 export function VerzeichnisZuordnenDialog({
   project,
@@ -488,7 +491,12 @@ export function VerzeichnisZuordnenDialog({
   const andere = gewaehlt.length - plaene;
   const verzeichnisId = ziel === KEIN_VERZEICHNIS ? null : ziel || undefined;
   const stand = verzeichnisId === undefined ? [] : verzeichnisStand(data, ids, verzeichnisId);
-  const anzahl = (folge: VerzeichnisFolge) => stand.filter((s) => s.folge === folge).length;
+  /** Pläne, für die der abgeschlossene Planlauf des Verzeichnisses gälte – und was mit ihnen geschieht. */
+  const [wahl, setWahl] = useState<PlanlaufWahl>('eigen');
+  const imAbgeschlossenen = stand.filter((s) => s.folge === 'abgeschlossen').length;
+  const anzahl = (folge: Exclude<VerzeichnisFolge, 'abgeschlossen'>) =>
+    stand.filter((s) => s.folge === folge).length +
+    (folge === (wahl === 'mit' ? 'laeuft-mit' : 'ohne-lauf') ? imAbgeschlossenen : 0);
   const zuzuordnen = stand.length - anzahl('unveraendert');
   const zielName = verzeichnisse.find((v) => v.id === verzeichnisId);
 
@@ -498,7 +506,7 @@ export function VerzeichnisZuordnenDialog({
       return;
     }
     const ohneLauf = anzahl('ohne-lauf');
-    const { geaendert, zustaendigkeit } = dokumenteVerzeichnis(ids, verzeichnisId);
+    const { geaendert, zustaendigkeit } = dokumenteVerzeichnis(ids, verzeichnisId, wahl === 'mit');
     const satz = zielName
       ? `${plaeneText(geaendert)} „${zielName.titel}“ zugeordnet.`
       : `${plaeneText(geaendert)} ${geaendert === 1 ? 'ist jetzt Einzelplan' : 'sind jetzt Einzelpläne'}.`;
@@ -556,6 +564,23 @@ export function VerzeichnisZuordnenDialog({
                 : 'Nichts zuzuordnen.'}
           {andere > 0 ? ` ${andere === 1 ? 'Ein Planverzeichnis der Auswahl bleibt' : `${andere} Planverzeichnisse der Auswahl bleiben`} unverändert.` : ''}
         </div>
+        {imAbgeschlossenen > 0 && zielName ? (
+          <AbgeschlossenesVerzeichnis
+            hinweis={`Der Planlauf des Planverzeichnisses „${eintragName(zielName)}“ ist schon abgeschlossen. Was gilt für ${plaeneText(imAbgeschlossenen)} ohne eigenen Planlauf?`}
+            wahl={wahl}
+            onWahl={setWahl}
+            eigen={
+              <>
+                <strong>Eigener Planlauf</strong> – zunächst ohne Planlauf; Sie starten ihn danach im Eintrag.
+              </>
+            }
+            mit={
+              <>
+                <strong>Läuft im Verzeichnis mit</strong> – gilt sofort als abgeschlossen, etwa für Nachgetragenes.
+              </>
+            }
+          />
+        ) : null}
         {zuzuordnen > 0 ? (
           <ul className="pli-liste">
             {(['behaelt-lauf', 'laeuft-mit', 'wartet', 'ohne-lauf'] as const).map((folge) => {

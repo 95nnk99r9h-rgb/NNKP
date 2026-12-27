@@ -37,6 +37,7 @@ import {
   istAktuellerLauf,
   type Contact,
   type DocumentKind,
+  type ID,
   type PlanDocument,
   type PlanRun,
   type Role,
@@ -183,6 +184,37 @@ export function aktuellerEigenerLauf(
   if (!hatEigenenPlanlauf(doc, [...eintraege])) return undefined;
   const laeufe = runs.filter((r) => r.documentId === doc.id && istAktuellerLauf(r));
   return laeufe.find((r) => r.status === 'laufend') ?? laeufe[0];
+}
+
+/**
+ * Der aktuelle Lauf des gebündelten Verzeichnisses, in dem ein Plan mitläuft
+ * bzw. mitliefe – keiner, wenn der Plan selbst läuft (hatEigenenPlanlauf, ein
+ * eigener aktueller Lauf) oder das Verzeichnis keinen aktuellen hat.
+ */
+export function verzeichnislaufVon(
+  plan: Pick<PlanDocument, 'kind' | 'parentId' | 'eigenerLauf'> & { id?: ID },
+  eintraege: readonly PlanDocument[],
+  runs: readonly PlanRun[],
+): PlanRun | undefined {
+  if (plan.kind !== 'plan' || hatEigenenPlanlauf(plan, [...eintraege])) return undefined;
+  if (runs.some((r) => r.documentId === plan.id && istAktuellerLauf(r))) return undefined;
+  const verzeichnis = eintraege.find((d) => d.id === plan.parentId);
+  return verzeichnis && aktuellerEigenerLauf(verzeichnis, eintraege, runs);
+}
+
+/**
+ * Gälte der Plan sofort als „Abgeschlossen im Verzeichnis“, obwohl ihn niemand
+ * geprüft hat? Der abgeschlossene Lauf des Verzeichnisses, in dem er mitliefe
+ * (`verzeichnislaufVon`). Die einzige Stelle dafür: Eintragsdialog,
+ * „Planverzeichnis zuordnen …“ und Import fragen sie bei einem neuen, einem
+ * zugeordneten Plan und einem neuen Index und bieten einen eigenen Planlauf an
+ * (`eigenerLauf`).
+ */
+export function abgeschlossenerVerzeichnislauf(
+  ...angaben: Parameters<typeof verzeichnislaufVon>
+): PlanRun | undefined {
+  const lauf = verzeichnislaufVon(...angaben);
+  return lauf?.status === 'abgeschlossen' ? lauf : undefined;
 }
 
 /** Gleicht eine Zeile mit dem Bestand ab (siehe Kopf der Datei). */

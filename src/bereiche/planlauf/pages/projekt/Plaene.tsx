@@ -75,11 +75,12 @@ import { BuendelnDialog, planeMitEigenemLauf } from '../../components/BuendelnDi
 import { PaketDialog } from '../../components/PaketDialog';
 import { AbbruchDialog } from '../../components/AbbruchDialog';
 import { IndexFrage, NeuerIndexDialog, indexWorte } from '../../components/NeuerIndexDialog';
+import { AbgeschlossenesVerzeichnis, type PlanlaufWahl } from '../../components/AbgeschlossenesVerzeichnis';
 import { IndexStaende } from '../../components/IndexStaende';
 import { paketVon } from '../../domain/uebersicht';
 import { aktuelleSchritte } from '../../domain/ablauf';
 import { beispielCodeFuer, codierungSchluessel, codierungsGruppen, gleicheCodierung, hatSchema } from '../../domain/plancodierung';
-import { aktuellerEigenerLauf, schritteOhnePerson } from '../../domain/planlisteImport';
+import { abgeschlossenerVerzeichnislauf, aktuellerEigenerLauf, schritteOhnePerson } from '../../domain/planlisteImport';
 import { workflowOptionen, zuletztVerwendeterWorkflow } from '../../components/workflowAuswahl';
 import {
   EingangSollDialog,
@@ -1012,6 +1013,12 @@ function mitlaufHinweis(run: PlanRun | undefined): string {
  * neuer Planlauf wie im Planlisten-Import, `ersatzlosAbgebrochenerLauf`). Ab
  * dem zweiten Indexstand listet er alle Planläufe des Eintrags (IndexStaende).
  *
+ * Ist der Planlauf des gebündelten Verzeichnisses schon abgeschlossen
+ * (`abgeschlossenerVerzeichnislauf`), gälte ein neuer oder zugeordneter Plan
+ * sofort als abgeschlossen – ebenso ein neuer Index eines mitlaufenden. Der
+ * Dialog fragt dann (AbgeschlossenesVerzeichnis): eigener Planlauf
+ * (vorgewählt, `eigenerLauf`) oder im Verzeichnis mitlaufen.
+ *
  * Neuer Eintrag: Vorgewählt ist der zuletzt im Projekt verwendete Workflow,
  * Projektvarianten stehen zuerst (workflowAuswahl.ts). Platzhalter der
  * Plancodierung ist das Beispiel des Pflichtenhefts (beispielCodeFuer); gegen
@@ -1097,9 +1104,22 @@ export function PlanDialog({
   const eltern = moeglicheEltern.find((d) => d.id === form.parentId);
   /** Eigener aktueller Lauf (istAktuellerLauf) – den behält ein Plan auch beim Verschieben. */
   const eigenerAktiverLauf = doc ? data.runs.find((r) => r.documentId === doc.id && istAktuellerLauf(r)) : undefined;
+  /** Der Plan liefe in einem schon abgeschlossenen Lauf seines Verzeichnisses mit. */
+  const abgeschlossenImVerzeichnis = abgeschlossenerVerzeichnislauf(
+    { id: doc?.id, kind: form.kind, parentId: form.parentId, eigenerLauf: doc?.eigenerLauf },
+    data.documents,
+    data.runs,
+  );
+  /** Er lief dort schon bisher mit – dann fragt der Dialog nur bei einem neuen Index. */
+  const bleibtImVerzeichnis = Boolean(doc && doc.kind === 'plan' && doc.parentId === form.parentId);
+  const neuerPlanIndex = form.index.trim() !== '' && form.index.trim() !== (doc?.index ?? '').trim();
+  const wahlNoetig = Boolean(abgeschlossenImVerzeichnis) && (!bleibtImVerzeichnis || neuerPlanIndex);
+  const [planlaufWahl, setPlanlaufWahl] = useState<PlanlaufWahl>('eigen');
+  const eigenerGewaehlt = wahlNoetig && planlaufWahl === 'eigen';
   // Ein Plan läuft im Lauf seines Verzeichnisses mit, wenn dieses gebündelt ist
   // und der Plan nicht herausgelöst wurde.
   const laeuftMit =
+    !eigenerGewaehlt &&
     untergeordnet &&
     !eigenerAktiverLauf &&
     !doc?.eigenerLauf &&
@@ -1118,7 +1138,10 @@ export function PlanDialog({
     !data.runs.some((r) => r.documentId === eltern.id && belegtEintrag(r))
       ? eltern
       : undefined;
-  const braucheLauf = Boolean(verzeichnisOhneLauf) || (!vorhandenerLauf && !laeuftMit && !verzeichnisEinzeln);
+  // Ein ersatzlos abgebrochener Lauf startet nicht von selbst neu – wohl aber mit einem neuen Index
+  const braucheLauf =
+    Boolean(verzeichnisOhneLauf) ||
+    (!laeuftMit && !verzeichnisEinzeln && (!vorhandenerLauf || (eigenerGewaehlt && bleibtImVerzeichnis)));
   /**
    * Die Textangaben ohne Leerzeichen am Rand (etwa aus einer Tabelle kopiert) –
    * so gehen sie in den Bestand, in den Namen des Planlaufs und in die Suche
@@ -1195,7 +1218,7 @@ export function PlanDialog({
       ? data.runs.find((r) => r.documentId === eltern.id && r.status === 'laufend')
       : undefined;
   /** Lauf des Verzeichnisses, in dem der Plan mitläuft – für „Planlauf öffnen“. */
-  const verzeichnisLauf = doc && laeuftMit && eltern ? massgeblicherLauf(data.runs, eltern.id) : undefined;
+  const verzeichnisLauf = doc && (laeuftMit || wahlNoetig) && eltern ? massgeblicherLauf(data.runs, eltern.id) : undefined;
 
   /** „Planlauf öffnen“ – nicht für den Lauf, aus dem der Dialog geöffnet wurde. */
   const oeffnenKnopf = (run: PlanRun | undefined) =>
@@ -1295,9 +1318,10 @@ export function PlanDialog({
     paketId: wirksamesPaket,
     planlaufModus: form.kind === 'verzeichnis' ? form.planlaufModus : undefined,
     // Ein Plan, der schon einen eigenen Lauf hat, behält ihn – auch wenn er
-    // in ein gebündeltes Verzeichnis verschoben wird.
+    // in ein gebündeltes Verzeichnis verschoben wird. Ebenso ein Plan, der in einem
+    // Verzeichnis mit abgeschlossenem Planlauf einen eigenen erhält.
     eigenerLauf:
-      form.kind === 'plan' && form.parentId !== null && (doc?.eigenerLauf || Boolean(eigenerAktiverLauf))
+      form.kind === 'plan' && form.parentId !== null && (doc?.eigenerLauf || Boolean(eigenerAktiverLauf) || eigenerGewaehlt)
         ? true
         : undefined,
   });
@@ -1442,9 +1466,13 @@ export function PlanDialog({
     fertig(werte.parentId, runId);
   };
 
-  /** Stand im Planlauf ohne eigenen Start: im Lauf des Verzeichnisses bzw. im eigenen Lauf (nach Status). */
+  /**
+   * Stand im Planlauf ohne eigenen Start: im Lauf des Verzeichnisses bzw. im eigenen Lauf (nach Status).
+   * Beim neuen Index eines Plans, der mitlief, bleibt er stehen – sonst spränge das Formular beim Tippen.
+   */
+  const liefMit = wahlNoetig ? bleibtImVerzeichnis : laeuftMit;
   const laufStand =
-    braucheLauf || verzeichnisEinzeln ? null : laeuftMit ? (
+    (braucheLauf && !liefMit) || verzeichnisEinzeln || (laeuftMit && !liefMit) ? null : liefMit ? (
       <Callout icon="i">
         <div className="row-between wrap" style={{ gap: 10 }}>
           <span>{mitlaufHinweis(verzeichnisLauf)}</span>
@@ -1494,7 +1522,7 @@ export function PlanDialog({
             ? doc.nummer + (braucheLauf && !vorhandenerLauf ? ' · Planlauf noch nicht gestartet' : '')
             : 'Stammdaten und Workflow – der Planlauf startet mit dem Eintrag'
         }
-        wide={braucheLauf}
+        wide={braucheLauf || Boolean(abgeschlossenImVerzeichnis)}
         onClose={() => schliessen()}
         klickDanebenSchliesst={false}
         footer={
@@ -1697,6 +1725,40 @@ export function PlanDialog({
               <TextArea value={form.bemerkung} onChange={(v) => set('bemerkung', v)} rows={2} />
             </Field>
           </div>
+
+          {wahlNoetig && eltern ? (
+            <AbgeschlossenesVerzeichnis
+              hinweis={`Der Planlauf des Planverzeichnisses „${eltern.nummer || eltern.titel}“ ist schon abgeschlossen. ${
+                bleibtImVerzeichnis ? `Wie soll Index ${texte.index} gelten?` : 'Wie soll der Plan laufen?'
+              }`}
+              wahl={planlaufWahl}
+              onWahl={setPlanlaufWahl}
+              eigen={
+                <>
+                  <strong>Eigener Planlauf</strong> –{' '}
+                  {vorhandenerLauf && !bleibtImVerzeichnis
+                    ? 'sein bisheriger ist ersatzlos abgebrochen; ein neuer startet mit einem neuen Index.'
+                    : `der Plan bleibt im Verzeichnis und durchläuft den Planlauf${bleibtImVerzeichnis ? ` mit Index ${texte.index}` : ''} selbst.`}
+                  {braucheLauf && form.eingangSoll && form.eingangSoll < today()
+                    ? ` Das Eingang Soll ${formatDate(form.eingangSoll)} liegt zurück – bitte oben prüfen.`
+                    : ''}
+                </>
+              }
+              mit={
+                bleibtImVerzeichnis ? (
+                  <>
+                    <strong>Nur berichtigen – läuft im Verzeichnis mit</strong> – nur der Index ändert sich, der Plan gilt
+                    weiter als abgeschlossen.
+                  </>
+                ) : (
+                  <>
+                    <strong>Läuft im Verzeichnis mit</strong> – der Plan gilt sofort als abgeschlossen, etwa für
+                    Nachgetragenes.
+                  </>
+                )
+              }
+            />
+          ) : null}
 
           {braucheLauf ? (
             <>

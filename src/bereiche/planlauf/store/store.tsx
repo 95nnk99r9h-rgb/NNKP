@@ -239,9 +239,9 @@ interface StoreValue {
   /**
    * Ordnet gewählte Pläne einem Planverzeichnis unter (null = Einzelpläne,
    * verzeichnisZuordnen). Liefert die Zahl der geänderten Pläne und den Wechsel
-   * der Zuständigkeit.
+   * der Zuständigkeit. `mitlaufen`: auch in einem schon abgeschlossenen Planlauf.
    */
-  dokumenteVerzeichnis: (ids: ID[], verzeichnisId: ID | null) => { geaendert: number; zustaendigkeit: string };
+  dokumenteVerzeichnis: (ids: ID[], verzeichnisId: ID | null, mitlaufen?: boolean) => { geaendert: number; zustaendigkeit: string };
   /** Löscht mehrere Einträge samt Planläufen (siehe eintraegeLoeschen in domain/bestand.ts). */
   dokumenteLoeschen: (ids: ID[]) => void;
   /** Legt ein Planpaket an und ordnet ihm die gewählten Einträge zu (paketAnlegen). Liefert seine Kennung bzw. null, wenn die Auswahl nichts zuzuordnen enthält. */
@@ -810,9 +810,9 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
         const { daten, geaendert } = eingangSollAendern(d, ids, aenderung, projekt?.settings.feiertage ?? []);
         return { daten, ergebnis: geaendert };
       }),
-    dokumenteVerzeichnis: (ids, verzeichnisId) => {
-      const geaendert = verzeichnisZuordnen(data, ids, verzeichnisId).geaendert;
-      const zustaendigkeit = mitZustaendigkeit((d) => verzeichnisZuordnen(d, ids, verzeichnisId).daten);
+    dokumenteVerzeichnis: (ids, verzeichnisId, mitlaufen) => {
+      const geaendert = verzeichnisZuordnen(data, ids, verzeichnisId, mitlaufen).geaendert;
+      const zustaendigkeit = mitZustaendigkeit((d) => verzeichnisZuordnen(d, ids, verzeichnisId, mitlaufen).daten);
       return { geaendert, zustaendigkeit };
     },
     paketAusAuswahl: (name, ids) => {
