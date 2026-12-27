@@ -1,5 +1,5 @@
 {
- "at": "2026-12-27T18:27:58Z",
+ "at": "2026-12-27T18:31:44Z",
  "runde": 10,
  "phase": "Nachbessern",
  "stufe": 4,
@@ -7,17 +7,17 @@
   {
    "name": "entwickler-schwer",
    "mit": "abnahme-code",
-   "tut": "behebt Widerspruch",
+   "tut": "bessert Anzeige nach",
    "seit": "2026-12-27T18:27:58Z"
-  },
-  {
-   "name": "abnahme-nutzer",
-   "mit": "entwickler",
-   "tut": "prüft im Browser",
-   "seit": "2026-12-27T18:22:04Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T18:31:44Z",
+   "von": "abnahme-nutzer",
+   "an": "chef",
+   "text": "Noten 5 und 4"
+  },
   {
    "zeit": "2026-12-27T18:27:58Z",
    "von": "abnahme-code",
@@ -83,12 +83,6 @@
    "von": "chef",
    "an": "einstufer",
    "text": "weiter nach Pause"
-  },
-  {
-   "zeit": "2026-12-27T14:10:03Z",
-   "von": "pruefer-befunde",
-   "an": "einstufer",
-   "text": "23 bestätigt"
   }
  ],
  "ergebnis": ""
