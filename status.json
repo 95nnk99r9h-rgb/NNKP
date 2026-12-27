@@ -1,17 +1,35 @@
 {
- "at": "2026-12-27T07:49:26Z",
+ "at": "2026-12-27T07:55:43Z",
  "runde": 4,
  "phase": "Abnahme",
  "stufe": 5,
  "aktiv": [
   {
-   "name": "entwickler",
-   "mit": "chef",
-   "tut": "bessert zwei Punkte nach",
-   "seit": "2026-12-27T07:47:33Z"
+   "name": "abnahme-code",
+   "mit": "entwickler",
+   "tut": "prüft Nachbesserung",
+   "seit": "2026-12-27T07:55:43Z"
+  },
+  {
+   "name": "abnahme-nutzer",
+   "mit": "entwickler",
+   "tut": "prüft Nachbesserung",
+   "seit": "2026-12-27T07:55:43Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T07:55:43Z",
+   "von": "entwickler",
+   "an": "abnahme-nutzer",
+   "text": "Nachbesserung fertig"
+  },
+  {
+   "zeit": "2026-12-27T07:55:43Z",
+   "von": "entwickler",
+   "an": "abnahme-code",
+   "text": "Nachbesserung fertig"
+  },
   {
    "zeit": "2026-12-27T07:49:26Z",
    "von": "chef",
@@ -71,18 +89,6 @@
    "von": "abnahme-code",
    "an": "chef",
    "text": "Suche jetzt 5 von 5"
-  },
-  {
-   "zeit": "2026-12-27T07:22:10Z",
-   "von": "chef",
-   "an": "abnahme-code",
-   "text": "Suche nachgebessert"
-  },
-  {
-   "zeit": "2026-12-27T07:22:10Z",
-   "von": "abnahme-code",
-   "an": "chef",
-   "text": "Termine 4, Suche 3"
   }
  ],
  "ergebnis": ""
