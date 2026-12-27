@@ -1,23 +1,23 @@
 {
- "at": "2026-12-27T19:17:27Z",
+ "at": "2026-12-27T19:25:22Z",
  "runde": 11,
- "phase": "Abnehmen",
- "stufe": 5,
+ "phase": "Nachbessern",
+ "stufe": 4,
  "aktiv": [
   {
-   "name": "abnahme-code",
-   "mit": "entwickler-schwer",
-   "tut": "rechnet alles nach",
-   "seit": "2026-12-27T19:17:27Z"
-  },
-  {
-   "name": "abnahme-nutzer",
-   "mit": "entwickler",
-   "tut": "prüft im Browser",
-   "seit": "2026-12-27T19:17:27Z"
+   "name": "entwickler-schwer",
+   "mit": "abnahme-code",
+   "tut": "behebt Sonderfall",
+   "seit": "2026-12-27T19:25:22Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T19:25:22Z",
+   "von": "abnahme-code",
+   "an": "entwickler-schwer",
+   "text": "Sonderfall gefunden"
+  },
   {
    "zeit": "2026-12-27T19:17:27Z",
    "von": "entwickler",
@@ -83,12 +83,6 @@
    "von": "chef",
    "an": "entwickler-schwer",
    "text": "Zurechnung im Nachweis"
-  },
-  {
-   "zeit": "2026-12-27T17:57:15Z",
-   "von": "chef",
-   "an": "main",
-   "text": "Runde 9 online"
   }
  ],
  "ergebnis": ""
