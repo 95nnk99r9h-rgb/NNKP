@@ -1790,7 +1790,7 @@ function fristLesen(text: string): number | null {
  * zurück mit Nacharbeit), Hinweis hinter einem Versandschritt und E-Mail-Regeln
  * wie `uebergabeRegeln`. Alles in einem Schritt über `aenderungenAnwenden` bzw.
  * `schrittImLaufEinfuegen`. Was das Speichern sperrt (`fehler`), steht am Feld;
- * Frist, Ist und Eingang nur, wenn sie geändert sind – ein älterer Bestand mit
+ * Frist, Ist, Eingang und Freigabedatum nur, wenn sie geändert sind – ein älterer Bestand mit
  * einem Tag in der Zukunft bleibt so bearbeitbar.
  */
 function SchrittDialog({
@@ -1975,15 +1975,16 @@ function SchrittDialog({
   if (!form.name.trim()) fehler.name = 'Bitte einen Namen angeben.';
   if (!step && form.typ === 'entscheidung') fehler.antworten = antworten.map(antwortFehler).find(Boolean);
   if (fristTage === null) fehler.frist = 'Bitte eine ganze Zahl von 0 bis 999 angeben.';
-  if (step && eingangAenderbar && form.eingangIst !== step.eingangIst && form.eingangIst > today()) {
-    fehler.eingangIst = 'Der Eingang darf nicht in der Zukunft liegen.';
+  if (step && eingangAenderbar && form.eingangIst !== step.eingangIst) {
+    if (!form.eingangIst) fehler.eingangIst = 'Bitte den Eingang angeben.';
+    else if (form.eingangIst > today()) fehler.eingangIst = 'Der Eingang darf nicht in der Zukunft liegen.';
   }
   if (step && erledigt) {
     if (!form.istDatum) fehler.istDatum = 'Bitte ein Ist-Datum angeben – zum Zurücknehmen „Wieder öffnen“ verwenden.';
     else if (form.istDatum !== step.istDatum && form.istDatum > today()) {
       fehler.istDatum = 'Das Ist-Datum darf nicht in der Zukunft liegen.';
     }
-    if (step.nachweis === 'freigabe' && form.freigabeDatum > today()) {
+    if (step.nachweis === 'freigabe' && form.freigabeDatum !== (step.freigabeDatum ?? '') && form.freigabeDatum > today()) {
       fehler.freigabeDatum = 'Das Freigabedatum darf nicht in der Zukunft liegen.';
     }
   }
