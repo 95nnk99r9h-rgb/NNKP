@@ -23,7 +23,7 @@ import { useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { addDays, formatDate, today, wochentag, type ISODate } from '../../../shared/dates';
 import { relativText, zeitrahmen } from '../domain/zaehlweise';
 import { aenderungenAufLauf, braucheNachweis, schrittStatusSetzen, type Abschluss } from '../domain/abschluss';
-import { istErledigt, massgeblicheAntwort, nachfolger } from '../domain/ablauf';
+import { istErledigt, massgeblicheAntwort, nachfolger, ortImVerlauf, verfolgen } from '../domain/ablauf';
 import { kontextFuer } from '../domain/bestand';
 import { kontaktName } from '../domain/engine';
 import { mailVorschlaege, type MailEreignis } from '../domain/mailRegeln';
@@ -75,16 +75,49 @@ interface DialogStand {
 }
 
 /**
+ * Führt die Antwort zurück? Ja, wenn der Weg nach ihr bei diesem Schritt oder davor ankommt –
+ * unmittelbar oder über Schritte abseits des Verlaufs („Rückmeldung an Planer“ führt zum Planer
+ * zurück). Verfolgt wird wie beim Rücksprung (`verfolgen`), hinter dem Schritt mit der ersten Antwort
+ * ohne Nacharbeit; die Stelle in der Liste sagt es nicht. null, wenn der Schritt nicht im Verlauf steht.
+ */
+function fuehrtZurueck(steps: RunStep[], stepId: ID, antwort: Antwort): boolean | null {
+  const bisher = verfolgen(steps);
+  const ort = ortImVerlauf(bisher, stepId);
+  if (!ort) return null;
+  /** Bis zum Schritt durchlaufen – nach oben die Abschnitte davor, im Zweig dazu der eigene Zweig. */
+  const davor = new Set(
+    [
+      ...bisher.abschnitte.slice(0, ort.abschnitt).flatMap((a) => (a.art === 'schritt' ? [a.step] : a.zweige.flatMap((z) => z.schritte))),
+      ...(ort.art === 'zweig' ? ort.zweig.schritte.slice(0, ort.pos) : []),
+    ].map((s) => s.id),
+  );
+  const weg = verfolgen(steps, (s) =>
+    s.id === stepId ? antwort : davor.has(s.id) ? massgeblicheAntwort(s) : (s.antworten.find((a) => !a.nacharbeit) ?? s.antworten[0]),
+  );
+  const neu = ortImVerlauf(weg, stepId);
+  const imZweig = neu?.art === 'zweig' ? neu.zweig.rueckSprungZu : null;
+  if (imZweig) return imZweig.id === stepId || davor.has(imZweig.id);
+  // Führt der Weg wieder in den eigenen Block, beginnt dieser von vorn
+  const block = steps.find((s) => s.id === stepId)?.parallel?.block;
+  const ziel = weg.rueckSprungZu;
+  return ziel !== null && (ziel.id === stepId || davor.has(ziel.id) || (block !== undefined && ziel.parallel?.block === block));
+}
+
+/**
  * Wohin eine Antwort führt, in Worten: „weiter mit „X““, „zurück zu „X““,
  * „beendet den Zweig“ bzw. „beendet den Planlauf“ – aufgelöst über
  * `nachfolger` (domain/ablauf.ts); bei Nacharbeit mit dem Zusatz „Nacharbeit“.
+ * Außerhalb des Verlaufs steht nicht fest, was davor lag: „führt zu „X““.
  */
 export function antwortWeg(steps: RunStep[], stepId: ID, antwort: Antwort): string {
   const i = steps.findIndex((s) => s.id === stepId);
   let weg = 'weiter mit dem nächsten Schritt';
   if (i >= 0) {
     const f = nachfolger(steps, i, antwort.ziel);
-    if (f.art === 'schritt' || f.art === 'ausstieg') weg = `${f.index <= i ? 'zurück zu' : 'weiter mit'} „${steps[f.index].name}“`;
+    if (f.art === 'schritt' || f.art === 'ausstieg') {
+      const zurueck = fuehrtZurueck(steps, stepId, antwort);
+      weg = `${zurueck === null ? 'führt zu' : zurueck ? 'zurück zu' : 'weiter mit'} „${steps[f.index].name}“`;
+    }
     else if (f.art === 'zweigende') weg = 'beendet den Zweig';
     else weg = 'beendet den Planlauf';
   }
