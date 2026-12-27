@@ -1,8 +1,8 @@
 {
- "at": "2026-12-27T03:45:50Z",
+ "at": "2026-12-27T03:51:04Z",
  "runde": 3,
- "phase": "Prüfen",
- "stufe": 2,
+ "phase": "Umsetzen",
+ "stufe": 4,
  "aktiv": [
   {
    "name": "pruefer-befunde",
@@ -11,13 +11,31 @@
    "seit": "2026-12-27T03:45:50Z"
   },
   {
-   "name": "entwickler-schwer",
+   "name": "abnahme-code",
+   "mit": "entwickler-schwer",
+   "tut": "prüft Terminrechnung",
+   "seit": "2026-12-27T03:51:04Z"
+  },
+  {
+   "name": "entwickler",
    "mit": "chef",
-   "tut": "berichtigt Soll-Termine",
-   "seit": "2026-12-27T03:30:38Z"
+   "tut": "verbessert die Suche",
+   "seit": "2026-12-27T03:51:04Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T03:51:04Z",
+   "von": "chef",
+   "an": "entwickler",
+   "text": "Suche in Verzeichnissen"
+  },
+  {
+   "zeit": "2026-12-27T03:51:04Z",
+   "von": "entwickler-schwer",
+   "an": "abnahme-code",
+   "text": "Terminrechnung fertig"
+  },
   {
    "zeit": "2026-12-27T03:45:50Z",
    "von": "chef",
@@ -77,18 +95,6 @@
    "von": "chef",
    "an": "abnahme-nutzer",
    "text": "Auftrag: Browser"
-  },
-  {
-   "zeit": "2026-12-27T03:03:26Z",
-   "von": "abnahme-code",
-   "an": "chef",
-   "text": "Nachweis: 4 von 5"
-  },
-  {
-   "zeit": "2026-12-27T03:03:26Z",
-   "von": "entwickler-schwer",
-   "an": "abnahme-code",
-   "text": "Mangel behoben"
   }
  ],
  "ergebnis": ""
