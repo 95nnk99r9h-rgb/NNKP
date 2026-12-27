@@ -3,6 +3,26 @@
 Neueste Runde oben. Je Runde: Datum, Schwerpunkt, Befunde (gemeldet / bestätigt), umgesetzte Punkte
 mit den Noten der beiden Abnahmen, Zurückgenommenes mit Grund, Pull Request.
 
+## Runde 4 – 27.12.2026
+
+**Schwerpunkt:** Pläne und Planverzeichnisse – Import und Zuordnung (aus dem Backlog, ohne neue Tests).
+
+**Befunde:** keine neuen gemeldet; umgesetzt sind drei bestätigte Punkte aus Runde 3 (Nr. 35 bis 37).
+
+| Umgesetzt | Code | Nutzer |
+| --- | --- | --- |
+| Excel-Import: Derselbe Index in anderer Schreibweise („2“ statt „02“) gilt nicht mehr als neuer Index und bricht keinen Planlauf ab | 5 | 5 |
+| Verzeichnis mit abgeschlossenem Planlauf: Ein neuer, zugeordneter oder importierter Plan gilt nicht mehr ungefragt als abgeschlossen – Hinweis und Wahl, eigener Planlauf vorgewählt | 4 | 5 |
+| „– Einzelplan –“: Vor dem Speichern steht, dass der Stand des Verzeichnisses nicht mitgeht; dessen Workflow ist vorgewählt | 5 | 5 |
+
+**Nachgebessert:** Der zweite Punkt einmal (zuerst Code 3): falscher Kasten bei Verzeichnissen ohne
+Planlauf, „läuft mit“ an nicht gestarteten Plänen, langsamer Import bei langen Listen. Der dritte
+einmal (zuerst Nutzer 3): Der Hinweis stand außerhalb des sichtbaren Bereichs. Nach der letzten
+Abnahme noch eine Zeile geändert (der Dialog sprang beim Umschalten der Wahl), vom Chef im Browser
+nachgeprüft.
+
+**Zurückgenommen:** nichts. **Offen:** Backlog Nr. 57 bis 61 neu.
+
 ## Runde 3 – 27.12.2026
 
 **Schwerpunkt:** Pläne und Planverzeichnisse – Listen, Import, Sammelaktionen.
