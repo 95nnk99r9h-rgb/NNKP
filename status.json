@@ -1,17 +1,23 @@
 {
- "at": "2026-12-27T18:51:47Z",
+ "at": "2026-12-27T19:13:07Z",
  "runde": 11,
  "phase": "Umsetzen",
  "stufe": 4,
  "aktiv": [
   {
-   "name": "entwickler-schwer",
-   "mit": "chef",
-   "tut": "rechnet Basisplan nach",
-   "seit": "2026-12-27T18:51:47Z"
+   "name": "entwickler",
+   "mit": "entwickler-schwer",
+   "tut": "bessert Zuordnen aus",
+   "seit": "2026-12-27T19:13:07Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T19:13:07Z",
+   "von": "entwickler-schwer",
+   "an": "chef",
+   "text": "Basisplan stimmt"
+  },
   {
    "zeit": "2026-12-27T18:51:47Z",
    "von": "chef",
@@ -77,12 +83,6 @@
    "von": "abnahme-nutzer",
    "an": "chef",
    "text": "beide Punkte gut"
-  },
-  {
-   "zeit": "2026-12-27T17:53:17Z",
-   "von": "abnahme-nutzer",
-   "an": "chef",
-   "text": "Hinweis irreführend"
   }
  ],
  "ergebnis": ""
