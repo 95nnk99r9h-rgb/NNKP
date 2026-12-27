@@ -63,6 +63,7 @@ import { standardAntworten } from '../../domain/workflowGraph';
 import { versandSchrittVor } from '../../domain/email';
 import { wiederOeffnenArt, type Aenderung, type WiederOeffnenArt } from '../../domain/abschluss';
 import { ENTFAELLT_ABGEBROCHEN, sollNachAbbruch } from '../../domain/export';
+import { basisplanFestlegen } from '../../domain/simulation';
 import { freigabeVon, hatFreigabeschritt, terminnachweis } from '../../domain/nachweis';
 import {
   abweichungVomSoll,
@@ -74,7 +75,7 @@ import {
   zeitrahmenDesLaufs,
   type Zeitrahmen,
 } from '../../domain/zaehlweise';
-import { formatDate, today } from '../../../../shared/dates';
+import { formatDate, jahrhundertErgaenzen, today } from '../../../../shared/dates';
 import {
   INDEX_LABEL,
   NACHWEIS_LABEL,
@@ -131,7 +132,7 @@ import { AbbruchDialog } from '../../components/AbbruchDialog';
 import { NeuerIndexDialog, indexWorte } from '../../components/NeuerIndexDialog';
 import { IndexStaende } from '../../components/IndexStaende';
 import { LaufLoeschenDialog, VERZUG_NACH_NEUSTART } from '../../components/PlanlisteAktionen';
-import { mitZustaendigkeitsText, zustaendigkeitNeuerLaeufe } from '../../domain/zustaendigkeitsMeldung';
+import { mitZustaendigkeitsText, zustaendigkeitNachNeustart } from '../../domain/zustaendigkeitsMeldung';
 import { PlanDialog } from './Plaene';
 import { EmailDialog } from '../../components/EmailDialog';
 import { SammelErinnern } from '../../components/SammelErinnern';
@@ -1485,7 +1486,9 @@ function WiederOeffnenDialog({ run, stepId, onClose }: { run: PlanRun; stepId: I
  * Feld „Eingang Soll“ ist mit dem des Eintrags vorbelegt und ändert ihn nur,
  * wenn man es selbst ändert. Der bisherige Lauf endet als „neu gestartet“ und
  * bleibt zum Nachschlagen erhalten. Die Kurzmeldung nennt, wer im neuen Lauf
- * offene Schritte hat, wo sich das ändert (`zustaendigkeitNeuerLaeufe`).
+ * offene Schritte hat, wo sich das ändert, und wie viele noch niemand hat
+ * (`zustaendigkeitNachNeustart`). Vorab nennt der Dialog das bisherige und das
+ * neue geplante Ende – der Verzug zählt danach gegen den neuen Basisplan.
  * Funktionen, die im Projekt umbenannt sind, stehen in Schritten und Grundlage
  * unter ihrem heutigen Namen (`vorlageMitProjektnamen`) – so behalten die Schritte
  * ihre Person und gelten nicht als Abweichung.
@@ -1549,7 +1552,16 @@ function NeustartDialog({
     return uebernehmen ? erledigteUebernehmen(run.steps, neu) : neu;
   };
   // Vorschau: wie viele Schritte übernommen würden
-  const uebernommen = uebernehmen ? laufSchritte().filter(istErledigt).length : 0;
+  const probe = laufSchritte();
+  const uebernommen = uebernehmen ? probe.filter(istErledigt).length : 0;
+  // Geplantes Ende vorher und nachher: der Basisplan, den der Store beim Start festlegt (`planlaufNeuStarten`)
+  const endeBisher = run.basis?.planEnde ?? null;
+  const endeDanach = basisplanFestlegen(
+    { start: run.start, steps: probe },
+    project,
+    { eingangSoll: jahrhundertErgaenzen(eingangSoll) || null },
+    '',
+  ).planEnde;
 
   const starten = () => {
     if (steps.length === 0 || steps.some((s) => !s.name.trim())) {
@@ -1558,7 +1570,7 @@ function NeustartDialog({
     }
     const name = vorlage?.name ?? 'Individuelle Kette';
     const schritte = laufSchritte();
-    const zustaendigkeit = zustaendigkeitNeuerLaeufe(data, [{ bisher: run, steps: schritte }]);
+    const zustaendigkeit = zustaendigkeitNachNeustart(data, [{ bisher: run, steps: schritte }]);
     const id = planlaufNeuStarten(run.id, {
       templateId: vorlage?.id ?? null,
       templateName: name,
@@ -1629,6 +1641,11 @@ function NeustartDialog({
             <TextInput value={grund} onChange={setGrund} placeholder="z.B. Prüfstatik erforderlich" />
           </Field>
         </div>
+        {endeBisher && endeDanach ? (
+          <p className="small">
+            Geplantes Ende bisher <b>{formatDate(endeBisher)}</b>, danach <b>{formatDate(endeDanach)}</b>
+          </p>
+        ) : null}
         {umbenennungen.map((satz) => (
           <p key={satz} className="small muted">
             {satz}
