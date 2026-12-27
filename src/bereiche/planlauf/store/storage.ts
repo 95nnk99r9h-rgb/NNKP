@@ -653,9 +653,9 @@ function wiedereingangSchaetzen(run: PlanRun, heute: string, zeitpunkt: string):
  * Wo eine Vorlage die Einheit selbst schreibt („seit {{verzug}} Tagen“), steht
  * fortan die reine Zahl {{verzug.zahl}}; die Sammelerinnerung kommt hinzu,
  * ab Fassung 14 die Vorlage „Versand“, ab Fassung 19 „Rückmeldung mit
- * Prüfvermerken“, ab Fassung 23 „Sammelmahnung“. Ergänzt wird eine mitgelieferte Vorlage nur, wenn sie fehlt
- * und kein Löschvermerk sagt, dass sie gelöscht wurde. Die Workflows bleiben
- * unberührt – wer die neue Vorlage an einer Regel nutzen will, wählt sie im
+ * Prüfvermerken“, ab Fassung 23 „Sammelmahnung“. Ergänzt wird eine
+ * mitgelieferte Vorlage nur, wenn sie fehlt und kein Löschvermerk sagt, dass
+ * sie gelöscht wurde. Die Workflows bleiben unberührt – wer die neue Vorlage an einer Regel nutzen will, wählt sie im
  * Workflow-Editor.
  */
 function vorlagenFassung13(vorlagen: EmailTemplate[], geloescht: Loeschvermerk[]): EmailTemplate[] {
@@ -682,7 +682,8 @@ const SAMMEL_LISTE_BIS_FASSUNG19 =
 /**
  * Texte der mitgelieferten E-Mail-Vorlagen bis Daten-Fassung 19 – mit
  * Grußformel und {{absender}}; die Sammelerinnerung in beiden Fassungen ihres
- * ersten Satzes („im Projekt …“ und seit der Fristenliste „{{projekte}}“).
+ * ersten Satzes („im Projekt …“ und seit der Fristenliste „{{projekte}}“),
+ * ebenso die Mahnung (bis Fassung 13 „seit … Tagen überfällig“).
  * Nicht aus `standardVorlagen` ableiten: Die Tabelle hält fest, was früher
  * mitgeliefert war, auch wenn sich die Texte dort wieder ändern.
  */
@@ -703,6 +704,17 @@ Bitte geben Sie uns bis zum genannten Termin eine kurze Rückmeldung, damit der 
     `{{anrede}}
 
 der Prozessschritt „{{schritt}}“ im Projekt „{{projekt}}“ ({{projekt.nummer}}) ist überfällig – Verzug: {{verzug}}.
+
+  Plan:        {{plan.nummer}} – {{plan}}
+  Gewerk:      {{plan.gewerk}}
+  Ihre Rolle:  {{rolle}}
+  Soll-Termin: {{soll}}
+
+Da der weitere Planlauf hiervon abhängt, bitten wir um Erledigung bis spätestens Ende dieser Woche oder um eine kurze Information, bis wann mit der Rückmeldung zu rechnen ist.${GRUSS}`,
+    // Bis Fassung 13 „seit {{verzug}} Tagen“ – die Zahl setzte vorlagenFassung13 ein
+    `{{anrede}}
+
+der Prozessschritt „{{schritt}}“ im Projekt „{{projekt}}“ ({{projekt.nummer}}) ist seit {{verzug.zahl}} Tagen überfällig.
 
   Plan:        {{plan.nummer}} – {{plan}}
   Gewerk:      {{plan.gewerk}}
@@ -756,12 +768,16 @@ der Plan {{plan.nummer}} – {{plan}} wurde am {{heute}} mit der Freigabe-Nr. {{
 
 /**
  * Betreffe der mitgelieferten E-Mail-Vorlagen bis Daten-Fassung 22, soweit sie
- * sich mit Fassung 23 geändert haben (Plan mit Index, {{plan.bezeichnung}}); sie
- * lauteten in allen früheren Fassungen gleich. Nicht aus `standardVorlagen` ableiten.
+ * sich mit Fassung 23 geändert haben (Plan mit Index, {{plan.bezeichnung}}); nur
+ * die Mahnung lautete bis Fassung 13 anders (hier mit der Zahl, die
+ * vorlagenFassung13 einsetzt). Nicht aus `standardVorlagen` ableiten.
  */
 const VORLAGENBETREFFE_BIS_FASSUNG22: Record<ID, string[]> = {
   'mail-erinnerung': ['[{{projekt.nummer}}] Erinnerung: {{schritt}} – {{plan.nummer}} (fällig {{soll}})'],
-  'mail-ueberfaellig': ['[{{projekt.nummer}}] Überfällig ({{verzug}} Verzug): {{schritt}} – {{plan.nummer}}'],
+  'mail-ueberfaellig': [
+    '[{{projekt.nummer}}] Überfällig ({{verzug}} Verzug): {{schritt}} – {{plan.nummer}}',
+    '[{{projekt.nummer}}] Überfällig seit {{verzug.zahl}} Tagen: {{schritt}} – {{plan.nummer}}',
+  ],
   'mail-freigabe': ['[{{projekt.nummer}}] Freigabe: {{plan.nummer}} – {{plan}}'],
   'mail-uebergabe': ['[{{projekt.nummer}}] Planversand: {{plan.nummer}} – {{plan}}'],
   'mail-rueckmeldung': ['[{{projekt.nummer}}] Überarbeitung erforderlich: {{plan.nummer}} – {{plan}}'],

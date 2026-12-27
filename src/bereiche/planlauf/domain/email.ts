@@ -107,7 +107,7 @@ export const PLATZHALTER: Platzhalter[] = [
   P('soll', 'Soll-Termin', 'termine', 'Soll-Termin, z.B. 14.03.2026', '30.09.2026'),
   P('frist', 'Frist', 'termine', 'Abstand zum Soll in Arbeitstagen, z.B. „in 3 Arbeitstagen“ oder „5 Arbeitstage überfällig“', 'in 5 Arbeitstagen'),
   P('verzug', 'Verzug', 'termine', 'Verzug mit Einheit, z.B. „5 Arbeitstage“ – überfällig ohne vollen Arbeitstag „unter 1 Arbeitstag“ (0 falls im Plan)', '0'),
-  P('verzug.zahl', 'Verzug (Zahl)', 'termine', 'Verzug als Zahl (Arbeitstage)', '0'),
+  P('verzug.zahl', 'Verzug (Zahl)', 'termine', 'Verzug als Zahl der vollen Arbeitstage – 0 auch, wenn seit dem Soll noch keiner verging', '0'),
   P('heute', 'Heute', 'termine', 'Heutiges Datum', '15.09.2026'),
   P('ausloeser.datum', 'Auslöser: Datum', 'termine', 'Ist-Datum der Entscheidung, z.B. 14.03.2026', '28.09.2026'),
   P(
