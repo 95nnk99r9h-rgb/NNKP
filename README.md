@@ -689,6 +689,22 @@ Soll und Bemerkung werden geleert, und der Cursor steht wieder in der Plancodier
 Auswahl angelegtes Planverzeichnis, das noch kein Eintrag nutzt (etwa nach *Neuer Index …*), bleibt
 dabei gewählt und entfällt erst beim Schließen.
 
+**Verzeichnis mit abgeschlossenem Planlauf:** Ein neuer oder zugeordneter Plan gälte dort sofort als
+abgeschlossen, obwohl ihn niemand geprüft hat – ebenso ein neuer Index eines mitlaufenden Plans.
+Der Dialog weist darauf hin und fragt: **Eigener Planlauf** (vorgewählt; der Plan bleibt im
+Verzeichnis, sein Planlauf startet nach dem gewählten Workflow, der des Verzeichnisses bleibt
+unverändert) oder **Läuft im Verzeichnis mit**, etwa für Nachgetragenes. Bei einem geänderten Index
+heißt die zweite Möglichkeit **Nur berichtigen – läuft im Verzeichnis mit**. *Planverzeichnis
+zuordnen …* stellt dieselbe Frage – wer dort *Eigener Planlauf* wählt, startet ihn danach im
+Eintrag –, der Excel-Import hat dafür ein Kästchen je Zeile. Läuft das Verzeichnis
+noch, ändert sich nichts: Der Plan läuft mit. Ein ersatzlos abgebrochener Planlauf des Plans startet
+durch das Zuordnen nicht neu, nur mit einem neuen Index.
+
+**Mitlaufender Plan wird Einzelplan:** Wählt man als Planverzeichnis „– Einzelplan –“, geht der Stand
+des Verzeichnislaufs nicht mit – der neue Planlauf beginnt von vorn. Der Dialog sagt das vor dem
+Speichern, verweist bei laufendem Planlauf auf *Aus dem Verzeichnislauf herauslösen …* (nimmt den
+Stand mit) und wählt den Workflow des Verzeichnislaufs vor.
+
 **Doppelte Codierungen:** Die Planliste meldet eine Codierung, die mehrere Pläne bzw.
 Planverzeichnisse tragen („Codierung mehrfach vergeben – auch „…“.“; verglichen wird ohne Groß- und
 Kleinschreibung und „.pdf“ – auch mit Leerzeichen davor –; gesucht wird einmal gruppiert, neu
@@ -720,7 +736,11 @@ Pläne folgen dem Paket ihres Verzeichnisses), **Neues Planpaket aus Auswahl …
   Plans. Der Dialog sagt vorher, was das für die Planläufe heißt: Ein Plan mit eigenem Planlauf
   behält ihn, die übrigen laufen im Planlauf eines gebündelten Verzeichnisses mit (sobald er
   startet); wer danach keinen Planlauf hat – als Einzelplan oder in einem Verzeichnis mit Plänen
-  einzeln –, startet ihn im Eintrag. Planverzeichnisse der Auswahl bleiben unverändert.
+  einzeln –, startet ihn im Eintrag. Ist der Planlauf des Verzeichnisses schon abgeschlossen, fragt
+  der Dialog wie der des Eintrags (siehe *Verzeichnis mit abgeschlossenem Planlauf*). Werden Pläne,
+  die im Verzeichnis mitlaufen, zu Einzelplänen, sagt er, dass dessen Stand nicht mitgeht, und
+  verweist auf *Aus dem Verzeichnislauf herauslösen …* im Eintrag. Planverzeichnisse der Auswahl
+  bleiben unverändert.
 * **Eingang Soll …** setzt für die gewählten Einträge ein Datum oder verschiebt ihr Eingang Soll um
   Arbeitstage (gezählt mit den freien Tagen des Projekts; positiv später, negativ früher). Es
   bestimmt nur den Termin des ersten Schritts, solange er offen ist: Der Dialog listet, wer ein
@@ -833,7 +853,11 @@ Buchstaben alphabetisch, Zahlen nach ihrer Größe) gilt als älterer Stand der 
 nicht vorgewählt und startet nichts. Wurde der Planlauf eines Eintrags **ersatzlos abgebrochen**
 und nennt die Zeile einen neuen Index, startet mit ihm ein neuer Planlauf – nach dem Workflow der
 Zeile, sonst dem des abgebrochenen Laufs; ohne den Haken **Neuen Planlauf starten** an der Zeile
-gilt nur der Index. Bei der **neuen Ausgabe** eines gebündelten Verzeichnisses übernehmen seine
+gilt nur der Index. Derselbe Index in anderer Schreibweise („2“ statt „02“, „c“ statt „C“) ist keine
+Änderung, KaPlan behält seine. Ein neuer Plan – oder ein neuer Index eines mitlaufenden – in einem
+Verzeichnis, dessen Planlauf schon abgeschlossen ist, startet einen eigenen Planlauf; ohne den Haken
+**Eigenen Planlauf starten** an der Zeile läuft er im Verzeichnis mit. Bekommt das Verzeichnis im
+selben Import eine neue Ausgabe, laufen seine Pläne in deren Planlauf mit. Bei der **neuen Ausgabe** eines gebündelten Verzeichnisses übernehmen seine
 mitlaufenden Pläne das neue Eingang Soll; einen neuen Index, den die Datei für sie nennt, erhalten
 sie mit der Ausgabe (siehe *Planänderung: neuer Index*). Ein Kästchen je Zeile entscheidet, was
 übernommen wird; vorgewählt sind Neues und Änderungen, Unverändertes lässt sich nicht wählen. Nennt
@@ -3178,7 +3202,8 @@ src/
                      alle Einträge einmal gruppiert), Druckfassung
         planlisteImport.ts  Excel-Import der Planliste: Art lesen, Abgleich einer Zeile mit dem
                      Bestand (neu, ändert, neuer Index, unverändert), Schritte ohne Person,
-                     Vergleich von Indizes (indexVergleich, hoechsterIndex)
+                     Vergleich von Indizes (indexVergleich, hoechsterIndex), Plan in einem
+                     Verzeichnis mit abgeschlossenem Planlauf (abgeschlossenerVerzeichnislauf)
         planlisteAktionen.ts  Sammelaktionen der Planliste als reine Funktionen: Eingang Soll setzen
                      bzw. verschieben, Planverzeichnis zuordnen, nächster Index, wer neu startet
         zustaendigkeitsMeldung.ts  Kurzmeldung, wer nach einer Änderung offene Schritte hat
@@ -3206,7 +3231,8 @@ src/
                      PruefberichtDialog („Prüfbericht erstellen“ im Planlauf, Druck: pruefberichtDrucken),
                      SammelErinnern,
                      PlanlisteAktionen (Sammelaktionen samt „Planläufe abbrechen“ und die
-                     Rückfragen zum Löschen, auch einzeln), SpaltenZuordnen („Spalten zuordnen …“ der Excel-Importe),
+                     Rückfragen zum Löschen, auch einzeln), AbgeschlossenesVerzeichnis (Hinweis
+                     und Wahl „Eigener Planlauf“), SpaltenZuordnen („Spalten zuordnen …“ der Excel-Importe),
                      AbbruchDialog („Planlauf abbrechen“), NeuerIndexDialog
                      („Neuer Index …“ und die Rückfrage „Index geändert“), IndexStaende
                      (Planläufe eines Eintrags je Index), FreieTage (Feiertage und freie Tage

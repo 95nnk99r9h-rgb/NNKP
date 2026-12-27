@@ -888,9 +888,14 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     `artLesen`, `zeileAbgleichen` (Stand je Zeile über die Codierung – `neu`, `aendern`, `index`,
     `gleich`; ein neuer Index läuft über `neuerIndexStarten` wie im Dialog „Neuer Index“, nie als
     zweiter Eintrag; ein niedrigerer Index als in KaPlan ist ein älterer Stand, `aelterStand` über
-    `indexVergleich`; nach einem ersatzlosen Abbruch startet ein neuer Index einen neuen Lauf,
+    `indexVergleich`, liefert er 0, ist es derselbe Index – „2“ wie „02“ –; nach einem ersatzlosen Abbruch startet ein neuer Index einen neuen Lauf,
     `abgebrochenerLauf`; nennt die Datei eine Codierung mehrfach, gilt der höchste Index,
-    `hoechsterIndex`), `schritteOhnePerson` (über `kontaktFuerRolleUndGewerk`). Spalten und
+    `hoechsterIndex`), `schritteOhnePerson` (über `kontaktFuerRolleUndGewerk`). Ob ein Plan
+    in einem schon **abgeschlossenen** Lauf seines gebündelten Verzeichnisses mitliefe – neu,
+    zugeordnet oder mit neuem Index –, sagt allein `abgeschlossenerVerzeichnislauf`: Eintragsdialog,
+    „Planverzeichnis zuordnen …“ und Import fragen sie und bieten einen eigenen Planlauf an
+    (vorgewählt, `eigenerLauf`; Wahl `components/AbgeschlossenesVerzeichnis.tsx`, im Import ein
+    Kästchen je Zeile); in welchem aktuellen Lauf er mitläuft, `verzeichnislaufVon`. Spalten und
     Kopfzeile beider Importe (auch `pages/projekt/RollenImport.tsx`) über `kopfzeileFinden` und
     `spaltenZuordnen` mit der Zuordnung von Hand des Projekts (`Project.importSpalten`, Dialog
     „Spalten zuordnen“ in `components/SpaltenZuordnen.tsx` – gemerkt wird nur, was von der
