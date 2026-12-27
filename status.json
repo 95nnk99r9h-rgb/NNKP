@@ -1,5 +1,5 @@
 {
- "at": "2026-12-27T13:23:42Z",
+ "at": "2026-12-27T13:32:57Z",
  "runde": 8,
  "phase": "Abnahme",
  "stufe": 5,
@@ -7,17 +7,23 @@
   {
    "name": "abnahme-nutzer",
    "mit": "chef",
-   "tut": "prüft Mahnungen",
+   "tut": "prüft Nachbesserung",
    "seit": "2026-12-27T13:23:42Z"
   },
   {
    "name": "abnahme-code",
    "mit": "chef",
-   "tut": "prüft Umstellung",
+   "tut": "prüft alte Bestände",
    "seit": "2026-12-27T13:23:42Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T13:32:57Z",
+   "von": "chef",
+   "an": "abnahme-nutzer",
+   "text": "Mahnung nur wo fällig"
+  },
   {
    "zeit": "2026-12-27T13:23:42Z",
    "von": "entwickler",
@@ -83,12 +89,6 @@
    "von": "abnahme-code",
    "an": "entwickler",
    "text": "Noten 3, 5 und 4"
-  },
-  {
-   "zeit": "2026-12-27T12:15:58Z",
-   "von": "chef",
-   "an": "abnahme-nutzer",
-   "text": "es geht weiter"
   }
  ],
  "ergebnis": ""
