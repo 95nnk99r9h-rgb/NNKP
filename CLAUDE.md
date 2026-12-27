@@ -457,7 +457,7 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   wenn die Zeile mit dem Auslöser nach der Aktion verschwindet: nächstes gleichartiges Element,
   sonst voriges, sonst die Überschrift der Liste; solange ein Dialog offen ist, wartet er;
   `zuAbschnitt` (ebenfalls `fokus.ts`) rollt weich zu einem Abschnitt derselben Seite und gibt
-  seiner ersten Überschrift den Fokus (Kacheln der Übersicht im Planlaufmanagement);
+  seiner ersten Überschrift den Fokus (Kacheln der Übersicht im Planlaufmanagement, Kennzahl „Verzug gegenüber Basis“ im Planlauf);
   `seitenleiste.tsx` (`useSeitenleiste`, `SeitenleisteKnopf`, `SeitenleisteGriff`)
   hält in jeder `App.tsx` die Seitenleiste: in der schmalen Ansicht (bis 860 px) liegt sie über
   dem Inhalt und schließt bei jedem Seitenwechsel (`hashchange`), in der breiten lässt sie sich
@@ -566,7 +566,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     fallen). Die Bausteine stehen in
     `components/FreieTage.tsx` (`FreieTageFeld`, `FeiertageHinweis`, Dialoge mit **einem**
     `updateProject`; „Zeitraum hinzufügen“ fragt ab mehr als 30 Arbeitstagen nach,
-    `LANGER_ZEITRAUM`); das Änderungsprotokoll schreibt je Speichern eine Zeile „Projekt: …“
+    `LANGER_ZEITRAUM`; das Kreuz eines Eintrags nur, wenn das Entfernen etwas verschiebt,
+    `EntfernenDialog`); das Änderungsprotokoll schreibt je Speichern eine Zeile „Projekt: …“
     (`freieTageText` in `domain/protokoll.ts`, mit der Bezeichnung),
   * `domain/abschluss.ts` Statuswechsel (`schrittStatusSetzen`), Wieder öffnen, Einfügen,
   * `domain/simulation.ts` Prognose, Basisplan und Rückwärtsrechnung – erledigt die Schritte mit
@@ -995,8 +996,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   * `domain/terminmatrix.ts` der Umfang „Terminmatrix“ des Exports (`terminmatrixBilden`,
     `terminmatrixBlatt`, `terminmatrixDateiname`; nur Excel): Zeilen wie die Kurzfassung aus
     `berichtBilden`, nur aktuelle Planläufe; Spalten die Schritte aller Läufe in der Reihenfolge
-    ihres ersten Auftretens im Verlauf (`pfad`), gleichnamige teilen eine Spalte; Zelle Ist-Datum
-    bzw. Soll-Datum mit „(Soll)“, nach einem Rücksprung auch der weitere Weg aus
+    ihres ersten Auftretens im Verlauf (`pfad`), gleichnamige teilen eine Spalte – welcher von
+    ihnen gilt, sagt allein `geltenderTermin` (in parallelen Zweigen der offene vor dem erledigten); Zelle
+    Ist-Datum bzw. Soll-Datum mit „(Soll)“, nach einem Rücksprung auch der weitere Weg aus
     `prognoseNachVerlauf` (ob die Matrix leer ist, fragt der Dialog ohne Prognose über
     `terminmatrixZeilen`); mitlaufende Pläne mit dem Lauf ihres Verzeichnisses. Eigene Datei
     neben `export.ts`, nicht dort hinein,

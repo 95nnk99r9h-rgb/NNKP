@@ -10,7 +10,8 @@
  * „Prozessschritte“ zeigt den Verlauf, darunter die Schritte außerhalb des
  * Verlaufs – „Früher durchlaufen (vor dem Rücksprung)“ und die nie
  * durchlaufenen. Die Kopfkarte nennt Plan und Index bzw. Ausgabe im Titel,
- * darunter nur Start und Vorlage. Im Kopf
+ * darunter nur Start und Vorlage; die Kennzahl „Verzug gegenüber Basis“ rollt
+ * zur Karte „Terminnachweis“ (`zuAbschnitt`). Im Kopf
  * „Eintrag bearbeiten …“ (der Eintragsdialog der Planliste, PlanDialog),
  * „Neuer Index …“ bzw. „Neue Ausgabe …“ für den aktuellen Lauf – laufend wie
  * abgeschlossen (NeuerIndexDialog) –, „Planlauf abbrechen“ (AbbruchDialog) und
@@ -139,10 +140,10 @@ import { DOPPELKLICK_SPERRE_MS, DOPPELKLICK_WEITE, antwortWeg, ohneTastenwiederh
 import { PruefberichtDialog } from '../../components/PruefberichtDialog';
 import { pruefberichtMoeglich } from '../../domain/pruefbericht';
 import { LaufSchritte } from '../../components/AblaufVorschau';
-import { TerminnachweisKarte } from '../../components/Terminnachweis';
+import { KARTE_TERMINNACHWEIS, TerminnachweisKarte } from '../../components/Terminnachweis';
 import { ProtokollKarte } from '../../components/Protokoll';
 import { Icon } from '../../../../shared/icons';
-import { fokusInListeHalten } from '../../../../shared/fokus';
+import { fokusInListeHalten, zuAbschnitt } from '../../../../shared/fokus';
 import { FunktionsAuswahl, type FunktionsWahl } from '../../components/FunktionsAuswahl';
 import { artVon, gewerkRang } from '../../../../gemeinsam/funktionskatalog';
 import '../../components/planlauf.css';
@@ -957,6 +958,8 @@ export function PlanlaufDetail({
             label="Verzug gegenüber Basis"
             wert={basisVerzugText(gv)}
             ton={gv === null ? '' : gv > 0 ? 'rot' : 'gruen'}
+            title="Zum Terminnachweis"
+            onClick={() => zuAbschnitt(document.getElementById(KARTE_TERMINNACHWEIS))}
             sub={
               ueberfaellig
                 ? `„${ueberfaellig.step.name}“ ${tageText(ueberfaellig.tage)} überfällig`

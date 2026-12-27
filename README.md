@@ -1379,7 +1379,7 @@ gültig. Filter und Gliederung der Listen stellt *Zurück* nicht wieder her.
   ohne Freigabe „kein Schritt mit Freigabe-Nr.“, „laut Prognose nicht erreicht“ oder bei einem
   beendeten Lauf „nicht erteilt“) – und das Ende einschließlich
   Genehmigung und Versand; *Verzug gegenüber Basis* steht in Arbeitstagen, „im Plan“
-  bzw. „… früher“.
+  bzw. „… früher“; ein Klick darauf führt zur Karte *Terminnachweis*.
 * Ein Soll-Termin kann **manuell festgesetzt** werden und bildet dann die Basis für alle folgenden
   Schritte. Liegt er vor dem Eingang des Schritts, bleibt er ebenso stehen; die Prognose rechnet dann
   ab dem Eingang, und am Schritt und unter *Anpassen* steht „Soll liegt vor dem voraussichtlichen
@@ -1886,9 +1886,11 @@ ein Filter gesetzt, sind die gezeigten Einträge vorgewählt. Vier Umfänge (Seg
   weitere Weg mit dem voraussichtlichen Soll. Die Zeilen sind gewählt und gegliedert wie die
   Kurzfassung, laufende zuerst, abgeschlossene unter **Abgeschlossen (n)**; abgebrochene Planläufe
   fehlen, mitlaufende Pläne zeigen die Termine ihres Verzeichnisses. Die Spalten folgen dem ersten
-  Auftreten der Schritte im Verlauf, gleichnamige teilen eine Spalte. Blatt *Terminmatrix* mit dem
+  Auftreten der Schritte im Verlauf, gleichnamige teilen eine Spalte; stehen sie in parallelen Zweigen,
+  zählt der noch offene vor dem erledigten (mehrere offene: das früheste Soll). Blatt *Terminmatrix* mit dem
   Projekt in A1 und in A2 „Stand: TT.MM.JJJJ · erledigte Schritte mit Ist-Datum, offene mit
-  Soll-Datum „(Soll)“, übersprungene leer“; Dateiname „Planlauf-Terminmatrix-<Projekt>-<Datum>“
+  Soll-Datum „(Soll)“, übersprungene leer · gleichnamige Schritte paralleler Zweige: der offene zählt vor
+  dem erledigten“; Dateiname „Planlauf-Terminmatrix-<Projekt>-<Datum>“
   (`domain/terminmatrix.ts`).
 
 Kurzfassung, Langfassung und Chronik jeweils als **Excel** (.xlsx, ohne zusätzliche
@@ -2227,7 +2229,8 @@ Christi Himmelfahrt, Pfingstmontag, Fronleichnam, Tag der Deutschen Einheit, All
 Namen („06.01. Heilige Drei Könige“), eingetragene Zeiträume zusammengefasst und blau („23.12.2026 –
 08.01.2027 frei (10 Tage)“, mit Bezeichnung „14.12.2026 – 18.12.2026 frei: Sperrpause (5 Tage)“);
 jeder Eintrag lässt sich mit dem Kreuz entfernen, ein Zeitraum als
-Ganzes (die Feiertage darin bleiben); per Tastatur geht der Fokus danach an das nächste Kreuz.
+Ganzes (die Feiertage darin bleiben). Verschieben sich dadurch Soll-Termine laufender Planläufe, fragt
+KaPlan vorher nach und zeigt sie unter **Was sich verschiebt**; per Tastatur geht der Fokus danach an das nächste Kreuz.
 * **Feiertage übernehmen …** – Dialog mit den Jahren (laufendes bis drittes folgendes, vorgewählt
   das laufende und das nächste); er zeigt jeden Feiertag mit Wochentag und Stand („wird ergänzt“,
   „schon eingetragen“, „Samstag – zählt ohnehin nicht“) und darunter **Was sich verschiebt**: die

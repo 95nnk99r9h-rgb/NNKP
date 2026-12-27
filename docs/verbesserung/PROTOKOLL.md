@@ -3,6 +3,20 @@
 Neueste Runde oben. Je Runde: Datum, Schwerpunkt, Befunde (gemeldet / bestätigt), umgesetzte Punkte
 mit den Noten der beiden Abnahmen, Zurückgenommenes mit Grund, Pull Request.
 
+## Runde 12 – 27.12.2026
+
+**Schwerpunkt:** Terminmatrix, freie Tage, Planlauf (aus dem Backlog, ohne neue Tests).
+
+**Befunde:** keine neuen Tests; umgesetzt sind drei bestätigte Punkte aus Runde 9.
+
+| Umgesetzt | Code | Nutzer |
+| --- | --- | --- |
+| Terminmatrix: Von gleichnamigen Schritten in parallelen Zweigen steht der offene in der Zelle, nicht der erledigte (Nr. 92) | 5 | 5 |
+| Einstellungen: Verschiebt das Kreuz an einem freien Eintrag Soll-Termine laufender Planläufe, fragt KaPlan nach und zeigt sie (Nr. 93) | 4 | 5 |
+| Planlauf: Die Kennzahl „Verzug gegenüber Basis“ führt zum Terminnachweis (Nr. 99) | 5 | 5 |
+
+**Nachgebessert:** nichts. **Zurückgenommen:** nichts. **Offen:** Backlog Nr. 109 und 110 neu.
+
 ## Runde 11 – 27.12.2026
 
 **Schwerpunkt:** Terminnachweis (aus dem Backlog, ohne neue Tests).

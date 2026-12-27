@@ -110,26 +110,44 @@ export function SeiteBadge({ seite }: { seite: Seite | null }) {
   return seite ? <Badge>{SEITE_LABEL[seite]}</Badge> : <Badge ton="gelb">Seite fehlt</Badge>;
 }
 
-/** Kennzahl im Kopf des Planlaufs bzw. im Terminnachweis (Gestaltung in planlauf.css). */
+/**
+ * Kennzahl im Kopf des Planlaufs bzw. im Terminnachweis (Gestaltung in
+ * planlauf.css). Mit `onClick` ein Knopf – `title` sagt, wohin er führt.
+ */
 export function Kennzahl({
   label,
   wert,
   sub,
   ton = '',
   children,
+  onClick,
+  title,
 }: {
   label: string;
   wert: ReactNode;
   sub?: ReactNode;
   ton?: '' | 'rot' | 'orange' | 'gruen';
   children?: ReactNode;
+  onClick?: () => void;
+  title?: string;
 }) {
-  return (
-    <div className={`pl-kennzahl ${ton}`}>
-      <span className="pl-kennzahl-label">{label}</span>
+  const inhalt = (
+    <>
+      <span className="pl-kennzahl-label">
+        {label}
+        {onClick ? <Icon name="runter" size={12} /> : null}
+      </span>
       <span className="pl-kennzahl-wert">{wert}</span>
       {children}
       {sub ? <span className="pl-kennzahl-sub">{sub}</span> : null}
-    </div>
+    </>
   );
+  if (onClick) {
+    return (
+      <button type="button" className={`pl-kennzahl card-click ${ton}`} onClick={onClick} title={title}>
+        {inhalt}
+      </button>
+    );
+  }
+  return <div className={`pl-kennzahl ${ton}`}>{inhalt}</div>;
 }
