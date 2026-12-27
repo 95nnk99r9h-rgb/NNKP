@@ -888,7 +888,7 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     `artLesen`, `zeileAbgleichen` (Stand je Zeile über die Codierung – `neu`, `aendern`, `index`,
     `gleich`; ein neuer Index läuft über `neuerIndexStarten` wie im Dialog „Neuer Index“, nie als
     zweiter Eintrag; ein niedrigerer Index als in KaPlan ist ein älterer Stand, `aelterStand` über
-    `indexVergleich`, liefert er 0, ist es derselbe Index – „2“ wie „02“ –; nach einem ersatzlosen Abbruch startet ein neuer Index einen neuen Lauf,
+    `indexVergleich`, liefert er 0, ist es derselbe Index – „2“ wie „02“, `gleicherIndex`, auch im Eintragsdialog –; nach einem ersatzlosen Abbruch startet ein neuer Index einen neuen Lauf,
     `abgebrochenerLauf`; nennt die Datei eine Codierung mehrfach, gilt der höchste Index,
     `hoechsterIndex`), `schritteOhnePerson` (über `kontaktFuerRolleUndGewerk`). Ob ein Plan
     in einem schon **abgeschlossenen** Lauf seines gebündelten Verzeichnisses mitliefe – neu,

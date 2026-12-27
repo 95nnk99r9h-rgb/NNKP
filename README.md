@@ -694,9 +694,10 @@ abgeschlossen, obwohl ihn niemand geprüft hat – ebenso ein neuer Index eines 
 Der Dialog weist darauf hin und fragt: **Eigener Planlauf** (vorgewählt; der Plan bleibt im
 Verzeichnis, sein Planlauf startet nach dem gewählten Workflow, der des Verzeichnisses bleibt
 unverändert) oder **Läuft im Verzeichnis mit**, etwa für Nachgetragenes. Bei einem geänderten Index
-heißt die zweite Möglichkeit **Nur berichtigen – läuft im Verzeichnis mit**. *Planverzeichnis
+heißt die zweite Möglichkeit **Nur berichtigen – läuft im Verzeichnis mit**; derselbe Index in
+anderer Schreibweise fragt nicht. Hinweis und Frage stehen unter dem Feld, das sie auslöst. *Planverzeichnis
 zuordnen …* stellt dieselbe Frage – wer dort *Eigener Planlauf* wählt, startet ihn danach im
-Eintrag –, der Excel-Import hat dafür ein Kästchen je Zeile. Läuft das Verzeichnis
+Eintrag und steht bis dahin als „nicht gestartet“ im Planlauf des Verzeichnisses –, der Excel-Import hat dafür ein Kästchen je Zeile. Läuft das Verzeichnis
 noch, ändert sich nichts: Der Plan läuft mit. Ein ersatzlos abgebrochener Planlauf des Plans startet
 durch das Zuordnen nicht neu, nur mit einem neuen Index.
 
