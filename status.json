@@ -1,17 +1,29 @@
 {
- "at": "2026-12-27T23:01:20Z",
+ "at": "2026-12-27T23:06:59Z",
  "runde": 13,
- "phase": "Einstufen",
- "stufe": 3,
+ "phase": "Umsetzen",
+ "stufe": 4,
  "aktiv": [
   {
-   "name": "einstufer",
+   "name": "entwickler",
    "mit": "chef",
-   "tut": "bewertet Befunde",
-   "seit": "2026-12-27T23:01:20Z"
+   "tut": "setzt 3 Punkte um",
+   "seit": "2026-12-27T23:06:59Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T23:06:59Z",
+   "von": "chef",
+   "an": "entwickler",
+   "text": "Auftrag: 3 Punkte"
+  },
+  {
+   "zeit": "2026-12-27T23:06:59Z",
+   "von": "einstufer",
+   "an": "chef",
+   "text": "14 Pakete bewertet"
+  },
   {
    "zeit": "2026-12-27T23:01:20Z",
    "von": "pruefer-befunde",
@@ -71,18 +83,6 @@
    "von": "abnahme-code",
    "an": "chef",
    "text": "beide zugestimmt"
-  },
-  {
-   "zeit": "2026-12-27T19:53:37Z",
-   "von": "entwickler-schwer",
-   "an": "abnahme-code",
-   "text": "nachgebessert"
-  },
-  {
-   "zeit": "2026-12-27T19:25:22Z",
-   "von": "abnahme-code",
-   "an": "entwickler-schwer",
-   "text": "Sonderfall gefunden"
   }
  ],
  "ergebnis": "Runde 12: 3 Punkte online"
