@@ -1,5 +1,5 @@
 {
- "at": "2026-12-27T14:10:03Z",
+ "at": "2026-12-27T17:15:42Z",
  "runde": 9,
  "phase": "Einstufen",
  "stufe": 3,
@@ -12,6 +12,12 @@
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T17:15:42Z",
+   "von": "chef",
+   "an": "einstufer",
+   "text": "weiter nach Pause"
+  },
   {
    "zeit": "2026-12-27T14:10:03Z",
    "von": "pruefer-befunde",
@@ -77,12 +83,6 @@
    "von": "entwickler",
    "an": "abnahme-code",
    "text": "drei Punkte fertig"
-  },
-  {
-   "zeit": "2026-12-27T12:35:34Z",
-   "von": "chef",
-   "an": "entwickler",
-   "text": "drei Punkte vergeben"
   }
  ],
  "ergebnis": ""
