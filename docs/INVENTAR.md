@@ -193,7 +193,7 @@ und ein Soll von Hand zählen nicht. Was das Speichern sperrt (`fehler` in `Schr
 nach dem ersten Versuch am Feld (`.pll-fehlt`, `role="alert"`, das Feld mit `aria-invalid`), und der
 Fokus geht an das erste dieser Felder: Bezeichnung, Texte der Antworten, Frist (`fristLesen`: ganze
 Zahl von 0 bis 999), Eingang und Ist (höchstens heute), Freigabedatum, Soll-Termin – Meldungen siehe
-Abschnitt 6. Frist, Eingang und ein Ist in der Zukunft sperren nur, wenn sie geändert sind. Ein Soll von Hand
+Abschnitt 6. Frist, Eingang sowie Ist und Freigabedatum in der Zukunft sperren nur, wenn sie geändert sind. Ein Soll von Hand
 setzt `abweichung` nicht. Der Grund steht im Änderungsprotokoll („Soll von „…“
 von Hand gesetzt: …“ mit „(Grund: …)“ – bei einer Seite aus einer früheren Fassung auch „auf
 Wunsch von …“ –, geänderte Angaben:
@@ -1078,6 +1078,7 @@ Verwendet werden ausschließlich die von Vite bereitgestellten Werte:
 | „Bitte einen Namen angeben.“ | `src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx` | „Schritt anpassen“/„Schritt einfügen“ ohne Bezeichnung; am Feld. |
 | „Bitte eine ganze Zahl von 0 bis 999 angeben.“ | `src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx` | „Schritt anpassen“/„Schritt einfügen“: Frist leer oder ungültig (etwa „2,5“); am Feld. |
 | „Der Eingang darf nicht in der Zukunft liegen.“ / „Das Ist-Datum darf nicht in der Zukunft liegen.“ | `src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx` | „Schritt anpassen“: Eingang bzw. Ist auf einen Tag nach heute geändert; am Feld. |
+| „Bitte den Eingang angeben.“ | `src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx` | „Schritt anpassen“: Eingang geleert; am Feld. |
 | „Bitte ein Ist-Datum angeben – zum Zurücknehmen „Wieder öffnen“ verwenden.“ | `src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx` | „Schritt anpassen“: Ist eines erledigten Schritts geleert; am Feld. |
 | „Bitte den Soll-Termin angeben.“ | `src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx` | „Soll-Termin festsetzen“ ohne Datum; am Feld. |
 | „Bitte eine Stelle zum Einfügen wählen.“ | `src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx` | „Schritt einfügen“ ohne Einfügestelle. |
