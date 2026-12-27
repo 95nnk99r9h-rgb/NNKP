@@ -8,7 +8,20 @@
  * auf einer Kopie der Schritte; deren IDs bleiben erhalten.
  */
 import { addDays, diffArbeitstage, istArbeitstag, today } from '../../../shared/dates';
-import { anstehendeSchritte, istErledigt, massgeblicheAntwort, statusAbgleichen, verfolgen } from './ablauf';
+import {
+  anstehendeSchritte,
+  istErledigt,
+  massgeblicheAntwort,
+  nachfolger,
+  statusAbgleichen,
+  strukturVon,
+  verfolgen,
+  zieleFestschreiben,
+  zielFest,
+  zielVon,
+  type Block,
+  type Struktur,
+} from './ablauf';
 import { aenderungenAufLauf, schrittStatusSetzen } from './abschluss';
 import { neueLaufFelder, pfad, recalcSollDaten } from './engine';
 import type {
@@ -403,12 +416,93 @@ export function eingangSollDesBasisplans(
   return basis.eingangSoll !== undefined ? basis.eingangSoll : basis.anker !== run.start ? basis.anker : null;
 }
 
+/** Führt der Regelweg (erste Antworten) vom Ziel `ziel` des Schritts `i` wieder zu ihm – bzw. in seinen Block? */
+function fuehrtZurueck(steps: RunStep[], i: number, ziel: ID | 'ende' | null, st: Struktur): boolean {
+  const eigenerBlock = st.lage[i]?.block;
+  const besucht = new Set<number>();
+  for (let von = i, z = ziel; ; ) {
+    const f = nachfolger(steps, von, z, st);
+    const n = f.art === 'ende' ? steps.length : f.art === 'zweigende' ? st.lage[von]!.block.ende : f.index;
+    if (n >= steps.length) return false;
+    // Ein Kreis an diesem Schritt vorbei kommt ebenso wenig zum Ende
+    if (n === i || besucht.has(n) || (eigenerBlock && st.lage[n]?.block === eigenerBlock && st.lage[von]?.block !== eigenerBlock)) return true;
+    besucht.add(n);
+    von = n;
+    z = zielVon(steps[n], (s) => s.antworten[0]);
+  }
+}
+
 /**
- * Geplantes Ende eines Basisplans mit seinen eigenen Fristen ab einem Eingang
- * Soll (bzw. ohne eines ab dem Anker), mit den freien Tagen `feiertage`; Schritte,
- * die der Basisplan nicht kennt (später eingefügt), zählen mit Frist 0. Null,
- * wenn der Regelweg nicht endet; undefined, wenn ein Schritt des Basisplans im
- * Lauf fehlt – dann lässt er sich nicht nachrechnen.
+ * Wohin der Weg des Basisplans durch den später eingefügten Schritt `i` führt:
+ * zum Nachfolger, bei einer Entscheidung über die Antwort „weiter“ ohne eigenes
+ * Ziel – dort ging es vor dem Einfügen weiter. Beim Einfügen erhält auch
+ * „weiter“ ein Ziel, wenn der Schritt davor eines hatte; ob eine Antwort mit
+ * Ziel „weiter“ oder ein Sprung nach vorn ist, lässt sich dann nicht sagen –
+ * es gilt die erste, die nicht zurückführt. `steps` wie im Lauf, nicht mit
+ * festgeschriebenen Zielen.
+ */
+export function zielDesEingefuegten(steps: RunStep[], i: number, st: Struktur = strukturVon(steps)): ID | 'ende' | null {
+  const { typ, antworten, naechster } = steps[i];
+  if (typ !== 'entscheidung' || antworten.length === 0) return naechster;
+  const antwort =
+    antworten.find((a) => a.ziel === null) ??
+    antworten.find((a) => !fuehrtZurueck(steps, i, a.ziel, st)) ??
+    antworten.find((a) => !a.nacharbeit) ??
+    antworten[0];
+  return antwort.ziel;
+}
+
+/**
+ * Die Schritte, wie der Basisplan sie kannte: mit seinen Fristen und ohne die
+ * später eingefügten – was zu einem solchen führt, geht dort weiter, wohin er
+ * führt (`zielDesEingefuegten`). Mit Frist 0 mitgeführt, rollte er hinter einem
+ * Eingang Soll an einem freien Tag auf den nächsten Arbeitstag, und alles
+ * danach endete einen Tag später als geplant.
+ */
+function schritteDesBasisplans(basis: Pick<Basisplan, 'fristen'>, steps: RunStep[], eingangSoll: ISODate | null): RunStep[] {
+  const mitFrist = (s: RunStep): RunStep => ({ ...s, fristTage: basis.fristen[s.id] ?? 0 });
+  // Vor dem ersten eingefügt, gilt ein Eingang Soll für den neuen Schritt – er bleibt dann mit Frist 0 stehen
+  const eingefuegt = (s: RunStep, i: number) => basis.fristen[s.id] === undefined && !(i === 0 && eingangSoll);
+  const st = strukturVon(steps);
+  const fest = zieleFestschreiben(steps);
+  const weiter = new Map<ID, ID | 'ende'>();
+  fest.forEach((s, i) => {
+    if (!eingefuegt(s, i)) return;
+    const ziel = zielDesEingefuegten(steps, i, st);
+    // Verlässt eine Entscheidung ihren Block, war das eher ein Sprung als der frühere Weg – sie bleibt mit Frist 0 stehen
+    if (s.typ === 'entscheidung' && nachfolger(steps, i, ziel, st).art === 'ausstieg') return;
+    weiter.set(s.id, zielFest(steps, i, ziel, st));
+  });
+  const ohneEingefuegte = (ziel: ID | 'ende' | null, von: Block | undefined) => {
+    for (let n = 0; n < weiter.size && ziel !== null && weiter.has(ziel); n++) {
+      const block = st.lage[st.index.get(ziel)!]?.block;
+      // Ein Ziel in einem anderen Block betritt ihn als Ganzes – jeder seiner übrigen Schritte steht dafür
+      const anderer = block && block !== von ? block.zweige.flat().find((k) => !weiter.has(steps[k].id)) : undefined;
+      ziel = anderer !== undefined ? steps[anderer].id : weiter.get(ziel)!;
+    }
+    return ziel;
+  };
+  // Nichts eingefügt – oder eingefügte führen nur untereinander im Kreis: Dann bleibt der Weg, wie er ist
+  const imKreis = [...weiter.keys()].some((id) => weiter.has(ohneEingefuegte(id, st.lage[st.index.get(id)!]?.block) ?? ''));
+  if (weiter.size === 0 || imKreis) return steps.map(mitFrist);
+  return fest
+    .filter((s) => !weiter.has(s.id))
+    .map((s) => {
+      const block = st.lage[st.index.get(s.id)!]?.block;
+      return {
+        ...mitFrist(s),
+        naechster: ohneEingefuegte(s.naechster, block),
+        antworten: s.antworten.map((a) => ({ ...a, ziel: ohneEingefuegte(a.ziel, block) })),
+      };
+    });
+}
+
+/**
+ * Geplantes Ende eines Basisplans mit seinen eigenen Schritten und Fristen
+ * (`schritteDesBasisplans`) ab einem Eingang Soll (bzw. ohne eines ab dem
+ * Anker), mit den freien Tagen `feiertage`. Null, wenn der Regelweg nicht
+ * endet; undefined, wenn ein Schritt des Basisplans im Lauf fehlt – dann lässt
+ * er sich nicht nachrechnen.
  */
 export function basisplanEnde(
   basis: Pick<Basisplan, 'anker' | 'fristen'>,
@@ -419,7 +513,7 @@ export function basisplanEnde(
   const ids = new Set(run.steps.map((s) => s.id));
   if (!Object.keys(basis.fristen).every((id) => ids.has(id))) return undefined;
   const sim = planEndeImRegelweg(
-    run.steps.map((s) => ({ ...s, fristTage: basis.fristen[s.id] ?? 0 })),
+    schritteDesBasisplans(basis, run.steps, eingangSoll),
     { start: eingangSoll ? regelwegBeginn(run.start, eingangSoll) : basis.anker, eingangSoll, feiertage },
   );
   return sim.fehler ? null : sim.ende;

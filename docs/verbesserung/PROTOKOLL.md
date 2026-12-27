@@ -3,6 +3,27 @@
 Neueste Runde oben. Je Runde: Datum, Schwerpunkt, Befunde (gemeldet / bestätigt), umgesetzte Punkte
 mit den Noten der beiden Abnahmen, Zurückgenommenes mit Grund, Pull Request.
 
+## Runde 11 – 27.12.2026
+
+**Schwerpunkt:** Terminnachweis (aus dem Backlog, ohne neue Tests).
+
+**Befunde:** keine neuen gemeldet; umgesetzt sind zwei bestätigte Punkte aus Runde 9.
+
+| Umgesetzt | Code | Nutzer |
+| --- | --- | --- |
+| Ein später eingefügter Schritt verschiebt den Basisplan nicht mehr: kein falsches „Kalender geändert“ und kein „Nicht erklärt“; vor dem ersten eingefügt zählt er als „Zusätzlicher Schritt“ beim Auftraggeber (Nr. 89) | 4 | 4 |
+| Dialog „Verzug zuordnen“: richtige Vorbelegung, Vorschau „Danach: …“, Meldungen am Feld statt still umgerechneter oder verworfener Eingaben (Nr. 91) | 5 | 5 |
+
+**Nachgebessert:** Beide Punkte einmal (Nr. 89 zuerst Code 3): Eine eingefügte Entscheidung, deren „Nein“ nach vorn
+springt, rechnete schlechter als vorher. Der Dialog erklärt jetzt, dass eingetragene Tage bei der Seite hinzukommen.
+
+**Wirkung auf vorhandene Planläufe:** Vor dem ersten Schritt eingefügte Schritte stehen nun beim Auftraggeber statt
+unter „Nicht erklärt“, auch bei beendeten. Trug man in einer früheren Fassung nach dem Einfügen ein Eingang Soll an
+einem freien Tag nach, bleibt das gespeicherte geplante Ende einen Tag zu spät – der Nachweis nennt dann „1
+Arbeitstag gewonnen“ statt „Nicht erklärt −1“. Bewusst hingenommen.
+
+**Zurückgenommen:** nichts. **Offen:** Backlog Nr. 106 bis 108 neu.
+
 ## Runde 10 – 27.12.2026
 
 **Schwerpunkt:** Terminnachweis (aus dem Backlog, ohne neue Tests).
