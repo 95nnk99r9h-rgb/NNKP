@@ -1379,8 +1379,9 @@ gültig. Filter und Gliederung der Listen stellt *Zurück* nicht wieder her.
   Tooltip. An eigenen Schritten fehlt *Erinnern*, an einem eigenen Versandschritt steht
   **Versandmail …**. Nach dem Erledigen steht der Tastaturfokus auf dem Knopf des nun anstehenden
   Schritts, auch nach einem Rücksprung. Ein Doppelklick oder eine gehaltene Taste erledigt nur einen
-  Schritt: Eine Sekunde lang zählt kein weiterer Klick auf **Erledigt** oder **Überspringen**, und
-  *… erfassen* und *E-Mail senden* nehmen ihn so lange nicht an.
+  Schritt: Eine Sekunde lang zählt an derselben Stelle kein weiterer Klick auf **Erledigt** oder
+  **Überspringen**, und *… erfassen* und *E-Mail senden* nehmen ihn so lange nicht an; zügige Klicks
+  an verschiedenen Stellen (parallele Zweige) zählen alle.
 * Abgeschlossene Schritte bieten **Wieder öffnen …**. Der Dialog fragt nach der Art: **Korrektur**
   (Fehlbedienung – das Ist entfällt, Nachfolger, die dadurch nicht mehr anstehen, warten wieder;
   nur solange kein Nachfolger ein Ist hat) oder **Erneute Bearbeitung** (ab diesem Schritt beginnt

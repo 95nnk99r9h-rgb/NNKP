@@ -1128,8 +1128,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   höchstens heute). Kann eine Zeile nach dem Erledigen die Liste verlassen, trägt die Liste
   `data-fokus-liste` – dann geht der Fokus an den nächsten Haken (`fokusInListeHalten`, ruft der
   Haken selbst auf); eine neue Liste mit Haken braucht nur das Attribut. Nach dem Erledigen rückt
-  das nächste Bedienelement unter den Mauszeiger: „Erledigt“/„Überspringen“ im Planlauf und die
-  Dialoge aus `useSchrittStatus` nehmen deshalb `DOPPELKLICK_SPERRE_MS` lang keinen Klick an, eine
+  das nächste Bedienelement unter den Mauszeiger: „Erledigt“/„Überspringen“ im Planlauf nehmen
+  deshalb `DOPPELKLICK_SPERRE_MS` lang keinen Klick an derselben Stelle an (`DOPPELKLICK_WEITE`), die
+  Dialoge aus `useSchrittStatus` gar keinen; eine
   gehaltene Taste (`event.repeat`) zählt einmal; am Haken der Listen geht nur ein zweiter Klick an
   derselben Stelle ins Leere (`zweitenKlickVerwerfen`), damit zügiges Weiterwählen geht – nicht über `disabled` sperren, das nähme den Fokus. Ein Soll von Hand
   (`sollManuell`, freiwillig mit `sollGrund`; `sollSeite` nur noch aus früheren Fassungen) ist

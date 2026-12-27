@@ -152,8 +152,8 @@ Verschwindet der Knopf nach „Erledigt“ bzw. „Überspringen“ mit seinem S
 Rücksprung und erst nach einem Dialog), geht der Tastaturfokus an den Knopf des nun anstehenden
 Schritts (`fokusInListeHalten` mit `data-schritt-aktion`, `data-fokus-liste` an der Karte
 „Prozessschritte“). Ein Doppelklick oder eine gehaltene Eingabe- bzw. Leertaste erledigt nur einen
-Schritt: Klicks auf „Erledigt“ und „Überspringen“ zählen eine Sekunde nach dem vorigen Abschluss
-nicht (`DOPPELKLICK_SPERRE_MS` in `SchrittStatus.tsx`), ebenso lange nehmen „… erfassen“, „Schritt
+Schritt: Klicks auf „Erledigt“ und „Überspringen“ zählen eine Sekunde nach dem vorigen Abschluss an
+derselben Stelle nicht – nach einem Dialog an keiner (`DOPPELKLICK_SPERRE_MS`, `DOPPELKLICK_WEITE` in `SchrittStatus.tsx`), ebenso lange nehmen „… erfassen“, „Schritt
 erledigen“ und „E-Mail senden“ keinen an; ein Klick daneben schließt diese Dialoge nicht.
 Die Antworten einer Entscheidung
 zeigen ihren Weg als Tooltip (`antwortWeg` in `SchrittStatus.tsx`). Je Schritt stehen Frist, Soll,
