@@ -568,7 +568,7 @@ Angabe“ und lässt stehen, was bei der Person schon eingetragen ist (Telefon, 
 SharePoint-Links …), mehrere Zeilen derselben Person ergänzen einander. Erkannt wird eine Person
 an E-Mail und Name. Trifft **nur die E-Mail** (gemeinsames Postfach, neuer Nachname, Tippfehler) oder
 **nur der Name** (neue Adresse) eine Person des Projekts oder der Datei, lässt die Vorschau in der
-Spalte *Person* wählen: *Dieselbe Person – Name ändern* bzw. *Dieselbe Person – E-Mail ersetzen* oder
+Spalte *Person* wählen: *Ist Anna Alt – Name ändern* bzw. *Ist Anna Alt (anna@…) – E-Mail ersetzen* oder
 *Neue Person* – einmal für alle Zeilen mit dieser Angabe; der Hinweis nennt alten und neuen Stand.
 Vorgewählt ist bei gleicher E-Mail „dieselbe“, wenn nur die Schreibweise abweicht, der Vorname fehlt
 oder abgekürzt ist oder bei gleichem Vornamen der Nachname neu ist, sonst „neue Person“ (auch bei
@@ -581,9 +581,13 @@ Import nicht. Fehlt die E-Mail in der Zeile oder bei der bekannten Person, entsc
 wenn er genau eine Person trifft – im Projekt und in der ganzen Datei, gleich in welcher
 Reihenfolge die Zeilen stehen; trifft er mehrere, entsteht eine neue Person, und die Vorschau
 sagt es. Führt die Datei den vollen Namen nur in „Name“ (ohne Vornamen), behält eine darüber
-erkannte Person ihre Aufteilung in Vor- und Nachname; ein geänderter Name wird dafür zerlegt („Dr. Anna
-Neu“ in „Anna“ und „Neu“). Ein abgekürzter Vorname („K. Vogel“) und vertauschte Felder lassen den
-vorhandenen Namen stehen. Zeilen ohne Namen entfallen. Die **Anschrift** entsteht aus Straße, Nr., PLZ und Ort: Eine vorhandene Anschrift ersetzt
+erkannte Person ihre Aufteilung in Vor- und Nachname; ein geänderter Name wird
+nur dort aufgeteilt, wo die Grenze feststeht: am vorhandenen Vor- oder Nachnamen („Karin Müller
+Lüdenscheid“ bei Karin Müller) oder bei genau zwei Teilen („Dr. Anna Neu“ in „Anna“ und „Neu“). Sonst
+und bei einer Person ohne Vornamen („Planprüfung Süd“) bleibt er ungeteilt. Ein abgekürzter Vorname
+(„K. Vogel“), vertauschte Felder und ein „Name“ ohne Vornamen, der nur bekannte Teile nennt, lassen den
+vorhandenen Namen stehen. Zeilen ohne Namen entfallen. Die
+**Anschrift** entsteht aus Straße, Nr., PLZ und Ort: Eine vorhandene Anschrift ersetzt
 nur eine Zeile, die Straße und Ort nennt; eine Teilangabe (etwa nur der Ort) füllt eine leere
 Anschrift, sonst bleibt die bisherige. Eine Funktion, die die
 Datei vergibt, verliert ihre bisherige Besetzung – auch wenn die bisherige Person selbst in der
