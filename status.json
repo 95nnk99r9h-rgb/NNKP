@@ -1,17 +1,16 @@
 {
- "at": "2026-12-27T03:18:12Z",
+ "at": "2026-12-27T03:26:21Z",
  "runde": 2,
- "phase": "Nachprüfung",
+ "phase": "Fertig",
  "stufe": 5,
- "aktiv": [
-  {
-   "name": "abnahme-nutzer",
-   "mit": "chef",
-   "tut": "prüft parallele Zweige",
-   "seit": "2026-12-27T03:03:26Z"
-  }
- ],
+ "aktiv": [],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T03:26:21Z",
+   "von": "chef",
+   "an": "alle",
+   "text": "Runde 2 ist online"
+  },
   {
    "zeit": "2026-12-27T03:18:12Z",
    "von": "chef",
@@ -77,13 +76,7 @@
    "von": "chef",
    "an": "entwickler",
    "text": "auch in den Listen"
-  },
-  {
-   "zeit": "2026-12-27T02:51:52Z",
-   "von": "entwickler",
-   "an": "chef",
-   "text": "Doppelklick behoben"
   }
  ],
- "ergebnis": ""
+ "ergebnis": "3 Punkte verbessert"
 }
