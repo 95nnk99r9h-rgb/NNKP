@@ -396,6 +396,16 @@ export function projekteText(project: Pick<Project, 'name' | 'nummer'>): string 
   return `im Projekt „${project.name}“${project.nummer ? ` (${project.nummer})` : ''}`;
 }
 
+/** Nennt die Vorlage alle Pläne einer E-Mail – mit {{liste}} oder {{versandliste}}? Sonst ist sie für einen Plan geschrieben. */
+export const nenntAllePlaene = (vorlage: Pick<EmailTemplate, 'text'>): boolean =>
+  /\{\{\s*(?:liste|versandliste)\s*\}\}/.test(vorlage.text);
+
+/** Hinweis der E-Mail-Dialoge, wenn eine Vorlage für einen Plan mehrere Pläne umfasst; sonst null. */
+export function einzelplanHinweis(vorlage: EmailTemplate, posten: Pick<SammelPosten, 'run'>[]): string | null {
+  if (nenntAllePlaene(vorlage) || new Set(posten.map((p) => p.run.id)).size < 2) return null;
+  return `Die Vorlage „${vorlage.name}“ ist für einen einzelnen Plan geschrieben: Betreff und Text nennen nur den mit dem frühesten Soll, alle Pläne stehen erst in der angehängten Liste. Für mehrere Pläne passt eine Vorlage, die alle nennt, etwa „Sammelerinnerung“ oder „Versand“.`;
+}
+
 /**
  * Sammel-E-Mail an eine Person über ihre anstehenden Schritte eines Projekts –
  * eine E-Mail umfasst stets genau ein Projekt mit dessen Absender und Angaben
@@ -428,9 +438,7 @@ export function sammelMailVorbereiten(
   };
   const betreff = fuelleVorlage(template.betreff, alle);
   // Die Versandmail bringt mit {{versandliste}} ihre eigene Liste mit
-  const mitListe = /\{\{\s*(?:liste|versandliste)\s*\}\}/.test(template.text)
-    ? template.text
-    : `${template.text}\n\n{{liste}}`;
+  const mitListe = nenntAllePlaene(template) ? template.text : `${template.text}\n\n{{liste}}`;
   const text = fuelleVorlage(mitListe, alle);
   const an = ctx.contact?.email ?? '';
   return { an, betreff, text, ...mailLinks(an, betreff, text) };

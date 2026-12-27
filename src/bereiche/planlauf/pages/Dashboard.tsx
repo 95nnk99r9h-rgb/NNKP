@@ -78,6 +78,9 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
   const aktive = data.projects.filter((p) => !archiviert.has(p.id));
   const keinesMarkiert = aktive.length > 0 && !aktive.some((p) => p.markiert);
 
+  /** Nicht markierte Projekte fehlen hier – dann gilt „Nichts offen“ nur für die markierten. */
+  const nurMarkierte = projekte.length < aktive.length;
+
   return (
     <div className="stack">
       <div className="grid grid-4">
@@ -118,7 +121,11 @@ export function Dashboard({ navigate }: { navigate: (r: Route) => void }) {
           sub="Laufende Schritte im eigenen Verantwortungsbereich"
         />
         {todos.length === 0 ? (
-          <EmptyState icon="check" titel="Nichts offen" text="Derzeit liegt kein Schritt bei Ihnen." />
+          <EmptyState
+            icon="check"
+            titel={nurMarkierte ? 'Nichts offen in den markierten Projekten' : 'Nichts offen'}
+            text={nurMarkierte ? 'Derzeit liegt dort kein Schritt bei Ihnen.' : 'Derzeit liegt kein Schritt bei Ihnen.'}
+          />
         ) : (
           <div className="table-scroll">
             <table className="table table-stack">

@@ -32,6 +32,7 @@ import { formatDate } from '../../../shared/dates';
 import { ampelFuerSchritt, kontaktName } from '../domain/engine';
 import { vorlaufVon } from '../domain/zaehlweise';
 import {
+  einzelplanHinweis,
   fehlendeAngaben,
   sammelMailVorbereiten,
   versandPosten,
@@ -189,6 +190,9 @@ export function SammelErinnern({
     );
   }
 
+  // Bei jeder Person derselbe Satz – einmal unter der Vorlage, sobald er für eine E-Mail gilt
+  const nurEinPlan = personen.map((g) => einzelplanHinweis(vorlage, g.posten)).find(Boolean);
+
   return (
     <Modal
       titel={versand ? 'Versandmail' : 'Erinnern'}
@@ -232,6 +236,11 @@ export function SammelErinnern({
             options={vorlagen.map((t) => ({ value: t.id, label: `${t.name} · ${EMAIL_ANLASS_LABEL[t.anlass]}` }))}
           />
         </Field>
+        {nurEinPlan ? (
+          <Callout ton="warn" icon="!">
+            {nurEinPlan}
+          </Callout>
+        ) : null}
 
         {personen.length === 0 ? (
           <Callout ton="warn" icon="!">

@@ -3,6 +3,24 @@
 Neueste Runde oben. Je Runde: Datum, Schwerpunkt, Befunde (gemeldet / bestätigt), umgesetzte Punkte
 mit den Noten der beiden Abnahmen, Zurückgenommenes mit Grund, Pull Request.
 
+## Runde 7 – 27.12.2026
+
+**Schwerpunkt:** Funktionen-Import, Übersicht, E-Mails (aus dem Backlog, ohne neue Tests).
+
+**Befunde:** keine neuen gemeldet; umgesetzt sind drei bestätigte Punkte aus Runde 5.
+
+| Umgesetzt | Code | Nutzer |
+| --- | --- | --- |
+| Funktionen-Import: Stimmt nur die E-Mail oder nur der Name, zeigt die Vorschau die Wahl zwischen bekannter und neuer Person, statt still zu überschreiben oder zu verdoppeln; volle Namen aus „Name“ werden nicht mehr zerlegt (Nr. 62) | 5 | 5 |
+| Mehrere Pläne auf einmal erledigt: Eine Vorlage für einen Plan ergibt je Plan eine E-Mail; Hinweis, wenn man sie von Hand für mehrere wählt (Nr. 67) | 5 | 5 |
+| Übersicht nennt „3 von 7 Projekten – nur markierte“, wenn Projekte fehlen (Nr. 69) | 5 | 5 |
+
+**Nachgebessert:** Der zweite Punkt zweimal (zuerst Nutzer 3, dann Code 3): Die Liste „E-Mail senden“ sprang
+nach jeder E-Mail an den Anfang; danach stand bei unbesetzten Funktionen ein falscher Plan vorn. Dazu Kleinigkeiten am Import (Text der Auswahl, „Planprüfung“ kürzt „Planprüfung
+Süd“ nicht). Der eigene Kontakt behält beim Import Name und E-Mail jetzt auch in nicht markierten Projekten.
+
+**Zurückgenommen:** nichts. **Offen:** Backlog Nr. 82 bis 84 neu.
+
 ## Runde 6 – 27.12.2026
 
 **Schwerpunkt:** E-Mails und Funktionen-Import (aus dem Backlog, ohne neue Tests).

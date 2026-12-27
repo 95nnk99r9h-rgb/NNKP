@@ -566,11 +566,30 @@ Art. Die Kurzmeldung nennt danach, wie viele angelegte Funktionen kein Workflow 
 es im Projekt schon gibt, werden aktualisiert; eine leere Zelle oder fehlende Spalte heißt „keine
 Angabe“ und lässt stehen, was bei der Person schon eingetragen ist (Telefon, Firma, Anschrift,
 SharePoint-Links …), mehrere Zeilen derselben Person ergänzen einander. Erkannt wird eine Person
-an ihrer E-Mail; fehlt die E-Mail in der Zeile oder bei der bekannten Person, entscheidet der Name,
+an E-Mail und Name. Trifft **nur die E-Mail** (gemeinsames Postfach, neuer Nachname, Tippfehler) oder
+**nur der Name** (neue Adresse) eine Person des Projekts oder der Datei, lässt die Vorschau in der
+Spalte *Person* wählen: *Name ändern: Anna Alt* bzw. *E-Mail ersetzen: Anna Alt (anna@…)* oder
+*Neue Person* – einmal für alle Zeilen mit dieser Angabe; der Hinweis nennt alten und neuen Stand.
+Vorgewählt ist bei gleicher E-Mail „dieselbe“, wenn nur die Schreibweise abweicht, der Vorname fehlt
+oder abgekürzt ist oder bei gleichem Vornamen der Nachname neu ist, sonst „neue Person“ (auch bei
+gleichem Nachnamen und anderem Vornamen – zwei Personen eines Büros); bei anderer E-Mail stets
+„neue Person“. Nennt die Datei beide Namen, sind es zwei Personen, außer sie unterscheiden sich nur in
+der Schreibweise; passt „Meier“ allein zu mehreren oder passen zwei verschiedene Namen der Datei gleich gut
+zu einer Person des Projekts, ist ebenfalls „neue Person“ vorgewählt – im Zweifel, was nichts
+überschreibt. So bleibt die bisherige Person erhalten, und zwei Personen dürfen sich ein Postfach
+teilen – auch beim zweiten Einlesen derselben Datei. Name und E-Mail der eigenen Person ändert der
+Import nicht. Fehlt die E-Mail in der Zeile oder bei der bekannten Person, entscheidet der Name,
 wenn er genau eine Person trifft – im Projekt und in der ganzen Datei, gleich in welcher
 Reihenfolge die Zeilen stehen; trifft er mehrere, entsteht eine neue Person, und die Vorschau
 sagt es. Führt die Datei den vollen Namen nur in „Name“ (ohne Vornamen), behält eine darüber
-erkannte Person ihre Aufteilung in Vor- und Nachname. Zeilen ohne Namen entfallen. Die **Anschrift** entsteht aus Straße, Nr., PLZ und Ort: Eine vorhandene Anschrift ersetzt
+erkannte Person ihren Namen immer unverändert – zerlegt wird nichts. Nennt die Zeile etwas anderes
+(„Becker, Markus“ bei Marcus Becker, „Dr. Anna Neu“ bei Anna Alt), sagt es die Vorschau: „gilt als
+„Marcus Becker“, der Name bleibt – zum Ändern Vorname und Name in getrennten Spalten angeben“; die
+Auswahl heißt dann nur *Ist Marcus Becker*. Steht dort nur ein Teil des Namens („Becker“), braucht es
+keinen Hinweis. Mit getrennten Spalten gilt die Aufteilung der Datei; nur ein abgekürzter Vorname
+(„K. | Vogel“) und vertauschte Felder lassen den vorhandenen Namen stehen. Bei einer Person ohne
+Vornamen („Planprüfung“) gilt der neue Text ungeteilt („Planprüfung Süd“); lässt er
+nur Bekanntes weg, bleibt der vorhandene. Zeilen ohne Namen entfallen. Die **Anschrift** entsteht aus Straße, Nr., PLZ und Ort: Eine vorhandene Anschrift ersetzt
 nur eine Zeile, die Straße und Ort nennt; eine Teilangabe (etwa nur der Ort) füllt eine leere
 Anschrift, sonst bleibt die bisherige. Eine Funktion, die die
 Datei vergibt, verliert ihre bisherige Besetzung – auch wenn die bisherige Person selbst in der
@@ -1389,9 +1408,12 @@ gültig. Filter und Gliederung der Listen stellt *Zurück* nicht wieder her.
   aktiv, der Lauf schließt sich, wenn alle Schritte des Verlaufs erledigt sind.
 * Nach dem Erledigen oder Überspringen zeigt **E-Mail senden** die E-Mails, die die
   *E-Mail-Regeln* des Workflows jetzt vorsehen – je Empfänger und Vorlage eine Zeile mit Anlass
-  („„BVB-Freigabe“: Nein“), betroffenen Schritten, Vorlage und E-Mail-Schaltfläche –, sofern unter
+  („„BVB-Freigabe“: Nein“), betroffenen Schritten, Vorlage und E-Mail-Schaltfläche; nennt die Regel fest
+  eine Vorlage ohne `{{liste}}` und `{{versandliste}}` (etwa *Rückmeldung mit Prüfvermerken*), je Planlauf
+  eine eigene, damit Betreff und Text zu ihrem Plan passen –, sofern unter
   *Angemeldet als* die Nachfrage zugelassen ist. Sieht der Workflow nichts vor, erscheint der
-  Dialog nicht. Nach dem Überspringen gelten nur die E-Mails an die nächsten Zuständigen. Steht
+  Dialog nicht. Ist eine E-Mail vorbereitet, geht es an der nächsten offenen Zeile weiter. Nach dem
+  Überspringen gelten nur die E-Mails an die nächsten Zuständigen. Steht
   die Person nach einem Versandschritt an, ist die Vorlage **Versand** vorgewählt („Versand zur
   Freigabe“ usw.). Eine E-Mail an eine Funktion („Zur Kenntnis“) wird am erledigten Schritt
   vermerkt.
@@ -1709,7 +1731,8 @@ Stehen bei einer Person mehrere Schritte an, entsteht eine **Sammel-E-Mail** (Vo
 Projektname und -nummer stehen im Satz und im Betreff („[2026-014] Offene Prozessschritte (2)“),
 nicht vor jeder Zeile von `{{liste}}` (jede Zeile mit „(Index C)“, beim Planverzeichnis „(Ausgabe 2)“); `{{projekte}}` bleibt für eigene Vorlagen gültig und lautet
 „im Projekt „Ausbaustrecke Nordkreuz“ (2026-014)“. Plan, Schritt und übrige Einzelwerte kommen vom
-dringlichsten Schritt. Ist sie für die Übergabe an das Mailprogramm zu lang, bietet der Dialog
+dringlichsten Schritt. Wer für mehrere Pläne eine Vorlage ohne `{{liste}}` und `{{versandliste}}` wählt,
+liest im Dialog, dass Betreff und Text nur einen Plan nennen und die Liste angehängt wird. Ist sie für die Übergabe an das Mailprogramm zu lang, bietet der Dialog
 stattdessen **Text kopieren** an.
 
 ### Versandmail
@@ -1866,7 +1889,10 @@ zuletzt). Im Projekt steht der ★ der Markierung in der Kopfzeile hinter dem
 Namen; wer in der Seitenleiste von Projekt zu Projekt wechselt, bleibt im gewählten Reiter. Lange
 Namen in der Kopfzeile und Beschreibungen der Projektkacheln stehen ganz im Tooltip. Der Hinweis
 „Kein Projekt markiert“ erscheint nach derselben Regel – wenn es nicht archivierte Projekte gibt und
-keines davon markiert ist; das gilt ebenso in den Übersichten der anderen Bereiche. Die
+keines davon markiert ist; das gilt ebenso in den Übersichten der anderen Bereiche. Fehlen in der
+Übersicht des Planlaufmanagements Projekte, weil sie nicht markiert sind, sagt es die Unterzeile
+(„3 von 7 Projekten – nur markierte“, archivierte zählen nicht), und ohne eigene To-Dos steht dort
+„Nichts offen in den markierten Projekten“. Die
 Übersicht zeigt Kennzahlen, die eigenen **To-Dos** (*Meine To-Dos als Planlaufmanagement*: die
 anstehenden Schritte, die bei Ihnen selbst liegen – eigener Kontakt, ohne Person die Funktion
 Planlaufmanagement; selbst übernommene ja, abgegebene nicht; ebenso Kachel und Zähler) und
@@ -3169,6 +3195,8 @@ src/
                      (schritteOhneZustaendige, zustaendigkeitsLuecken)
         funktionErkennen.ts  Funktion aus dem Text einer Liste erkennen (volle Bezeichnung, Kürzel,
                      gleichbedeutende Bezeichnung) und ähnliche vorschlagen – Funktionen-Import
+        personErkennen.ts  Person zu einer Zeile des Funktionen-Imports (personenErkennen; Wahl, wenn
+                     nur E-Mail oder nur Name stimmt)
         erinnerung.ts  Art einer vorbereiteten E-Mail (emailArt) und letzte Erinnerung an einem
                      Schritt (letzteErinnerungVon)
         abgleich.ts  Selektiver Abgleich mit einer Sicherung
