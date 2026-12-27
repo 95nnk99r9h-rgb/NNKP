@@ -86,21 +86,19 @@ const zaehltAlsVerzug = (p: NachweisPosten) => p.art !== 'zeitgewinn' && p.gezae
 
 /**
  * Posten je Ausführung in der Reihenfolge der Ausführungen (Karte und PDF).
- * `wichtig` steht ohne Aufklappen da: die Ausführungen mit gezähltem Verzug –
- * endet der Planlauf früher als geplant, auch die mit gezähltem Zeitgewinn.
+ * `wichtig` steht ohne Aufklappen da: alle Ausführungen mit einem gezählten
+ * Posten, Verzug wie Zeitgewinn – sonst ließe sich der Gesamtverzug nicht nachrechnen.
  */
 function postenGruppen(nw: Terminnachweis) {
   const gruppen = nw.ausfuehrungen
     .map((a) => ({ a, posten: nw.posten.filter((p) => p.schluessel === a.schluessel) }))
     .filter((g) => g.posten.length > 0);
-  const frueher = istFrueher(nw);
-  const wichtig = gruppen.filter((g) => g.posten.some((p) => (frueher ? p.gezaehlt > 0 : zaehltAlsVerzug(p))));
+  const wichtig = gruppen.filter((g) => g.posten.some((p) => p.gezaehlt > 0));
   return { gruppen, wichtig };
 }
 
 /** Beschriftung für das Einblenden der übrigen Posten (Karte und PDF-Dialog). */
-const uebrigePostenText = (nw: Terminnachweis, anzahl: number) =>
-  `Auch aufgefangene Posten und ${istFrueher(nw) ? 'nicht gezählte ' : ''}Zeitgewinne (${anzahl})`;
+const uebrigePostenText = (anzahl: number) => `Auch aufgefangene Posten und nicht gezählte Zeitgewinne (${anzahl})`;
 
 /**
  * Satz über „Verzug je Ausführung“ (Karte und PDF): stets, wenn der Planlauf
@@ -124,10 +122,12 @@ function keinVerzugText(run: Pick<PlanRun, 'status'>, nw: Terminnachweis, leer: 
  * Darstellung und Zusatz. Ein Zeitgewinn im parallelen Zweig zählt nicht für
  * sich – über das Ende entscheidet der Block als Ganzes – und steht gedämpft.
  */
-function postenTeile(
-  p: NachweisPosten,
-  a: Pick<NachweisAusfuehrung, 'terminwirksam'>,
-): { text: string; tage: string; ton: 'verzug' | 'aufgefangen' | 'gewonnen' | 'ohneWirkung'; zusatz: string } {
+function postenTeile(p: NachweisPosten): {
+  text: string;
+  tage: string;
+  ton: 'verzug' | 'aufgefangen' | 'gewonnen' | 'ohneWirkung';
+  zusatz: string;
+} {
   // Nennt der Text die Art schon („Nacharbeit nach …“), entfällt die Vorsilbe
   const label = POSTEN_ART_LABEL[p.art];
   const text = p.text.startsWith(label) ? p.text : `${label}: ${p.text}`;
@@ -137,10 +137,7 @@ function postenTeile(
         text,
         tage: `${tageText(p.tage)} gewonnen`,
         ton: 'ohneWirkung',
-        // Im Zweig, der über das Blockende entscheidet, ist er dort schon verrechnet
-        zusatz: a.terminwirksam
-          ? ' (im parallelen Zweig, zählt nur über den Block als Ganzes)'
-          : ' (im parallelen Zweig, wirkt nicht auf das Ende)',
+        zusatz: ' (läuft parallel – zählt nur, soweit der ganze Block früher fertig ist)',
       };
     }
     return { text, tage: `${tageText(p.gezaehlt)} gewonnen`, ton: 'gewonnen', zusatz: '' };
@@ -280,11 +277,7 @@ export function TerminnachweisKarte({
           <h4>Verzug je Ausführung</h4>
           {gruppen.length > wichtig.length ? (
             <button type="button" className="pl-link" onClick={() => setAlle((a) => !a)}>
-              {alle
-                ? istFrueher(nw)
-                  ? 'Nur Gezähltes zeigen'
-                  : 'Nur gezählten Verzug zeigen'
-                : uebrigePostenText(nw, gruppen.length - wichtig.length)}
+              {alle ? 'Nur Gezähltes zeigen' : uebrigePostenText(gruppen.length - wichtig.length)}
             </button>
           ) : null}
         </div>
@@ -328,7 +321,7 @@ export function TerminnachweisKarte({
                       {offenText(a) ? <Badge>{offenText(a)}</Badge> : null}
                     </span>
                     {posten.map((p, i) => (
-                      <PostenZeile key={i} p={p} a={a} />
+                      <PostenZeile key={i} p={p} />
                     ))}
                     {zuordnungsGruende(verteilt).map((g, i) => (
                       <span key={i} className="wrap-anywhere">
@@ -439,8 +432,8 @@ export function TerminnachweisKarte({
   );
 }
 
-function PostenZeile({ p, a }: { p: NachweisPosten; a: NachweisAusfuehrung }) {
-  const { text, tage, ton, zusatz } = postenTeile(p, a);
+function PostenZeile({ p }: { p: NachweisPosten }) {
+  const { text, tage, ton, zusatz } = postenTeile(p);
   return (
     <span>
       {text} –{' '}
@@ -927,7 +920,7 @@ function NachweisPdfDialog({
   nw: Terminnachweis;
   kontakte: Contact[];
   dateiname: string;
-  /** Aufgefangene Posten und Zeitgewinne – vorgewählt, wenn sie in der Karte aufgeklappt sind. */
+  /** Aufgefangene Posten und nicht gezählte Zeitgewinne – vorgewählt, wenn sie in der Karte aufgeklappt sind. */
   alleVorgabe: boolean;
   onClose: () => void;
 }) {
@@ -1018,7 +1011,7 @@ function NachweisPdfDialog({
                 <label className="list-row clickable" style={{ cursor: 'pointer', paddingLeft: 46 }}>
                   <input type="checkbox" checked={alle} onChange={() => setAlle((a) => !a)} style={haken} />
                   <span className="small" style={{ flex: 1, minWidth: 0 }}>
-                    {uebrigePostenText(nw, gruppen.length - wichtig.length)}
+                    {uebrigePostenText(gruppen.length - wichtig.length)}
                   </span>
                 </label>
               ) : null}
@@ -1071,8 +1064,8 @@ const badgeHtml = (text: string, ton = '') => `<span class="badge ${ton}">${html
 const datumHtml = (iso: string | null | undefined) => (iso ? formatDate(iso) : '–');
 
 /** Eine Posten-Zeile wie `PostenZeile` in der Karte. */
-function postenHtml(p: NachweisPosten, a: NachweisAusfuehrung): string {
-  const { text, tage, ton, zusatz } = postenTeile(p, a);
+function postenHtml(p: NachweisPosten): string {
+  const { text, tage, ton, zusatz } = postenTeile(p);
   const klasse = { aufgefangen: 'aufgefangen', gewonnen: 'frueher', ohneWirkung: 'grau' };
   const wert = ton === 'verzug' ? `<b>${html(tage)}</b>` : `<span class="${klasse[ton]}">${html(tage)}</span>`;
   return `<span>${html(text)} – ${wert}${html(zusatz)}</span>`;
@@ -1083,7 +1076,7 @@ function postenHtml(p: NachweisPosten, a: NachweisAusfuehrung): string {
  * (Kennzahlen, Verzug je Ausführung, Ursache der Nacharbeit, Basisplan),
  * darunter die Tabellen der Excel-Fassung (Ausführungen, Erinnerungen,
  * Protokoll). `kapitel`: die gewählten (ohne Angabe alle); `alle`: auch
- * aufgefangene Posten und Zeitgewinne; `logo`: Logo oben rechts auf jeder
+ * aufgefangene Posten und nicht gezählte Zeitgewinne; `logo`: Logo oben rechts auf jeder
  * Seite als `data:`-Adresse (`bildAlsDatenUrl(DRUCK_LOGO)`); `kontakte`: die
  * des Projekts, für die Firma hinter dem Namen in den Erinnerungen.
  */
@@ -1170,7 +1163,7 @@ export function nachweisHtml(
           <span class="name"><strong>${html(ausfuehrungsName(a))}</strong>${
             a.art !== 'regel' ? badgeHtml(AUSFUEHRUNGS_ART_LABEL[a.art], a.art === 'nacharbeit' ? 'purple' : 'orange') : ''
           }${offenText(a) ? badgeHtml(offenText(a)!) : ''}</span>
-          ${posten.map((p) => postenHtml(p, a)).join('')}
+          ${posten.map((p) => postenHtml(p)).join('')}
           ${zuordnungsGruende(verteilt).map((g) => `<span class="grund">${html(g)}</span>`).join('')}
           ${
             a.ausloeser
@@ -1252,7 +1245,7 @@ export function nachweisHtml(
           .join('')}</tbody></table>`;
 
   const fuss = `<p class="fuss">Erzeugt mit KaPlan am ${formatDate(today())}. Verzug gegenüber dem Basisplan in Arbeitstagen; Termine künftiger Schritte sind voraussichtlich (grau).${
-    alle || !mit('verzug') ? '' : ' Verzug je Ausführung ohne durch Puffer aufgefangene Posten und Zeitgewinne.'
+    alle || !mit('verzug') ? '' : ' Verzug je Ausführung ohne durch Puffer aufgefangene Posten und nicht gezählte Zeitgewinne.'
   }</p>`;
 
   return [
