@@ -1,23 +1,41 @@
 {
- "at": "2026-12-27T02:58:09Z",
+ "at": "2026-12-27T03:03:26Z",
  "runde": 2,
- "phase": "Nacharbeit",
- "stufe": 4,
+ "phase": "Abnahme",
+ "stufe": 5,
  "aktiv": [
   {
-   "name": "entwickler-schwer",
-   "mit": "abnahme-code",
-   "tut": "Eingang Soll festhalten",
-   "seit": "2026-12-27T02:58:09Z"
+   "name": "abnahme-nutzer",
+   "mit": "entwickler",
+   "tut": "prüft im Browser",
+   "seit": "2026-12-27T03:03:26Z"
   },
   {
-   "name": "entwickler",
+   "name": "abnahme-code",
    "mit": "chef",
-   "tut": "Haken der Listen",
-   "seit": "2026-12-27T02:35:40Z"
+   "tut": "liest den Haken-Punkt",
+   "seit": "2026-12-27T03:03:26Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T03:03:26Z",
+   "von": "chef",
+   "an": "abnahme-nutzer",
+   "text": "Auftrag: Browser"
+  },
+  {
+   "zeit": "2026-12-27T03:03:26Z",
+   "von": "abnahme-code",
+   "an": "chef",
+   "text": "Nachweis: 4 von 5"
+  },
+  {
+   "zeit": "2026-12-27T03:03:26Z",
+   "von": "entwickler-schwer",
+   "an": "abnahme-code",
+   "text": "Mangel behoben"
+  },
   {
    "zeit": "2026-12-27T02:58:09Z",
    "von": "chef",
@@ -71,24 +89,6 @@
    "von": "einstufer",
    "an": "chef",
    "text": "Auswahl empfohlen"
-  },
-  {
-   "zeit": "2026-12-27T02:21:36Z",
-   "von": "chef",
-   "an": "einstufer",
-   "text": "Befunde zum Einstufen"
-  },
-  {
-   "zeit": "2026-12-27T02:21:36Z",
-   "von": "pruefer-befunde",
-   "an": "chef",
-   "text": "20 geprüft, 0 verworfen"
-  },
-  {
-   "zeit": "2026-12-27T02:15:58Z",
-   "von": "chef",
-   "an": "pruefer-befunde",
-   "text": "weiter nach Pause"
   }
  ],
  "ergebnis": ""
