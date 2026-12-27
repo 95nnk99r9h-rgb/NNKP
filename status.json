@@ -1,10 +1,23 @@
 {
- "at": "2026-12-27T08:34:16Z",
+ "at": "2026-12-27T08:36:49Z",
  "runde": 5,
- "phase": "Abnahme",
+ "phase": "Mergen",
  "stufe": 5,
- "aktiv": [],
+ "aktiv": [
+  {
+   "name": "abnahme-code",
+   "mit": "chef",
+   "tut": "prüft Nachbesserung",
+   "seit": "2026-12-27T08:36:49Z"
+  }
+ ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T08:36:49Z",
+   "von": "chef",
+   "an": "abnahme-code",
+   "text": "Kleinigkeiten behoben"
+  },
   {
    "zeit": "2026-12-27T08:34:16Z",
    "von": "abnahme-nutzer",
@@ -70,12 +83,6 @@
    "von": "tester-einsteiger",
    "an": "chef",
    "text": "6 Befunde gemeldet"
-  },
-  {
-   "zeit": "2026-12-27T08:16:27Z",
-   "von": "tester-projektleiter",
-   "an": "chef",
-   "text": "7 Befunde gemeldet"
   }
  ],
  "ergebnis": ""
