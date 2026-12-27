@@ -17,6 +17,7 @@ import { EMAIL_ANLASS_LABEL, type ID, type PlanRun, type Project, type RunStep }
 import {
   einzelplanHinweis,
   fehlendeAngaben,
+  listenVorlage,
   mailLinks,
   mailVorbereiten,
   sammelMailVorbereiten,
@@ -92,7 +93,7 @@ export function EmailDialog({
   const [templateId, setTemplateId] = useState(() => {
     // Die im Workflow hinterlegte Vorlage hat Vorrang, mehrere Schritte nennt die Sammelerinnerung
     const hinterlegt = vorlageId ? vorlagen.find((v) => v.id === vorlageId) : undefined;
-    const sammelVorlage = sammel ? vorlagen.find((v) => /\{\{\s*liste\s*\}\}/.test(v.text)) : undefined;
+    const sammelVorlage = sammel ? listenVorlage(vorlagen) : undefined;
     return (
       hinterlegt?.id ?? sammelVorlage?.id ?? vorlageVorschlagen(vorlagen, ueberfaellig)?.id ?? vorlagen[0]?.id ?? ''
     );

@@ -69,6 +69,16 @@ export function verzugBisHeute(step: Pick<RunStep, 'sollDatum'>, rahmen: Zeitrah
 }
 
 /**
+ * Verzug zum Anzeigen in der E-Mail ({{verzug}}): „5 Arbeitstage“. Ist das Soll
+ * überschritten, ohne dass seitdem ein Arbeitstag verging (Soll am Freitag,
+ * heute Samstag), „unter 1 Arbeitstag“ statt „0 Arbeitstage“.
+ */
+export function verzugText(step: Pick<RunStep, 'sollDatum'>, rahmen: Zeitrahmen, heute: ISODate = today()): string {
+  const n = verzugBisHeute(step, rahmen, heute);
+  return n === 0 && step.sollDatum && diffDays(heute, step.sollDatum) < 0 ? `unter ${tageText(1)}` : tageText(n);
+}
+
+/**
  * Abstand von heute zum Soll in Arbeitstagen des Projekts: „heute fällig“,
  * „morgen fällig“, „in 3 Arbeitstagen“, „5 Arbeitstage überfällig“. Liegt
  * zwischen heute und dem Soll kein Arbeitstag (ein Soll von Hand am Wochenende),

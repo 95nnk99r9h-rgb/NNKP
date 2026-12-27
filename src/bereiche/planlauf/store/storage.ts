@@ -35,6 +35,7 @@ import {
   STANDARD_ROLLEN,
   STANDARD_TEMPLATES,
   rueckmeldungVorlage,
+  sammelMahnungVorlage,
   sammelVorlage,
   seedData,
   standardVorlagen,
@@ -652,7 +653,7 @@ function wiedereingangSchaetzen(run: PlanRun, heute: string, zeitpunkt: string):
  * Wo eine Vorlage die Einheit selbst schreibt („seit {{verzug}} Tagen“), steht
  * fortan die reine Zahl {{verzug.zahl}}; die Sammelerinnerung kommt hinzu,
  * ab Fassung 14 die Vorlage „Versand“, ab Fassung 19 „Rückmeldung mit
- * Prüfvermerken“. Ergänzt wird eine mitgelieferte Vorlage nur, wenn sie fehlt
+ * Prüfvermerken“, ab Fassung 23 „Sammelmahnung“. Ergänzt wird eine mitgelieferte Vorlage nur, wenn sie fehlt
  * und kein Löschvermerk sagt, dass sie gelöscht wurde. Die Workflows bleiben
  * unberührt – wer die neue Vorlage an einer Regel nutzen will, wählt sie im
  * Workflow-Editor.
@@ -666,7 +667,7 @@ function vorlagenFassung13(vorlagen: EmailTemplate[], geloescht: Loeschvermerk[]
   });
   const entfernt = new Set(geloescht.filter((g) => g.art === 'emailVorlage').map((g) => g.id));
   // Mitgelieferte Vorlagen, die später hinzukamen, werden ergänzt
-  return [sammelVorlage(), versandVorlage(), rueckmeldungVorlage()].reduce(
+  return [sammelVorlage(), versandVorlage(), rueckmeldungVorlage(), sammelMahnungVorlage()].reduce(
     (alle, neu) => (alle.some((v) => v.id === neu.id) || entfernt.has(neu.id) ? alle : [...alle, neu]),
     liste,
   );
@@ -955,7 +956,8 @@ function rueckmeldungsVorlageInWorkflows(daten: AppData): AppData {
  * Ab Fassung 21: „Freigabe erteilt“ mit dem Tag der Freigabe statt {{heute}},
  * wo der Text der Fassung 20 unverändert steht (`vorlageFreigabeFassung21`).
  * Ab Fassung 23: mitgelieferte Vorlagen nennen den Plan mit Index, wo Betreff
- * bzw. Text der Fassung 22 unverändert steht (`vorlagenMitIndexFassung23`).
+ * bzw. Text der Fassung 22 unverändert steht (`vorlagenMitIndexFassung23`),
+ * und die mitgelieferte Vorlage „Sammelmahnung“ (siehe vorlagenFassung13).
  */
 function migriere(daten: AppData): AppData {
   if (daten.version === DATEN_VERSION) return ohneFarbmodus(daten);
@@ -1016,7 +1018,10 @@ function migriere(daten: AppData): AppData {
                 ],
                 daten.geloescht ?? [],
               )
-            : standardVorlagen()),
+            : // Alle gelöscht: Was ein Löschvermerk nennt, kommt auch hier nicht zurück
+              standardVorlagen().filter(
+                (v) => !(daten.geloescht ?? []).some((g) => g.art === 'emailVorlage' && g.id === v.id),
+              )),
     projects: (daten.projects ?? []).map((p) => {
       const { emailTemplates: _alt, ...settings } = p.settings as typeof p.settings & {
         emailTemplates?: EmailTemplate[];

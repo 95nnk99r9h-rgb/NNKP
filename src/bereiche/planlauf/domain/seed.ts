@@ -536,6 +536,7 @@ Wir bitten um Rückmeldung bis zum {{soll}}.`,
     sammelVorlage(),
     versandVorlage(),
     rueckmeldungVorlage(),
+    sammelMahnungVorlage(),
   ];
 }
 
@@ -607,6 +608,28 @@ im Projekt „{{projekt}}“ ({{projekt.nummer}}) stehen bei Ihnen folgende Proz
 {{liste}}
 
 Bitte geben Sie uns bis zu den genannten Terminen eine kurze Rückmeldung, damit der weitere Planlauf eingehalten werden kann.`,
+  };
+}
+
+/**
+ * Vorlage „Sammelmahnung“: wie die Sammelerinnerung, für eine Person mit
+ * Überfälligem (Vorwahl in SammelErinnern, `sammelVorlageVorschlagen` in
+ * domain/email.ts). Die Liste nennt auch ihre noch nicht fälligen Schritte – der
+ * Text fordert deshalb nur zum Überfälligen auf und bleibt für alle richtig.
+ */
+export function sammelMahnungVorlage(): EmailTemplate {
+  return {
+    id: 'mail-sammelmahnung',
+    name: 'Sammelmahnung',
+    anlass: 'ueberfaellig',
+    betreff: '[{{projekt.nummer}}] Mahnung: offene Prozessschritte ({{anzahl}})',
+    text: `{{anrede}}
+
+im Projekt „{{projekt}}“ ({{projekt.nummer}}) ist bei Ihnen mindestens ein Prozessschritt überfällig. Derzeit stehen aus:
+
+{{liste}}
+
+Da der weitere Planlauf hiervon abhängt, bitten wir Sie, Überfälliges umgehend zu erledigen oder uns kurz mitzuteilen, bis wann mit der Rückmeldung zu rechnen ist. Für noch nicht überfällige Prozessschritte gilt der genannte Soll-Termin.`,
   };
 }
 

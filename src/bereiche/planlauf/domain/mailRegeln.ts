@@ -22,7 +22,7 @@
  */
 import { istErledigt, nachfolger, strukturVon, verfolgen, type AblaufSchritt, type Struktur } from './ablauf';
 import { kontaktFuerRolleUndGewerk } from './engine';
-import { nenntAllePlaene, versandmailVorbereitet, versandPosten, versandSchrittVor, vorlageVorschlagen } from './email';
+import { listenVorlage, nenntAllePlaene, versandmailVorbereitet, versandPosten, versandSchrittVor, vorlageVorschlagen } from './email';
 import {
   EIGENE_ROLLE,
   type Antwort,
@@ -478,7 +478,7 @@ export function vorlageFuerVorschlag(
       return Boolean(run && versandSchrittVor(run, p.stepId));
     });
   const versand = nachVersand ? vorlagen.find(istVersandVorlage) : undefined;
-  const sammel = vorschlag.posten.length > 1 ? vorlagen.find((v) => /\{\{\s*liste\s*\}\}/.test(v.text)) : undefined;
+  const sammel = vorschlag.posten.length > 1 ? listenVorlage(vorlagen) : undefined;
   const nachAnlass =
     vorschlag.art === 'schritt'
       ? vorlagen.find((v) => v.anlass === 'uebergabe')

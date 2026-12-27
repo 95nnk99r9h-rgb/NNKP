@@ -51,7 +51,7 @@ export type ISODate = string;
  * Fassung 23: Die mitgelieferten E-Mail-Vorlagen nennen den Plan mit Index bzw.
  * Ausgabe ({{plan.bezeichnung}}) – Betreff und Text je für sich, nur bei
  * unverändertem Stand der Fassung 22 (`vorlagenMitIndexFassung23` in
- * store/storage.ts).
+ * store/storage.ts); neu ist die Vorlage „Sammelmahnung“ (`vorlagenFassung13`).
  */
 export const DATEN_VERSION = 23;
 

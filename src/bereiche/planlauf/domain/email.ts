@@ -2,8 +2,8 @@
  * Aufbereitung vorgefertigter E-Mails aus den Projektvorlagen.
  * Platzhalter werden im Format {{schluessel}} ersetzt.
  */
-import { formatDate, today } from '../../../shared/dates';
-import { relativText, tageText, verzugBisHeute, zeitrahmen } from './zaehlweise';
+import { diffDays, formatDate, today } from '../../../shared/dates';
+import { relativText, verzugBisHeute, verzugText, zeitrahmen, type Zeitrahmen } from './zaehlweise';
 import { aktuelleSchritte, istErledigt, massgeblicheAntwort, nachfolger, strukturVon, verfolgen, zielVon } from './ablauf';
 import { kontaktName } from './engine';
 import { webAdresse } from './kontaktangaben';
@@ -106,7 +106,7 @@ export const PLATZHALTER: Platzhalter[] = [
   ),
   P('soll', 'Soll-Termin', 'termine', 'Soll-Termin, z.B. 14.03.2026', '30.09.2026'),
   P('frist', 'Frist', 'termine', 'Abstand zum Soll in Arbeitstagen, z.B. „in 3 Arbeitstagen“ oder „5 Arbeitstage überfällig“', 'in 5 Arbeitstagen'),
-  P('verzug', 'Verzug', 'termine', 'Verzug mit Einheit, z.B. „5 Arbeitstage“ (0 falls im Plan)', '0'),
+  P('verzug', 'Verzug', 'termine', 'Verzug mit Einheit, z.B. „5 Arbeitstage“ – überfällig ohne vollen Arbeitstag „unter 1 Arbeitstag“ (0 falls im Plan)', '0'),
   P('verzug.zahl', 'Verzug (Zahl)', 'termine', 'Verzug als Zahl (Arbeitstage)', '0'),
   P('heute', 'Heute', 'termine', 'Heutiges Datum', '15.09.2026'),
   P('ausloeser.datum', 'Auslöser: Datum', 'termine', 'Ist-Datum der Entscheidung, z.B. 14.03.2026', '28.09.2026'),
@@ -163,7 +163,6 @@ export function werteFuerKontext(ctx: MailKontext): Record<string, string> {
   const doc = eintrag && !istAktuellerLauf(run) ? { ...eintrag, index: run.index } : eintrag;
   // Frist und Verzug wie im Terminnachweis: Arbeitstage ohne die freien Tage des Projekts
   const rahmen = zeitrahmen(project);
-  const verzug = verzugBisHeute(step, rahmen);
   return {
     anrede: anredeZeile(contact),
     empfaenger: contact ? `${contact.vorname} ${contact.nachname}`.trim() : '',
@@ -187,9 +186,9 @@ export function werteFuerKontext(ctx: MailKontext): Record<string, string> {
     ...ausloeserWerte(run, step.id, data.contacts),
     soll: formatDate(step.sollDatum),
     frist: relativText(step.sollDatum, rahmen),
-    verzug: tageText(verzug),
-    'verzug.zahl': String(verzug),
-    liste: listenZeile({ step, doc }, verzug),
+    verzug: verzugText(step, rahmen),
+    'verzug.zahl': String(verzugBisHeute(step, rahmen)),
+    liste: listenZeile({ step, doc }, rahmen),
     anzahl: '1',
     anliegen: anliegenText(versandSchrittVor(run, step.id)?.versandAnliegen ?? null),
     'sharepoint.eingang': linkText(contact?.sharepointEingang) || FEHLT_EINGANG,
@@ -384,14 +383,14 @@ export function planBezeichnung(doc: Pick<PlanDocument, 'kind' | 'nummer' | 'tit
   return ([doc.nummer.trim(), doc.titel.trim()].filter(Boolean).join(' – ') + indexZusatz(doc)).trim();
 }
 
-/** Eine Zeile der Liste: „• Plancodierung – Titel (Index C): Schritt, Soll 14.03.2026 (3 Arbeitstage überfällig)“. */
+/** Eine Zeile der Liste: „• Plancodierung – Titel (Index C): Schritt, Soll 14.03.2026 (3 Arbeitstage überfällig)“ – ohne vollen Arbeitstag „(überfällig seit 14.03.2026)“, siehe relativText. */
 function listenZeile(
   posten: { step: RunStep; doc: Pick<PlanDocument, 'kind' | 'nummer' | 'titel' | 'index'> | undefined },
-  verzug?: number,
+  rahmen: Zeitrahmen,
 ): string {
   const { step, doc } = posten;
   const plan = planBezeichnung(doc);
-  const ueber = verzug && verzug > 0 ? ` (${tageText(verzug)} überfällig)` : '';
+  const ueber = step.sollDatum && diffDays(today(), step.sollDatum) < 0 ? ` (${relativText(step.sollDatum, rahmen)})` : '';
   return `• ${plan ? `${plan}: ` : ''}${step.name}, Soll ${formatDate(step.sollDatum)}${ueber}`;
 }
 
@@ -406,7 +405,7 @@ export function sammelListe(posten: SammelPosten[], data: Pick<AppData, 'documen
     .map(({ run, step }) => {
       const rahmen = zeitrahmen(data.projects.find((p) => p.id === run.projectId));
       const doc = data.documents.find((d) => d.id === run.documentId);
-      return listenZeile({ step, doc }, verzugBisHeute(step, rahmen));
+      return listenZeile({ step, doc }, rahmen);
     })
     .join('\n');
 }
@@ -458,19 +457,46 @@ export function sammelMailVorbereiten(
   };
   const betreff = fuelleVorlage(template.betreff, alle);
   // Die Versandmail bringt mit {{versandliste}} ihre eigene Liste mit
-  const mitListe = nenntAllePlaene(template) ? template.text : `${template.text}\n\n{{liste}}`;
-  const text = fuelleVorlage(mitListe, alle);
+  const vorlagenText = nenntAllePlaene(template) ? template.text : `${template.text}\n\n{{liste}}`;
+  const text = fuelleVorlage(vorlagenText, alle);
   const an = ctx.contact?.email ?? '';
   return { an, betreff, text, ...mailLinks(an, betreff, text) };
 }
 
-/** Wählt die zum Ampelstatus passende Vorlage vor. */
+const mitListe = (v: Pick<EmailTemplate, 'text'>): boolean => /\{\{\s*liste\s*\}\}/.test(v.text);
+
+/**
+ * Vorlage für mehrere Schritte ohne Bezug auf Überfälliges („E-Mail senden“):
+ * die erste mit {{liste}}, die keine Mahnung ist – sonst träte die
+ * Sammelmahnung an die Stelle einer gelöschten Sammelerinnerung.
+ */
+export const listenVorlage = (vorlagen: EmailTemplate[]): EmailTemplate | undefined =>
+  vorlagen.find((v) => mitListe(v) && v.anlass !== 'ueberfaellig');
+
+/**
+ * Vorwahl beim Sammel-Erinnern, je Person: mit Überfälligem die erste Mahnung mit
+ * {{liste}} (mitgeliefert „Sammelmahnung“), sonst die Sammelerinnerung – fehlt
+ * sie, die zur Lage passende Vorlage.
+ */
+export function sammelVorlageVorschlagen(vorlagen: EmailTemplate[], ueberfaellig: boolean): EmailTemplate | undefined {
+  return (
+    (ueberfaellig ? vorlagen.find((v) => v.anlass === 'ueberfaellig' && mitListe(v)) : undefined) ??
+    vorlagen.find((v) => v.id === 'mail-sammel') ??
+    vorlageVorschlagen(vorlagen, ueberfaellig)
+  );
+}
+
+/**
+ * Wählt die zum Ampelstatus passende Vorlage vor – unter den Mahnungen zuerst
+ * eine für den einzelnen Schritt, die Sammelmahnung ({{liste}}) nur, wenn es keine andere gibt.
+ */
 export function vorlageVorschlagen(
   templates: EmailTemplate[],
   ueberfaellig: boolean,
 ): EmailTemplate | undefined {
   const anlass = ueberfaellig ? 'ueberfaellig' : 'erinnerung';
-  return templates.find((t) => t.anlass === anlass) ?? templates[0];
+  const passende = templates.filter((t) => t.anlass === anlass);
+  return (ueberfaellig ? passende.find((t) => !mitListe(t)) : undefined) ?? passende[0] ?? templates[0];
 }
 
 /* ------------------------------------------------------------------ */
