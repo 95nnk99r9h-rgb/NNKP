@@ -1,17 +1,29 @@
 {
- "at": "2026-12-27T23:34:19Z",
+ "at": "2026-12-27T23:47:29Z",
  "runde": 14,
- "phase": "Umsetzen",
- "stufe": 4,
+ "phase": "Abnehmen",
+ "stufe": 5,
  "aktiv": [
   {
-   "name": "entwickler",
-   "mit": "chef",
-   "tut": "setzt 3 Punkte um",
-   "seit": "2026-12-27T23:34:19Z"
+   "name": "abnahme-code",
+   "mit": "entwickler",
+   "tut": "prüft den Code",
+   "seit": "2026-12-27T23:47:29Z"
+  },
+  {
+   "name": "abnahme-nutzer",
+   "mit": "entwickler",
+   "tut": "prüft im Browser",
+   "seit": "2026-12-27T23:47:29Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T23:47:29Z",
+   "von": "entwickler",
+   "an": "chef",
+   "text": "3 Punkte fertig"
+  },
   {
    "zeit": "2026-12-27T23:34:19Z",
    "von": "chef",
@@ -77,12 +89,6 @@
    "von": "tester-planlaufmanager",
    "an": "pruefer-befunde",
    "text": "7 Befunde"
-  },
-  {
-   "zeit": "2026-12-27T22:46:38Z",
-   "von": "tester-einsteiger",
-   "an": "chef",
-   "text": "9 Befunde gemeldet"
   }
  ],
  "ergebnis": "Runde 13: 3 Punkte online"
