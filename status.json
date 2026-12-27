@@ -1,17 +1,35 @@
 {
- "at": "2026-12-27T22:33:55Z",
- "runde": 12,
- "phase": "Mergen",
- "stufe": 5,
+ "at": "2026-12-27T22:36:16Z",
+ "runde": 13,
+ "phase": "Testen",
+ "stufe": 1,
  "aktiv": [
   {
-   "name": "chef",
-   "mit": "mit",
-   "tut": "bringt Runde online",
-   "seit": "2026-12-27T22:33:55Z"
+   "name": "tester-planlaufmanager",
+   "mit": "chef",
+   "tut": "testet Workflows",
+   "seit": "2026-12-27T22:36:16Z"
+  },
+  {
+   "name": "tester-projektleiter",
+   "mit": "chef",
+   "tut": "testet Workflows",
+   "seit": "2026-12-27T22:36:16Z"
+  },
+  {
+   "name": "tester-einsteiger",
+   "mit": "chef",
+   "tut": "testet Workflows",
+   "seit": "2026-12-27T22:36:16Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T22:36:16Z",
+   "von": "chef",
+   "an": "tester-einsteiger",
+   "text": "Auftrag Runde 13"
+  },
   {
    "zeit": "2026-12-27T22:33:55Z",
    "von": "abnahme-nutzer",
@@ -77,13 +95,7 @@
    "von": "abnahme-code",
    "an": "chef",
    "text": "beide zugestimmt"
-  },
-  {
-   "zeit": "2026-12-27T18:40:29Z",
-   "von": "entwickler-schwer",
-   "an": "abnahme-code",
-   "text": "nachgebessert"
   }
  ],
- "ergebnis": ""
+ "ergebnis": "Runde 12: 3 Punkte online"
 }
