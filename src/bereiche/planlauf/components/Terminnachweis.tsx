@@ -531,7 +531,7 @@ function ZuordnenDialog({
     if (tage > 0 && !grund) return { feld: 'grund', text: `Bitte einen Grund für ${SEITE_LABEL[s]} angeben.` };
     // Der vorgeschlagene Grund allein ist keine Eingabe
     if (tage === 0 && grund && !(s === vorschlag?.seite && grund === vorschlag.grund.trim())) {
-      return { feld: 'tage', text: `Bitte die Tage für ${SEITE_LABEL[s]} angeben oder den Grund leeren.` };
+      return { feld: 'tage', text: `Bitte mindestens 1 Tag für ${SEITE_LABEL[s]} eintragen oder den Grund leeren.` };
     }
     return null;
   };
@@ -588,7 +588,8 @@ function ZuordnenDialog({
     >
       <div className="stack" style={{ gap: 12 }} ref={formular}>
         <p className="small muted" style={{ margin: 0 }}>
-          Vorbelegt: {seitenMit([]) || '–'}. Von Hand zugeordnete Tage ersetzen die Vorbelegung; der Rest bleibt bei ihr.
+          Vorbelegt: {seitenMit([]) || '–'}. Von Hand eingetragene Tage kommen bei ihrer Seite hinzu; ebenso viele gehen dafür
+          von der Vorbelegung ab. Was sich ergibt, steht dann unten bei „Danach“.
         </p>
         <div className="pl-zuordnen">
           <span className="pl-zuordnen-kopf">Seite</span>
