@@ -1,14 +1,14 @@
 {
- "at": "2026-12-27T12:15:58Z",
+ "at": "2026-12-27T12:17:09Z",
  "runde": 6,
- "phase": "Abnahme",
- "stufe": 5,
+ "phase": "Nachbessern",
+ "stufe": 4,
  "aktiv": [
   {
-   "name": "abnahme-code",
-   "mit": "entwickler",
-   "tut": "liest den Code",
-   "seit": "2026-12-27T08:55:34Z"
+   "name": "entwickler",
+   "mit": "abnahme-code",
+   "tut": "bessert Import nach",
+   "seit": "2026-12-27T12:17:09Z"
   },
   {
    "name": "abnahme-nutzer",
@@ -18,6 +18,12 @@
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T12:17:09Z",
+   "von": "abnahme-code",
+   "an": "entwickler",
+   "text": "Noten 3, 5 und 4"
+  },
   {
    "zeit": "2026-12-27T12:15:58Z",
    "von": "chef",
@@ -82,12 +88,6 @@
    "zeit": "2026-12-27T08:21:01Z",
    "von": "entwickler-schwer",
    "an": "abnahme-nutzer",
-   "text": "Datumsfelder fertig"
-  },
-  {
-   "zeit": "2026-12-27T08:21:01Z",
-   "von": "entwickler-schwer",
-   "an": "abnahme-code",
    "text": "Datumsfelder fertig"
   }
  ],
