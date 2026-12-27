@@ -1,17 +1,29 @@
 {
- "at": "2026-12-27T22:46:38Z",
+ "at": "2026-12-27T22:49:29Z",
  "runde": 13,
- "phase": "Testen",
- "stufe": 1,
+ "phase": "Prüfen",
+ "stufe": 2,
  "aktiv": [
   {
-   "name": "tester-planlaufmanager",
-   "mit": "chef",
-   "tut": "testet Workflows",
-   "seit": "2026-12-27T22:36:16Z"
+   "name": "pruefer-befunde",
+   "mit": "einstufer",
+   "tut": "stellt Befunde nach",
+   "seit": "2026-12-27T22:49:29Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T22:49:29Z",
+   "von": "chef",
+   "an": "pruefer-befunde",
+   "text": "alle Befunde übergeben"
+  },
+  {
+   "zeit": "2026-12-27T22:49:29Z",
+   "von": "tester-planlaufmanager",
+   "an": "pruefer-befunde",
+   "text": "7 Befunde"
+  },
   {
    "zeit": "2026-12-27T22:46:38Z",
    "von": "tester-einsteiger",
@@ -71,18 +83,6 @@
    "von": "entwickler",
    "an": "abnahme-nutzer",
    "text": "Dialog fertig"
-  },
-  {
-   "zeit": "2026-12-27T19:13:07Z",
-   "von": "entwickler-schwer",
-   "an": "chef",
-   "text": "Basisplan stimmt"
-  },
-  {
-   "zeit": "2026-12-27T18:51:47Z",
-   "von": "chef",
-   "an": "entwickler-schwer",
-   "text": "Runde 11: 2 Punkte"
   }
  ],
  "ergebnis": "Runde 12: 3 Punkte online"
