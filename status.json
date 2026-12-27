@@ -1,23 +1,23 @@
 {
- "at": "2026-12-27T18:40:29Z",
+ "at": "2026-12-27T18:45:21Z",
  "runde": 10,
- "phase": "Abnehmen",
+ "phase": "Mergen",
  "stufe": 5,
  "aktiv": [
   {
-   "name": "abnahme-code",
-   "mit": "entwickler-schwer",
-   "tut": "prüft Nachbesserung",
-   "seit": "2026-12-27T18:40:29Z"
-  },
-  {
-   "name": "abnahme-nutzer",
-   "mit": "entwickler-schwer",
-   "tut": "prüft Nachbesserung",
-   "seit": "2026-12-27T18:40:29Z"
+   "name": "chef",
+   "mit": "mit",
+   "tut": "bringt Runde online",
+   "seit": "2026-12-27T18:45:21Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T18:45:21Z",
+   "von": "abnahme-code",
+   "an": "chef",
+   "text": "beide zugestimmt"
+  },
   {
    "zeit": "2026-12-27T18:40:29Z",
    "von": "entwickler-schwer",
@@ -83,12 +83,6 @@
    "von": "entwickler-schwer",
    "an": "entwickler",
    "text": "fester Nachweis fertig"
-  },
-  {
-   "zeit": "2026-12-27T17:20:03Z",
-   "von": "einstufer",
-   "an": "entwickler-schwer",
-   "text": "2 Punkte gewählt"
   }
  ],
  "ergebnis": ""
