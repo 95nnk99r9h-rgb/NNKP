@@ -1,10 +1,59 @@
 {
- "at": "2026-12-27T08:02:00Z",
- "runde": 4,
- "phase": "Fertig",
- "stufe": 5,
- "aktiv": [],
+ "at": "2026-12-27T08:06:55Z",
+ "runde": 5,
+ "phase": "Testen",
+ "stufe": 1,
+ "aktiv": [
+  {
+   "name": "tester-planlaufmanager",
+   "mit": "chef",
+   "tut": "prüft Fristen, E-Mails",
+   "seit": "2026-12-27T08:06:55Z"
+  },
+  {
+   "name": "tester-projektleiter",
+   "mit": "chef",
+   "tut": "prüft die Zahlen",
+   "seit": "2026-12-27T08:06:55Z"
+  },
+  {
+   "name": "tester-einsteiger",
+   "mit": "chef",
+   "tut": "erster Blick, Handy",
+   "seit": "2026-12-27T08:06:55Z"
+  },
+  {
+   "name": "entwickler-schwer",
+   "mit": "chef",
+   "tut": "korrigiert Datumsfelder",
+   "seit": "2026-12-27T08:06:55Z"
+  }
+ ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T08:06:55Z",
+   "von": "chef",
+   "an": "entwickler-schwer",
+   "text": "Datum mit Jahr „27“"
+  },
+  {
+   "zeit": "2026-12-27T08:06:55Z",
+   "von": "chef",
+   "an": "tester-einsteiger",
+   "text": "Runde 5: erster Blick"
+  },
+  {
+   "zeit": "2026-12-27T08:06:55Z",
+   "von": "chef",
+   "an": "tester-projektleiter",
+   "text": "Runde 5: Übersicht"
+  },
+  {
+   "zeit": "2026-12-27T08:06:55Z",
+   "von": "chef",
+   "an": "tester-planlaufmanager",
+   "text": "Runde 5: E-Mails"
+  },
   {
    "zeit": "2026-12-27T08:02:00Z",
    "von": "chef",
@@ -52,31 +101,7 @@
    "von": "chef",
    "an": "entwickler",
    "text": "Punkt 2 nachbessern"
-  },
-  {
-   "zeit": "2026-12-27T07:47:33Z",
-   "von": "abnahme-code",
-   "an": "chef",
-   "text": "Noten 5, 3 und 5"
-  },
-  {
-   "zeit": "2026-12-27T07:41:59Z",
-   "von": "entwickler",
-   "an": "abnahme-nutzer",
-   "text": "3 Punkte umgesetzt"
-  },
-  {
-   "zeit": "2026-12-27T07:41:59Z",
-   "von": "entwickler",
-   "an": "abnahme-code",
-   "text": "3 Punkte umgesetzt"
-  },
-  {
-   "zeit": "2026-12-27T07:31:46Z",
-   "von": "chef",
-   "an": "entwickler",
-   "text": "3 Punkte aus Backlog"
   }
  ],
- "ergebnis": "Import und Verzeichnisse"
+ "ergebnis": ""
 }
