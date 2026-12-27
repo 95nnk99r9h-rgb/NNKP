@@ -3,6 +3,27 @@
 Neueste Runde oben. Je Runde: Datum, Schwerpunkt, Befunde (gemeldet / bestätigt), umgesetzte Punkte
 mit den Noten der beiden Abnahmen, Zurückgenommenes mit Grund, Pull Request.
 
+## Runde 3 – 27.12.2026
+
+**Schwerpunkt:** Pläne und Planverzeichnisse – Listen, Import, Sammelaktionen.
+
+**Befunde:** 20 gemeldet, zu 17 Punkten zusammengefasst; 11 bestätigt, 6 teilweise, keiner verworfen.
+Umgesetzt sind zwei Punkte aus dem Backlog (Nr. 16 und 18), der zweite zusammen mit einem neuen Befund.
+Beim Umsetzen kam ein weiterer dazu (Backlog Nr. 46).
+
+| Umgesetzt | Code | Nutzer |
+| --- | --- | --- |
+| Soll von Hand vor dem Eingang: Der offene Schritt endet frühestens an seinem Eingang – Kopf, Schrittliste, Terminnachweis und Kurzfassung nennen dieselben Termine, keine erfundene „Übergabelücke“; ein Hinweis steht am Schritt | 4 | 5 |
+| Suche und Filter finden in „Planläufe“ und in der Fristenliste auch Pläne in Planverzeichnissen und klappen sie auf; die Kachel „Überfällige Planläufe“ zeigt alle, die sie zählt | 5 | 4 |
+
+**Nachgebessert:** Die Suche einmal (zuerst Code 3): Zusammen mit dem Gewerkfilter übersah sie Pläne
+ohne eigenes Gewerk; treffen Suche und Filter nur abgebrochene Läufe, steht deren Gruppe jetzt offen.
+
+**Entschieden:** Sobald ein Schritt ansteht, zählt ein Soll vor dem Eingang im Terminnachweis wie
+eingetragen – so wie „überfällig“ in den Listen.
+
+**Zurückgenommen:** nichts. **Offen:** Backlog Nr. 35 bis 56 und die Fragen 8 und 9.
+
 ## Runde 2 – 27.12.2026
 
 **Schwerpunkt:** Planlauf bearbeiten – Schritte, Rücksprung, neuer Index.

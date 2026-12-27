@@ -503,6 +503,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Ziel auf einen Blockschritt betritt den ganzen Block,
   * `domain/engine.ts` Soll-Termine ab dem tatsächlichen Eingang (`recalcSollDaten`; ein von Hand
     gesetztes Soll bleibt auch außerhalb des Verlaufs stehen, `sollManuell` gibt es nur mit Datum;
+    liegt es vor dem Eingang – `sollVorEingang` –, bleibt es ebenso stehen, die Prognose hier und in
+    `simulieren` lässt den offenen Schritt aber frühestens an seinem Eingang enden;
     ein erledigter bzw. übersprungener Schritt hält sein Soll fest, `RunStep.sollFest` – geänderte
     freie Tage verschieben nur offene Schritte; Wieder öffnen, Rücksprung und ein geänderter
     Eingang oder eine geänderte Frist in `aenderungenAufLauf` nehmen es zurück; der erste Schritt
@@ -574,7 +576,7 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     (`sollFest`) – bei Läufen aus der Zeit der Kalendertage steckt darin ohne eigenen Text auch der
     Unterschied der Zählweise. Ein Soll von Hand zählt im laufenden Durchlauf des Schritts, auch an
     künftigen Schritten und in parallelen Zweigen (Posten „Soll von Hand gesetzt“ mit der Seite der
-    Funktion); „Ursache der Nacharbeit“ ohne festgelegten Wert zählt beim Planer; Personen stehen
+    Funktion; an einem noch nicht begonnenen Schritt frühestens ab dessen Eingang, `sollGezaehlt`); „Ursache der Nacharbeit“ ohne festgelegten Wert zählt beim Planer; Personen stehen
     mit Firma (`personMitFirma` – Firma aus dem heutigen Kontakt, nur bei gleichem Namen).
     Gesamtverzug = Seiten + Seite fehlt − Zeitgewinn, ein Rest ist `nichtErklaert`. Ein abgebrochener
     Lauf rechnet dieselbe Prognose mit dem Stichtag `abbruchDatum` statt heute und lässt Künftiges erst
@@ -948,6 +950,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     `prognoseNachVerlauf` (ob die Matrix leer ist, fragt der Dialog ohne Prognose über
     `terminmatrixZeilen`); mitlaufende Pläne mit dem Lauf ihres Verzeichnisses. Eigene Datei
     neben `export.ts`, nicht dort hinein,
+  * `domain/uebersicht.ts` Gliederung und Zeilenwerte der Planlaufliste (auch für den Export). Ob Suche
+    und Gewerkfilter einen Lauf treffen, sagt für Planlaufliste und Fristenliste allein `laufTreffer`
+    – mitlaufende Pläne eines Verzeichnisses zählen mit (`mitlaufendeJeVerzeichnis`, einmal über alle
+    Einträge statt je Zeile); `PlanlaufListe` klappt Treffer über die Prop `filter` auf,
   * `components/workflowAuswahl.ts` die Auswahl des Workflows für neue Planläufe
     (`workflowOptionen`: Projektvarianten zuerst und gekennzeichnet; `zuletztVerwendeterWorkflow`:
     der des jüngsten Planlaufs im Projekt) – Eintragsdialog, „Neuer Index“ und Import nutzen sie,

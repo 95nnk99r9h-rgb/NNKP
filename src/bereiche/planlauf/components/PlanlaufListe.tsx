@@ -6,6 +6,10 @@
  * Einträge eines Planpakets stehen unter einer aufklappbaren Paketzeile; das
  * Paket selbst hat keinen Planlauf und darum auch keinen Erledigt-Haken.
  *
+ * Mit `filter` stehen Planpakete und die Verzeichnisse mit einem Treffer
+ * darunter von selbst offen; was man dann zuklappt, bleibt zu, bis sich der
+ * Filter ändert.
+ *
  * Mit `auswahl` erhält die Liste vorn eine Kästchen-Spalte: Lauf-Zeilen und
  * mitlaufende Pläne werden einzeln gewählt (Schlüssel wie `zeilenSchluessel`
  * im Export), Paket, „Ohne Planpaket“, Verzeichnisklammer und gebündeltes
@@ -96,12 +100,16 @@ const STATUS_RANG: Record<string, number> = {
   abgebrochen: 6,
 };
 
+/** Schlüssel der Gruppe „Abgebrochen“ unter dem von Hand Zugeklappten. */
+const ABGEBROCHEN = 'abgebrochen';
+
 export function PlanlaufListe({
   project,
   runs,
   alleRuns,
   ebene = 2,
   spaltenFilter,
+  filter,
   auswahl,
   onAuswahl,
   oeffneLauf,
@@ -118,6 +126,11 @@ export function PlanlaufListe({
   ebene?: 1 | 2;
   /** Auswahl je Spalte; ohne Angabe bleibt die Überschrift ohne Filter. */
   spaltenFilter?: SpaltenFilter;
+  /**
+   * Gesetzte Suche bzw. Filter: ein Schlüssel, der sich mit ihnen ändert, und
+   * die mitlaufenden Pläne, die sie treffen. Ohne Angabe ist nichts gefiltert.
+   */
+  filter?: { schluessel: string; treffer: ReadonlySet<string> };
   /**
    * Mehrfachauswahl: gewählte Schlüssel (Lauf-ID bzw. ID eines mitlaufenden
    * Plans). Ohne Angabe hat die Liste keine Kästchen-Spalte.
@@ -149,10 +162,15 @@ export function PlanlaufListe({
   const wahlKnopf = useRef<HTMLElement | null>(null);
   /** Paketzeilen, die von Hand abweichend auf- bzw. zugeklappt sind. */
   const [abweichend, setAbweichend] = useState<string[]>([]);
-  /** Aufgeklappte Planverzeichnisse – zunächst sind alle zugeklappt. */
+  /** Von Hand aufgeklappte Planverzeichnisse – zunächst sind alle zugeklappt. */
   const [offeneVerzeichnisse, setOffeneVerzeichnisse] = useState<string[]>([]);
-  /** Die abgebrochenen Läufe am Ende der Liste sind zunächst zugeklappt. */
-  const [verworfeneOffen, setVerworfeneOffen] = useState(false);
+  /** Unter dem gesetzten Filter von Hand zugeklappt – gilt, bis er sich ändert. */
+  const [zugeklappt, setZugeklappt] = useState<string[]>([]);
+  /** Der Filter klappt die Pakete auf – bis man danach die Gliederung umschaltet. */
+  const [paketeFolgenFilter, setPaketeFolgenFilter] = useState(true);
+  const [zuletztGefiltert, setZuletztGefiltert] = useState(filter?.schluessel);
+  /** Die abgebrochenen Läufe am Ende der Liste – von Hand aufgeklappt; zunächst sind sie zu. */
+  const [verworfeneAuf, setVerworfeneAuf] = useState(false);
   /** Sortierung; ohne Angabe gilt die vorgegebene Reihenfolge. */
   const [sortFeld, setSortFeld] = useState<SortFeld | null>(null);
   const [absteigend, setAbsteigend] = useState(false);
@@ -169,10 +187,22 @@ export function PlanlaufListe({
     setZuletzt(String(ebene));
     setAbweichend([]);
     setOffeneVerzeichnisse([]);
+    setZugeklappt([]);
+    setPaketeFolgenFilter(false);
+  }
+  if (zuletztGefiltert !== filter?.schluessel) {
+    setZuletztGefiltert(filter?.schluessel);
+    setZugeklappt([]);
+    setPaketeFolgenFilter(true);
   }
 
-  /** Paketzeilen folgen der Ebene, einzelne Abweichungen stechen. */
-  const istOffen = (id: string) => (ebene >= 2) !== abweichend.includes(id);
+  /**
+   * Paketzeilen folgen der Ebene, einzelne Abweichungen stechen. Ist gefiltert,
+   * enthält jedes gezeigte Paket einen Treffer und steht offen.
+   */
+  const istOffen = (id: string) =>
+    !zugeklappt.includes(id) &&
+    ((filter !== undefined && paketeFolgenFilter) || (ebene >= 2) !== abweichend.includes(id));
 
   const eintraege: Eintrag[] = eintraegeVon(data.documents, runs);
 
@@ -188,11 +218,35 @@ export function PlanlaufListe({
   const pakete = gliederung.pakete.map((g) => g.paket);
   const ohnePaket = gliederung.ohnePaket;
 
-  const klappen = (id: string) =>
-    setAbweichend((a) => (a.includes(id) ? a.filter((x) => x !== id) : [...a, id]));
+  /** Verzeichnisse, unter denen die Liste einen Plan mit eigenem Lauf zeigt. */
+  const mitEigenemLauf = new Set(laufende.map((e) => (e.doc?.kind === 'plan' ? e.doc.parentId : null)));
+  /** Steht das Verzeichnis offen – von Hand oder wegen eines Treffers unter seinen Plänen? */
+  const verzeichnisOffen = (id: string, plaene: PlanDocument[]) =>
+    !zugeklappt.includes(id) &&
+    (offeneVerzeichnisse.includes(id) ||
+      (filter !== undefined && (mitEigenemLauf.has(id) || plaene.some((p) => filter.treffer.has(p.id)))));
 
-  const verzeichnisKlappen = (id: string) =>
-    setOffeneVerzeichnisse((a) => (a.includes(id) ? a.filter((x) => x !== id) : [...a, id]));
+  const mitOderOhne = (liste: string[], id: string, mit: boolean) =>
+    mit ? [...new Set([...liste, id])] : liste.filter((x) => x !== id);
+
+  const klappen = (id: string) => {
+    const auf = !istOffen(id);
+    setZugeklappt((z) => mitOderOhne(z, id, filter !== undefined && !auf));
+    setAbweichend((a) => mitOderOhne(a, id, auf !== ebene >= 2));
+  };
+
+  const verzeichnisKlappen = (id: string, auf: boolean) => {
+    setZugeklappt((z) => mitOderOhne(z, id, filter !== undefined && !auf));
+    setOffeneVerzeichnisse((a) => mitOderOhne(a, id, auf));
+  };
+
+  /** Trifft der Filter nur abgebrochene Läufe, stehen sie offen – sonst wäre kein Treffer zu sehen. */
+  const verworfeneOffen =
+    !zugeklappt.includes(ABGEBROCHEN) && (verworfeneAuf || (filter !== undefined && laufende.length === 0));
+  const verworfeneKlappen = (auf: boolean) => {
+    setZugeklappt((z) => mitOderOhne(z, ABGEBROCHEN, filter !== undefined && !auf));
+    setVerworfeneAuf(auf);
+  };
 
   /**
    * Stand einer Klammer – eines Planpakets oder eines Verzeichnisses mit
@@ -489,7 +543,12 @@ export function PlanlaufListe({
       doc?.kind === 'verzeichnis' ? data.documents.filter((d) => d.parentId === doc.id) : [];
     // Die Pläne eines Verzeichnisses hängen an der eigenen Schaltfläche und
     // sind zunächst zugeklappt.
-    const aufgeklappt = doc ? offeneVerzeichnisse.includes(doc.id) : false;
+    const aufgeklappt = doc ? verzeichnisOffen(doc.id, plaene) : false;
+    // Treffer der Suche hervorheben – nicht, wenn alle mitlaufenden Pläne passen
+    const hervorheben =
+      aufgeklappt &&
+      filter !== undefined &&
+      plaene.some((p) => !filter.treffer.has(p.id) && !hatEigenenPlanlauf(p, [doc!]));
     const anzeigeIndex = abgebrochen ? run.index : doc?.index;
     // Position von Symbol und Titel; der Pfeil liegt 29 px davor und braucht
     // darum auch ohne Planpakete etwas Vorlauf.
@@ -522,7 +581,7 @@ export function PlanlaufListe({
                 aria-label="Pläne des Verzeichnisses anzeigen"
                 onClick={(e) => {
                   e.stopPropagation();
-                  verzeichnisKlappen(doc!.id);
+                  verzeichnisKlappen(doc!.id, !aufgeklappt);
                 }}
               >
                 <Icon name="chevron" size={13} />
@@ -658,8 +717,9 @@ export function PlanlaufListe({
               const eigener = laufDesPlans(plan.id);
               return eigener ? zeile(eigener, eingerueckt, true) : null;
             }
+            const getroffen = hervorheben && filter!.treffer.has(plan.id);
             return (
-            <tr key={plan.id} className="unterzeile">
+            <tr key={plan.id} className={`unterzeile ${getroffen ? '[&>td]:bg-marke-zart' : ''}`}>
               {kaestchen(abgebrochen ? [] : [plan.id], `${plan.nummer} ${plan.titel} auswählen`.trim())}
               <td style={{ paddingLeft: einzug + 28 }}>
                 <span className="row" style={{ gap: 9 }}>
@@ -669,7 +729,7 @@ export function PlanlaufListe({
                       {plan.nummer}
                       {plan.index ? ` · ${INDEX_LABEL[plan.kind]} ${plan.index}` : ''}
                     </span>
-                    <div className="small">{plan.titel}</div>
+                    <div className="small">{getroffen ? <strong>{plan.titel}</strong> : plan.titel}</div>
                   </span>
                 </span>
               </td>
@@ -707,7 +767,7 @@ export function PlanlaufListe({
    * fasst seine Pläne zusammen – Fortschritt und Status wie bei einem Paket.
    */
   const klammerZeile = (verzeichnis: PlanDocument, kinder: Eintrag[], eingerueckt: boolean) => {
-    const offen = offeneVerzeichnisse.includes(verzeichnis.id);
+    const offen = verzeichnisOffen(verzeichnis.id, []);
     const stand = verzeichnisStand(verzeichnis.id);
     const einzug = eingerueckt ? 46 : 36;
     return (
@@ -721,7 +781,7 @@ export function PlanlaufListe({
                 className={`chev-btn chev-vorn ${offen ? 'offen' : ''}`}
                 title={offen ? 'Pläne ausblenden' : 'Pläne anzeigen'}
                 aria-label="Pläne des Verzeichnisses anzeigen"
-                onClick={() => verzeichnisKlappen(verzeichnis.id)}
+                onClick={() => verzeichnisKlappen(verzeichnis.id, !offen)}
               >
                 <Icon name="chevron" size={13} />
               </button>
@@ -899,7 +959,7 @@ export function PlanlaufListe({
                   <button
                     type="button"
                     className={`gruppe-btn ${verworfeneOffen ? 'offen' : ''}`}
-                    onClick={() => setVerworfeneOffen((o) => !o)}
+                    onClick={() => verworfeneKlappen(!verworfeneOffen)}
                     title={verworfeneOffen ? 'Abgebrochene ausblenden' : 'Abgebrochene anzeigen'}
                   >
                     <span className="chev">

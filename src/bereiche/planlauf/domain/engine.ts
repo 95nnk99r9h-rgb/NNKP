@@ -156,7 +156,9 @@ export function ersterSchrittOffen(run: Pick<PlanRun, 'steps'>): boolean {
  *    Ist der Schritt nicht mehr erledigt (Wieder öffnen, Rücksprung), entfällt
  *    das festgehaltene Soll.
  * 3. Künftige Schritte rechnen mit dem voraussichtlichen Eingang: erledigte
- *    Vorgänger mit ihrem Abschluss, offene mit ihrem Soll, frühestens heute.
+ *    Vorgänger mit ihrem Abschluss, offene mit ihrem Soll, frühestens an ihrem
+ *    Eingang und frühestens heute – ein Soll von Hand vor dem Eingang bleibt
+ *    stehen, der Schritt endet aber nicht, bevor er beginnt (`sollVorEingang`).
  *    Diese Prognose liegt nie in der Vergangenheit.
  * Schritte außerhalb des Verlaufs erhalten weder Eingang noch Soll – außer
  * einem von Hand gesetzten Soll: Es bleibt stehen und gilt, sobald der Schritt
@@ -182,7 +184,7 @@ export function recalcSollDaten(
 
   const fertig = (s: RunStep): ISODate | null => spaetestes([s.istDatum, s.eingangIst]) ?? s.sollDatum;
   const prognoseFertig = (s: RunStep): ISODate | null =>
-    istErledigt(s) ? fertig(s) : spaetestes([s.sollDatum, heute]);
+    istErledigt(s) ? fertig(s) : spaetestes([s.sollDatum, s.eingangDatum, heute]);
 
   // Beginn des ersten Schritts im ersten Durchlauf: das frühere Datum aus Start und Eingang Soll
   const beginn = eingangSoll && eingangSoll < start ? eingangSoll : start;
@@ -272,6 +274,16 @@ export function recalcSollDaten(
     return { ...step, sollDatum: soll, sollManuell: vonHand, eingangDatum: null, eingangIst, sollFest };
   });
   return geaendert ? ergebnis : steps;
+}
+
+/**
+ * Eingang eines offenen Schritts, dessen Soll davor liegt (nur mit einem Soll von
+ * Hand möglich) – für den Hinweis am Schritt; sonst null. Das Soll bleibt stehen,
+ * die Prognose rechnet ab dem Eingang (`recalcSollDaten`, `simulieren`).
+ */
+export function sollVorEingang(step: Pick<RunStep, 'status' | 'sollDatum' | 'eingangDatum'>): ISODate | null {
+  if (istErledigt(step) || !step.sollDatum || !step.eingangDatum) return null;
+  return step.sollDatum < step.eingangDatum ? step.eingangDatum : null;
 }
 
 /**
