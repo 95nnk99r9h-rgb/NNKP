@@ -185,15 +185,17 @@ export function aehnlichkeit(a: Name, b: Name): 0 | 1 | 2 {
  * Ohne Vornamen ändert sie den Namen einer Person mit Vornamen **nie**: Wo in
  * „Markus Becker“ oder „Anna von Berg“ der Nachname beginnt, steht nicht in der
  * Datei, und geraten wird nicht – die Vorschau sagt es (`nenntAnderenNamen`).
- * Hat auch die Person keinen Vornamen („Planprüfung“), gilt der neue Text ungeteilt.
+ * Hat auch die Person keinen Vornamen („Planprüfung“), gilt der neue Text
+ * ungeteilt – außer er lässt nur Bekanntes weg („Planprüfung“ bei „Planprüfung Süd“).
  */
 export function nameUebernehmen(bisher: Name, zeile: Name): Name {
   const alt = { vorname: bisher.vorname.trim(), nachname: bisher.nachname.trim() };
   const neu = { vorname: zeile.vorname.trim(), nachname: zeile.nachname.trim() };
   if (!nameNorm(alt)) return neu;
-  if (!neu.vorname) return alt.vorname ? alt : neu;
+  if (!neu.vorname && (alt.vorname || !nenntAnderenNamen(neu, alt))) return alt;
   if (nameNorm(alt) === nameNorm(neu)) return neu;
   if (nurAbgekuerzt(vollerName(neu), vollerName(alt))) return alt;
+  if (!neu.vorname) return neu;
   if (norm(neu.vorname) === norm(alt.nachname) && norm(neu.nachname) === norm(alt.vorname)) return alt;
   return { vorname: nurAbgekuerzt(neu.vorname, alt.vorname) ? alt.vorname : neu.vorname, nachname: neu.nachname || alt.nachname };
 }

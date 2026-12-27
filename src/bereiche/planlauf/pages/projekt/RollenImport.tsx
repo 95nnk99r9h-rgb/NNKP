@@ -187,17 +187,15 @@ function fallHinweis(fall: PersonenFall, person: PersonenAngabe, danach: Persone
   return `${treffer} – ${aenderungen.length > 0 ? aenderungen.join(', ') : 'dieselbe Person'}`;
 }
 
-/** Auswahl in der Vorschau zu einem solchen Fall – mit dem Namen: Schmal steht der Hinweis daneben außerhalb des Bilds. */
+/** Auswahl in der Vorschau zu einem solchen Fall – mit dem Namen, die Wirkung voran: Schmal ist das Feld kurz, und der Hinweis steht außerhalb des Bilds. */
 function fallOptionen(fall: PersonenFall) {
   return [
     ...fall.kandidaten.map((k) => ({
       value: k.kennung,
-      label: [
-        `Ist ${k.name}${k.grund === 'name' && k.email ? ` (${k.email})` : ''}`,
-        k.grund === 'email' ? (k.andererName ? 'Name ändern' : '') : k.eigen ? '' : 'E-Mail ersetzen',
-      ]
-        .filter(Boolean)
-        .join(' – '),
+      label:
+        k.grund === 'email'
+          ? `${k.andererName ? 'Name ändern:' : 'Ist'} ${k.name}`
+          : `${k.eigen ? 'Ist' : 'E-Mail ersetzen:'} ${k.name}${k.email ? ` (${k.email})` : ''}`,
     })),
     { value: NEUE_PERSON, label: 'Neue Person' },
   ];

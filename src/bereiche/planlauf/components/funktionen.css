@@ -69,7 +69,7 @@
 }
 
 /* Funktionen-Import (RollenImport.tsx): Wahl einer vorhandenen Funktion (FunktionsAuswahl) in einer Zeile, die
-   sonst eine neue Funktion oder ein neues Gewerk anlegte – und „Ist <Name> …“ bzw. „Neue Person“ */
+   sonst eine neue Funktion oder ein neues Gewerk anlegte – und „Name ändern: …“, „E-Mail ersetzen: …“, „Ist …“ bzw. „Neue Person“ */
 .pl-import-auswahl { margin-top: 6px; min-width: 180px; }
 .pl-import-auswahl.person { min-width: 240px; }
 @media (max-width: 860px) {
