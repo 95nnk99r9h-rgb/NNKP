@@ -464,7 +464,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   Tab bleibt im Dialog, Escape schließt nur den obersten, Fokus zurück an den Öffner; wo ein Klick
   daneben nicht schließen soll – Dialoge mit längerer Eingabe, etwa E-Mail-Vorlage, „E-Mail für
   Outlook vorbereiten“, Eintragsdialog, Besetzungsdialog, die Vorschauen der Importe, „Neuer
-  Index“ und „Prüfbericht erstellen“ –,
+  Index“ und „Prüfbericht erstellen“, dazu „Schritt erledigen“ und „E-Mail senden“, die ein
+  Doppelklick sonst gleich wieder schlösse –,
   `klickDanebenSchliesst={false}`, kein eigenes Overlay); Elemente,
   die nur auf Klicks hören (Ablageflächen `.drop-zone`), mit `alsKnopf` tastaturbedienbar machen;
   anklickbare Tabellen- und Listenzeilen (`tr.clickable`, `.list-row.clickable`) mit
@@ -575,7 +576,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     künftigen Schritten und in parallelen Zweigen (Posten „Soll von Hand gesetzt“ mit der Seite der
     Funktion); „Ursache der Nacharbeit“ ohne festgelegten Wert zählt beim Planer; Personen stehen
     mit Firma (`personMitFirma` – Firma aus dem heutigen Kontakt, nur bei gleichem Namen).
-    Gesamtverzug = Seiten + Seite fehlt − Zeitgewinn, ein Rest ist `nichtErklaert`. Der Nachweis
+    Gesamtverzug = Seiten + Seite fehlt − Zeitgewinn, ein Rest ist `nichtErklaert`. Ein abgebrochener
+    Lauf rechnet dieselbe Prognose mit dem Stichtag `abbruchDatum` statt heute und lässt Künftiges erst
+    **nach** Blöcken und Posten weg (sonst entsteht ein falscher Zeitgewinn); überschrittene offene
+    Schritte tragen den Zustand `offen_bei_abbruch`, einen Gesamtverzug hat er nicht. Der Nachweis
     eines Laufs ist je Lauf zwischengespeichert (`terminnachweisGemerkt`;
     gilt, solange der Lauf dasselbe Objekt ist und sich nichts geändert hat, was der Nachweis liest:
     freie Tage des Projekts, Eingang Soll und Gewerk des Eintrags, der Tag – `Eingaben`
@@ -635,7 +639,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Ist des Vorgängers; zu sehen und zu ändern nur in „Schritt anpassen“); eingeklappt nennt eine
     Zeile das Ist bzw. „Übersprungen am …“ (ein übersprungener Schritt mit dem neutralen grauen
     Symbol `uebersprungen`, `.step-num.uebersprungen` – nicht mit dem grünen Haken) und
-    „Prüfbericht erstellt am …“. Die Bemerkung des Eintrags steht in der Kopfkarte als „Bemerkung“
+    „Prüfbericht erstellt am …“. Offene Schritte eines abgebrochenen Laufs zeigen
+    `ENTFAELLT_ABGEBROCHEN` und nur ein festes Soll (`sollNachAbbruch`, beide `domain/export.ts` – für
+    Planlauf und Langfassung dieselbe Regel). Die Bemerkung des Eintrags steht in der Kopfkarte als „Bemerkung“
     (früher „Maßnahmen“). Unter dem Ablauf trennt
     sie Schritte außerhalb des Verlaufs in „Früher durchlaufen (vor dem Rücksprung):“ (Historie oder
     begonnen) und „Nicht im aktuellen Verlauf – werden bei anderer Entscheidung durchlaufen:“,
@@ -1121,7 +1127,11 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   nachbauen: Er erledigt nie stillschweigend, sondern fragt nach Schritt, Antwort und Tag (Ist
   höchstens heute). Kann eine Zeile nach dem Erledigen die Liste verlassen, trägt die Liste
   `data-fokus-liste` – dann geht der Fokus an den nächsten Haken (`fokusInListeHalten`, ruft der
-  Haken selbst auf); eine neue Liste mit Haken braucht nur das Attribut. Ein Soll von Hand
+  Haken selbst auf); eine neue Liste mit Haken braucht nur das Attribut. Nach dem Erledigen rückt
+  das nächste Bedienelement unter den Mauszeiger: „Erledigt“/„Überspringen“ im Planlauf und die
+  Dialoge aus `useSchrittStatus` nehmen deshalb `DOPPELKLICK_SPERRE_MS` lang keinen Klick an, eine
+  gehaltene Taste (`event.repeat`) zählt einmal; am Haken der Listen geht nur ein zweiter Klick an
+  derselben Stelle ins Leere (`zweitenKlickVerwerfen`), damit zügiges Weiterwählen geht – nicht über `disabled` sperren, das nähme den Fokus. Ein Soll von Hand
   (`sollManuell`, freiwillig mit `sollGrund`; `sollSeite` nur noch aus früheren Fassungen) ist
   keine Abweichung vom Workflow –
   `abweichung` setzt es nicht; was als Abweichung zählt (Bezeichnung, Frist, Funktion, Art),
@@ -1190,7 +1200,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   `useNeuerIndexFormular` – auch im Abbruchdialog –, beide in `components/NeuerIndexDialog.tsx`):
   Ein laufender Lauf wird abgebrochen (`neuer_index`), ein abgeschlossener bleibt abgeschlossen
   und erhält `ersetztDurch` – `recalcRun` rechnet ihn nicht mehr nach; beide halten ihr Eingang
-  Soll in `eingangSollFest`, das der Terminnachweis über `eingangSollDesLaufs` liest. Der neue
+  Soll in `eingangSollFest`, das der Terminnachweis über `eingangSollDesLaufs` liest – ebenso jeder
+  andere abgebrochene Lauf (`abbruch()` im Store, `laufBeenden` in `domain/abgleich.ts`; `null` =
+  hatte keines, fehlt = in einer früheren Fassung abgebrochen; ein neuer Lauf erbt es nie). Der neue
   Lauf übernimmt keine Personen von Hand (`schritteFuerNeuenLauf`), und bei der neuen Ausgabe
   eines gebündelten Verzeichnisses gehen dessen mitlaufende Pläne im selben `mutate` mit (neues
   Eingang Soll, neuer Index über `plaene`, Vermerk `ausgabeVermerk` im Protokoll des bisherigen

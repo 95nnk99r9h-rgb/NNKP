@@ -288,9 +288,10 @@ Knöpfe erhalten nie den Anfangsfokus, und gescrollt wird dabei nie; ohne Feld m
 bekommt auf Touch-Geräten immer der Dialog selbst den Fokus, damit sich die Bildschirmtastatur nicht
 ungefragt öffnet (ein Feld mit `autoFocus`, etwa in „Angemeldet als“ oder in „Neue Funktion“ der
 Projektsteuerung, behält ihn auch dort). Tab und
-Umschalt+Tab bleiben im obersten Dialog, Escape und ein Klick daneben schließen nur ihn – nur
-*Sicherung abgleichen* bleibt bei einem Klick daneben offen, damit eine aufwendige Auswahl nicht
-verloren geht (`klickDanebenSchliesst={false}`); der Fokus bleibt dabei im Dialog. Verschwindet
+Umschalt+Tab bleiben im obersten Dialog, Escape und ein Klick daneben schließen nur ihn – Dialoge
+mit längerer Eingabe (etwa *Sicherung abgleichen*, Eintragsdialog, Vorschauen der Importe) sowie
+*Schritt erledigen* und *E-Mail senden* bleiben bei einem Klick daneben offen
+(`klickDanebenSchliesst={false}`); der Fokus bleibt dabei im Dialog. Verschwindet
 das fokussierte Element, bleibt der Fokus im Dialog. Nach dem Schließen – auch per Klick daneben –
 geht er an das Element zurück, von dem der Dialog kam, bzw. an den Knopf des Aufklappmenüs, sofern es
 noch da ist; löst ein Dialog einen anderen ab, landet er im neuen und kehrt nach dessen Schließen
@@ -882,7 +883,8 @@ vor dem Eingang liegt – oder **Anderes Datum …** (Dialog *Schritt erledigen*
 höchstens heute; ein Ist vor dem Eingang zeigt einen Hinweis). Verlangt der Schritt eine Freigabe-
 bzw. Prüfbericht-Nr., fragt derselbe Dialog sie mit ab – nur bei der ersten (zustimmenden)
 Antwort. Nach einem Prüfbericht fragt der Haken nie – den erstellt man bei Bedarf im Planlauf
-(siehe *Prüfbericht zur formalen Prüfung*). Die Kurzmeldung nennt die Antwort und ein Ist, das nicht heute ist („„Formale Prüfung“:
+(siehe *Prüfbericht zur formalen Prüfung*). Ein Doppelklick oder eine gehaltene Taste wählt nicht
+zugleich in der nächsten Stufe des Menüs weiter. Die Kurzmeldung nennt die Antwort und ein Ist, das nicht heute ist („„Formale Prüfung“:
 Erledigt mit „Nein“ am 02.12.2026“) – auch, wenn der Schritt den Planlauf abschließt (dann mit
 „– alle Schritte erledigt, Planlauf abgeschlossen.“). Verschwindet die Zeile danach aus der Liste
 – in der Fristenliste, unter *Meine To-Dos* oder in den Planläufen eines Projekts, wenn der Lauf
@@ -1365,7 +1367,8 @@ gültig. Filter und Gliederung der Listen stellt *Zurück* nicht wieder her.
   *Prozessschritte* zeigt allein den Ablauf; frühere Durchläufe eines Schritts klappen an seiner
   Zeile auf. Eingeklappt nennt eine Zeile das Ist bzw. **Übersprungen am …** – ein übersprungener
   Schritt trägt statt des grünen Hakens ein neutrales graues Symbol – und an der formalen Prüfung
-  **Prüfbericht erstellt am …**.
+  **Prüfbericht erstellt am …**. Die offenen Schritte eines abgebrochenen Laufs stehen wie in der
+  Langfassung als „Entfällt (Planlauf abgebrochen)“, mit einem Soll nur, wenn es schon feststand.
 * Im Planlauf sind die Schaltflächen (Erledigt, Überspringen, Erinnern) nur an **anstehenden
   Schritten** sichtbar; *Anpassen* steht als Stiftsymbol rechts an jeder Zeile. Neben **Erledigt**
   steht das Feld **Ist** (Vorgabe heute, höchstens heute; liegt es vor dem Eingang, steht „vor dem
@@ -1375,7 +1378,9 @@ gültig. Filter und Gliederung der Listen stellt *Zurück* nicht wieder her.
   Knopf nach der gewählten Antwort („Erledigt mit „Ja““); die Antworten zeigen ihren Weg als
   Tooltip. An eigenen Schritten fehlt *Erinnern*, an einem eigenen Versandschritt steht
   **Versandmail …**. Nach dem Erledigen steht der Tastaturfokus auf dem Knopf des nun anstehenden
-  Schritts, auch nach einem Rücksprung.
+  Schritts, auch nach einem Rücksprung. Ein Doppelklick oder eine gehaltene Taste erledigt nur einen
+  Schritt: Eine Sekunde lang zählt kein weiterer Klick auf **Erledigt** oder **Überspringen**, und
+  *… erfassen* und *E-Mail senden* nehmen ihn so lange nicht an.
 * Abgeschlossene Schritte bieten **Wieder öffnen …**. Der Dialog fragt nach der Art: **Korrektur**
   (Fehlbedienung – das Ist entfällt, Nachfolger, die dadurch nicht mehr anstehen, warten wieder;
   nur solange kein Nachfolger ein Ist hat) oder **Erneute Bearbeitung** (ab diesem Schritt beginnt
@@ -1516,7 +1521,12 @@ Schritt des Regelwegs vorbei (Antwort ohne Nacharbeit, die ihn überspringt, ode
 Block nach vorn), zählt dessen Frist aus dem Basisplan als Zeitgewinn („Schritt „…“ des Basisplans
 entfällt“), ein ganz ausgelassener Block mit seiner geplanten Dauer – nicht bei abgebrochenen
 Läufen. Bei laufenden Läufen geht die Prognose bis zum Ende
-ein. **Kalender geändert** ist die Verschiebung, weil sich die Feiertage oder freien Tage des
+ein. Ein **abgebrochener Lauf** (ersatzlos, durch einen neuen Index oder „Workflow ändern …“) zeigt den
+Verzug bis zum Tag des Abbruchs, danach wächst er nicht mehr: Ein Schritt, der da anstand und dessen
+Soll überschritten war, zählt mit dem Kennzeichen „offen bei Abbruch“; was noch nicht überschritten
+oder erst künftig war, entfällt, auch ein erwarteter Zeitgewinn aus einem unfertigen parallelen
+Block. Ein Gesamtverzug fehlt, weil es kein Ende gibt. Der Lauf behält sein Eingang Soll, auch wenn
+es am Eintrag später geändert wird (nicht bei Läufen, die eine frühere Fassung abgebrochen hat). **Kalender geändert** ist die Verschiebung, weil sich die Feiertage oder freien Tage des
 Projekts seit dem Basisplan geändert haben: Das Ende des Basisplans wird dafür mit den heutigen
 freien Tagen nachgerechnet und mit dem beim Erledigen festgehaltenen Soll erledigter Schritte
 verrechnet – übrig bleibt, was die Änderung an offenen Schritten verschiebt. Bei einem Lauf aus der
