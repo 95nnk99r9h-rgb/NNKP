@@ -1,5 +1,5 @@
 {
- "at": "2026-12-27T08:26:58Z",
+ "at": "2026-12-27T08:27:30Z",
  "runde": 5,
  "phase": "Abnahme",
  "stufe": 5,
@@ -11,13 +11,25 @@
    "seit": "2026-12-27T08:21:01Z"
   },
   {
-   "name": "pruefer-befunde",
+   "name": "einstufer",
    "mit": "chef",
-   "tut": "stellt 15 Punkte nach",
-   "seit": "2026-12-27T08:20:15Z"
+   "tut": "bewertet 14 Punkte",
+   "seit": "2026-12-27T08:27:30Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T08:27:30Z",
+   "von": "chef",
+   "an": "einstufer",
+   "text": "14 Punkte bewerten"
+  },
+  {
+   "zeit": "2026-12-27T08:27:30Z",
+   "von": "pruefer-befunde",
+   "an": "chef",
+   "text": "14 Punkte bestätigt"
+  },
   {
    "zeit": "2026-12-27T08:26:58Z",
    "von": "abnahme-code",
@@ -77,18 +89,6 @@
    "von": "chef",
    "an": "tester-einsteiger",
    "text": "Runde 5: erster Blick"
-  },
-  {
-   "zeit": "2026-12-27T08:06:55Z",
-   "von": "chef",
-   "an": "tester-projektleiter",
-   "text": "Runde 5: Übersicht"
-  },
-  {
-   "zeit": "2026-12-27T08:06:55Z",
-   "von": "chef",
-   "an": "tester-planlaufmanager",
-   "text": "Runde 5: E-Mails"
   }
  ],
  "ergebnis": ""
