@@ -1,17 +1,29 @@
 {
- "at": "2026-12-27T13:14:01Z",
+ "at": "2026-12-27T13:23:42Z",
  "runde": 8,
- "phase": "Umsetzen",
- "stufe": 3,
+ "phase": "Abnahme",
+ "stufe": 5,
  "aktiv": [
   {
-   "name": "entwickler",
+   "name": "abnahme-nutzer",
    "mit": "chef",
-   "tut": "schreibt Mahntexte",
-   "seit": "2026-12-27T13:14:01Z"
+   "tut": "prüft Mahnungen",
+   "seit": "2026-12-27T13:23:42Z"
+  },
+  {
+   "name": "abnahme-code",
+   "mit": "chef",
+   "tut": "prüft Umstellung",
+   "seit": "2026-12-27T13:23:42Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T13:23:42Z",
+   "von": "entwickler",
+   "an": "chef",
+   "text": "2 Punkte fertig"
+  },
   {
    "zeit": "2026-12-27T13:14:01Z",
    "von": "chef",
@@ -77,12 +89,6 @@
    "von": "chef",
    "an": "abnahme-nutzer",
    "text": "es geht weiter"
-  },
-  {
-   "zeit": "2026-12-27T08:55:34Z",
-   "von": "entwickler",
-   "an": "chef",
-   "text": "drei Fehler behoben"
   }
  ],
  "ergebnis": ""
