@@ -1,10 +1,23 @@
 {
- "at": "2026-12-27T07:28:30Z",
- "runde": 3,
- "phase": "Fertig",
- "stufe": 5,
- "aktiv": [],
+ "at": "2026-12-27T07:31:46Z",
+ "runde": 4,
+ "phase": "Umsetzen",
+ "stufe": 4,
+ "aktiv": [
+  {
+   "name": "entwickler",
+   "mit": "chef",
+   "tut": "Index im Excel-Import",
+   "seit": "2026-12-27T07:31:46Z"
+  }
+ ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T07:31:46Z",
+   "von": "chef",
+   "an": "entwickler",
+   "text": "3 Punkte aus Backlog"
+  },
   {
    "zeit": "2026-12-27T07:28:30Z",
    "von": "chef",
@@ -70,13 +83,7 @@
    "von": "chef",
    "an": "einstufer",
    "text": "17 Punkte einstufen"
-  },
-  {
-   "zeit": "2026-12-27T03:52:44Z",
-   "von": "pruefer-befunde",
-   "an": "chef",
-   "text": "11 bestätigt, 6 teils"
   }
  ],
- "ergebnis": "Termine und Suche verbessert"
+ "ergebnis": ""
 }
