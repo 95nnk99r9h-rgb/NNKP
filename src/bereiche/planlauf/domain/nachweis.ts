@@ -58,7 +58,7 @@ import { addDays, formatDate, naechsterArbeitstag, today } from '../../../shared
 import { abweichungVomSoll, tage, zeitrahmenDesLaufs, type Zeitrahmen } from './zaehlweise';
 import { aktuelleSchritte, ersteSchritte, istErledigt, nachfolger, strukturVon, verfolgen, type Struktur } from './ablauf';
 import { kontaktName, seiteFuerSchritt } from './engine';
-import { basisplanEnde, eingangSollDesBasisplans, planEndeImRegelweg, prognose } from './simulation';
+import { basisplanEnde, eingangSollDesBasisplans, planEndeImRegelweg, prognose, zielDesEingefuegten } from './simulation';
 import {
   eingangSollDesLaufs,
   SEITE_LABEL,
@@ -352,7 +352,7 @@ function blockPlan(
         summe += b;
         regelweg.add(s.id);
       }
-      const ziel = s.typ === 'entscheidung' && s.antworten.length > 0 ? s.antworten[0].ziel : s.naechster;
+      const ziel = b === null ? zielDesEingefuegten(s) : s.typ === 'entscheidung' && s.antworten.length > 0 ? s.antworten[0].ziel : s.naechster;
       const f = nachfolger(steps, i, ziel, st);
       i = f.art === 'schritt' ? f.index : undefined;
     }
@@ -898,7 +898,7 @@ export function terminnachweis(
     let f: ReturnType<typeof nachfolger> | null = null;
     for (let n = 0; n < steps.length; n++) {
       const s = steps[i];
-      const ziel = s.typ === 'entscheidung' && s.antworten.length > 0 ? s.antworten[0].ziel : s.naechster;
+      const ziel = basis && basisFrist(s.id) === null ? zielDesEingefuegten(s) : s.typ === 'entscheidung' && s.antworten.length > 0 ? s.antworten[0].ziel : s.naechster;
       f = nachfolger(steps, i, ziel, st);
       if (f.art !== 'schritt' || st.lage[f.index] || !basis || basisFrist(steps[f.index].id) !== null) break;
       i = f.index;
@@ -959,6 +959,27 @@ export function terminnachweis(
     return liste;
   };
 
+  /**
+   * Beginn laut Basisplan (Anker), wenn der Lauf mit einem Schritt beginnt, der
+   * erst später vor dem ersten eingefügt wurde – sonst null. Nur ohne Eingang
+   * Soll: Mit einem gilt es für den eingefügten Schritt, er zählt dann wie ein erster.
+   */
+  const vornEingefuegt = (a: Roh): ISODate | null =>
+    basis && a.basisFrist === null && !a.mitEingangSoll && !eingangSollDesBasisplans(basis, run) ? basis.anker : null;
+
+  /**
+   * Posten eines vor dem ersten eingefügten Schritts: Im Basisplan begann der
+   * Lauf am Anker mit dem Schritt danach – der eingefügte zählt wie an jeder
+   * anderen Stelle als zusätzlicher Schritt. Ein verschobener Beginn und eine
+   * Frist 0 an einem arbeitsfreien Tag stehen davor.
+   */
+  const postenVorn = (a: Roh, anker: ISODate): NachweisPosten[] => {
+    const liste: NachweisPosten[] = [];
+    const rundung = t(a.e, fristSoll(a.e, a.frist, rahmen)) - a.frist;
+    neuerPosten(liste, a, 'erster_termin', t(anker, a.e) + rundung, 'auftraggeber', 'Beginn gegenüber dem Basisplan verschoben');
+    return [...liste, ...postenVon(a, false, -rundung, null, false)];
+  };
+
   let vorige: Einheit | null = null;
   for (const u of einheiten) {
     const pred = vorige;
@@ -972,8 +993,9 @@ export function terminnachweis(
       a.terminwirksam = true;
       let liste: NachweisPosten[];
       if (istErste) {
-        liste = postenErster(a, false);
-        const geplant = basisErsterSoll(a.basisFrist ?? a.frist);
+        const vorn = vornEingefuegt(a);
+        liste = vorn ? postenVorn(a, vorn) : postenErster(a, false);
+        const geplant = vorn ?? basisErsterSoll(a.basisFrist ?? a.frist);
         if (geplant) {
           neuerPosten(liste, a, 'zeitgewinn', -planRundung(a.stepId, geplant), null, 'Basisplan: Frist 0 nach einem arbeitsfreien Tag eingeplant');
         }
@@ -1206,9 +1228,9 @@ export function terminnachweis(
   /*
    * Kalender geändert: Das Ende des Basisplans ist mit den freien Tagen von
    * damals gerechnet. Mit den heutigen nachgerechnet – Anker, Eingang Soll und
-   * Fristen des Basisplans, im Basisplan fehlende Schritte mit Frist 0 – liegt
-   * es um so viele Tage anders, wie freie Tage in seiner Spanne hinzukamen
-   * bzw. entfielen. Entfiel seither ein Schritt des Basisplans, lässt sich das
+   * Fristen des Basisplans, ohne die später eingefügten Schritte – liegt es
+   * um so viele Tage anders, wie freie Tage in seiner Spanne hinzukamen bzw.
+   * entfielen. Entfiel seither ein Schritt des Basisplans, lässt sich das
    * nicht mehr trennen; der Unterschied bleibt dann „Nicht erklärt“.
    */
   let kalenderBasis = 0;

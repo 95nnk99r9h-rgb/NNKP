@@ -8,7 +8,7 @@
  * auf einer Kopie der Schritte; deren IDs bleiben erhalten.
  */
 import { addDays, diffArbeitstage, istArbeitstag, today } from '../../../shared/dates';
-import { anstehendeSchritte, istErledigt, massgeblicheAntwort, statusAbgleichen, verfolgen } from './ablauf';
+import { anstehendeSchritte, istErledigt, massgeblicheAntwort, statusAbgleichen, verfolgen, zieleFestschreiben } from './ablauf';
 import { aenderungenAufLauf, schrittStatusSetzen } from './abschluss';
 import { neueLaufFelder, pfad, recalcSollDaten } from './engine';
 import type {
@@ -404,11 +404,54 @@ export function eingangSollDesBasisplans(
 }
 
 /**
- * Geplantes Ende eines Basisplans mit seinen eigenen Fristen ab einem Eingang
- * Soll (bzw. ohne eines ab dem Anker), mit den freien Tagen `feiertage`; Schritte,
- * die der Basisplan nicht kennt (später eingefügt), zählen mit Frist 0. Null,
- * wenn der Regelweg nicht endet; undefined, wenn ein Schritt des Basisplans im
- * Lauf fehlt – dann lässt er sich nicht nachrechnen.
+ * Wohin der Weg des Basisplans durch einen später eingefügten Schritt führt –
+ * dorthin, wo es vor dem Einfügen weiterging: bei einer Entscheidung über die
+ * erste Antwort ohne Nacharbeit (eine Nacharbeit gab es dort nicht), sonst zum
+ * Nachfolger.
+ */
+export function zielDesEingefuegten(s: Pick<RunStep, 'typ' | 'antworten' | 'naechster'>): ID | 'ende' | null {
+  if (s.typ !== 'entscheidung' || s.antworten.length === 0) return s.naechster;
+  return (s.antworten.find((a) => !a.nacharbeit) ?? s.antworten[0]).ziel;
+}
+
+/**
+ * Die Schritte, wie der Basisplan sie kannte: mit seinen Fristen und ohne die
+ * später eingefügten – was zu einem solchen führt, geht dort weiter, wohin er
+ * führt (`zielDesEingefuegten`). Mit Frist 0 mitgeführt, rollte er hinter einem
+ * Eingang Soll an einem freien Tag auf den nächsten Arbeitstag, und alles
+ * danach endete einen Tag später als geplant.
+ */
+function schritteDesBasisplans(basis: Pick<Basisplan, 'fristen'>, steps: RunStep[], eingangSoll: ISODate | null): RunStep[] {
+  const mitFrist = (s: RunStep): RunStep => ({ ...s, fristTage: basis.fristen[s.id] ?? 0 });
+  // Vor dem ersten eingefügt, gilt ein Eingang Soll für den neuen Schritt – er bleibt dann mit Frist 0 stehen
+  const eingefuegt = (s: RunStep, i: number) => basis.fristen[s.id] === undefined && !(i === 0 && eingangSoll);
+  const fest = zieleFestschreiben(steps);
+  const weiter = new Map<ID, ID | 'ende' | null>();
+  fest.forEach((s, i) => {
+    if (eingefuegt(s, i)) weiter.set(s.id, zielDesEingefuegten(s));
+  });
+  const ohneEingefuegte = (ziel: ID | 'ende' | null) => {
+    for (let n = 0; n < weiter.size && ziel !== null && weiter.has(ziel); n++) ziel = weiter.get(ziel)!;
+    return ziel;
+  };
+  // Nichts eingefügt – oder eingefügte führen nur untereinander im Kreis: Dann bleibt der Weg, wie er ist
+  const imKreis = [...weiter.keys()].some((id) => weiter.has(ohneEingefuegte(id) ?? ''));
+  if (weiter.size === 0 || imKreis) return steps.map(mitFrist);
+  return fest
+    .filter((s) => !weiter.has(s.id))
+    .map((s) => ({
+      ...mitFrist(s),
+      naechster: ohneEingefuegte(s.naechster),
+      antworten: s.antworten.map((a) => ({ ...a, ziel: ohneEingefuegte(a.ziel) })),
+    }));
+}
+
+/**
+ * Geplantes Ende eines Basisplans mit seinen eigenen Schritten und Fristen
+ * (`schritteDesBasisplans`) ab einem Eingang Soll (bzw. ohne eines ab dem
+ * Anker), mit den freien Tagen `feiertage`. Null, wenn der Regelweg nicht
+ * endet; undefined, wenn ein Schritt des Basisplans im Lauf fehlt – dann lässt
+ * er sich nicht nachrechnen.
  */
 export function basisplanEnde(
   basis: Pick<Basisplan, 'anker' | 'fristen'>,
@@ -419,7 +462,7 @@ export function basisplanEnde(
   const ids = new Set(run.steps.map((s) => s.id));
   if (!Object.keys(basis.fristen).every((id) => ids.has(id))) return undefined;
   const sim = planEndeImRegelweg(
-    run.steps.map((s) => ({ ...s, fristTage: basis.fristen[s.id] ?? 0 })),
+    schritteDesBasisplans(basis, run.steps, eingangSoll),
     { start: eingangSoll ? regelwegBeginn(run.start, eingangSoll) : basis.anker, eingangSoll, feiertage },
   );
   return sim.fehler ? null : sim.ende;
