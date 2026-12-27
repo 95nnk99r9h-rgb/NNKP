@@ -1,17 +1,23 @@
 {
- "at": "2026-12-27T14:02:52Z",
+ "at": "2026-12-27T14:10:03Z",
  "runde": 9,
- "phase": "Prüfen",
- "stufe": 2,
+ "phase": "Einstufen",
+ "stufe": 3,
  "aktiv": [
   {
-   "name": "pruefer-befunde",
-   "mit": "tester-projektleiter",
-   "tut": "stellt Befunde nach",
-   "seit": "2026-12-27T14:02:52Z"
+   "name": "einstufer",
+   "mit": "pruefer-befunde",
+   "tut": "stuft Befunde ein",
+   "seit": "2026-12-27T14:10:03Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T14:10:03Z",
+   "von": "pruefer-befunde",
+   "an": "einstufer",
+   "text": "23 bestätigt"
+  },
   {
    "zeit": "2026-12-27T14:02:52Z",
    "von": "tester-projektleiter",
@@ -77,12 +83,6 @@
    "von": "chef",
    "an": "entwickler",
    "text": "drei Punkte vergeben"
-  },
-  {
-   "zeit": "2026-12-27T12:32:22Z",
-   "von": "chef",
-   "an": "entwickler",
-   "text": "Import für Runde 7"
   }
  ],
  "ergebnis": ""
