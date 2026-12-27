@@ -1,5 +1,5 @@
 {
- "at": "2026-12-27T08:55:34Z",
+ "at": "2026-12-27T12:15:58Z",
  "runde": 6,
  "phase": "Abnahme",
  "stufe": 5,
@@ -18,6 +18,12 @@
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T12:15:58Z",
+   "von": "chef",
+   "an": "abnahme-nutzer",
+   "text": "es geht weiter"
+  },
   {
    "zeit": "2026-12-27T08:55:34Z",
    "von": "entwickler",
@@ -83,12 +89,6 @@
    "von": "entwickler-schwer",
    "an": "abnahme-code",
    "text": "Datumsfelder fertig"
-  },
-  {
-   "zeit": "2026-12-27T08:20:15Z",
-   "von": "tester-planlaufmanager",
-   "an": "chef",
-   "text": "7 Befunde gemeldet"
   }
  ],
  "ergebnis": ""
