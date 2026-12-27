@@ -1,23 +1,35 @@
 {
- "at": "2026-12-27T02:51:52Z",
+ "at": "2026-12-27T02:58:09Z",
  "runde": 2,
- "phase": "Umsetzen",
+ "phase": "Nacharbeit",
  "stufe": 4,
  "aktiv": [
+  {
+   "name": "entwickler-schwer",
+   "mit": "abnahme-code",
+   "tut": "Eingang Soll festhalten",
+   "seit": "2026-12-27T02:58:09Z"
+  },
   {
    "name": "entwickler",
    "mit": "chef",
    "tut": "Haken der Listen",
    "seit": "2026-12-27T02:35:40Z"
-  },
-  {
-   "name": "abnahme-code",
-   "mit": "chef",
-   "tut": "liest beide Änderungen",
-   "seit": "2026-12-27T02:51:52Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T02:58:09Z",
+   "von": "chef",
+   "an": "entwickler-schwer",
+   "text": "zur Nacharbeit"
+  },
+  {
+   "zeit": "2026-12-27T02:58:09Z",
+   "von": "abnahme-code",
+   "an": "chef",
+   "text": "Mangel gefunden"
+  },
   {
    "zeit": "2026-12-27T02:51:52Z",
    "von": "chef",
@@ -77,18 +89,6 @@
    "von": "chef",
    "an": "pruefer-befunde",
    "text": "weiter nach Pause"
-  },
-  {
-   "zeit": "2026-12-26T22:34:27Z",
-   "von": "chef",
-   "an": "pruefer-befunde",
-   "text": "20 Befunde zur Prüfung"
-  },
-  {
-   "zeit": "2026-12-26T22:34:27Z",
-   "von": "tester-planlaufmanager",
-   "an": "chef",
-   "text": "6 Befunde gemeldet"
   }
  ],
  "ergebnis": ""
