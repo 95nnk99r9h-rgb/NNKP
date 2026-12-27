@@ -354,7 +354,8 @@ const istVersandVorlage = (v: Pick<EmailTemplate, 'text'>) => /\{\{\s*versandlis
  * Gleicher Empfänger und gleiche Vorlage ergeben eine E-Mail über alle
  * betroffenen Schritte – außer die Regel nennt fest eine Vorlage ohne
  * {{liste}} und {{versandliste}} (etwa „Rückmeldung mit Prüfvermerken“): Sie
- * ist für einen Plan geschrieben und ergibt je Planlauf eine E-Mail. An die eigene Person (Planlaufmanagement) geht nichts.
+ * ist für einen Plan geschrieben und ergibt je Planlauf eine E-Mail. An die
+ * eigene Person (Planlaufmanagement) geht nichts.
  * Eine Versandmail (Vorlage mit {{versandliste}} oder ohne Vorlage der Regel –
  * dann wählt vorlageFuerVorschlag nach einem Versandschritt die Vorlage
  * „Versand“), die für den Schritt schon vorbereitet ist

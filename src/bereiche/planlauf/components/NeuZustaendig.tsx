@@ -12,6 +12,9 @@
  * Nennt die Regel keine Vorlage, ist die zur Lage passende vorgewählt – nach
  * einem Versandschritt (Anliegen am Schritt) die Vorlage „Versand“.
  *
+ * Nach einer E-Mail geht der Fokus an die nächste noch offene Zeile – die Liste
+ * wird neu aufgebaut und begänne sonst bei zehn Plänen jedes Mal oben.
+ *
  * Übergeben werden nur die Abschlüsse (IDs); Läufe und Schritte werden frisch
  * aus dem Bestand gelesen (Termine sind erst nach dem Neuberechnen im Store
  * aktuell).
@@ -40,6 +43,8 @@ export function NeuZustaendig({
   const [gewaehlt, setGewaehlt] = useState<Record<string, string>>({});
   const [vermerkt, setVermerkt] = useState<string[]>([]);
   const [mailFuer, setMailFuer] = useState<string | null>(null);
+  /** Die Zeile, aus der zuletzt eine E-Mail geöffnet wurde. */
+  const [zuletzt, setZuletzt] = useState<string | null>(null);
 
   // Frisch aus dem Bestand: was die Regeln nach diesen Abschlüssen vorsehen
   const vorschlaege = mailVorschlaege(data, ereignisse);
@@ -74,6 +79,14 @@ export function NeuZustaendig({
     );
   }
 
+  // Wo es weitergeht: Ist die letzte E-Mail vorbereitet, an der nächsten offenen Zeile (von dort an reihum), sonst an ihr selbst
+  const start = vorschlaege.findIndex((v) => v.schluessel === zuletzt);
+  const weiter =
+    start < 0
+      ? null
+      : ([...vorschlaege.slice(start), ...vorschlaege.slice(0, start)].find((v) => !vermerkt.includes(v.schluessel)) ?? vorschlaege[start])
+          .schluessel;
+
   return (
     <Modal
       titel="E-Mail senden"
@@ -100,6 +113,10 @@ export function NeuZustaendig({
             const kontakt = data.contacts.find((c) => c.id === v.contactId);
             const fertig = vermerkt.includes(v.schluessel);
             const anliegen = anliegenVon(v);
+            const person = kontakt ? kontaktName(kontakt) : 'Keine Person zugeordnet';
+            // Mehrere E-Mails an dieselbe Person, je Plan eine: Der Plan unterscheidet sie und steht vorn
+            const jePlan = vorschlaege.some((x) => x !== v && x.contactId === v.contactId && x.vorlageId === v.vorlageId && x.art === v.art);
+            const plan = jePlan ? (schritte(v)[0]?.run.name ?? '') : '';
             return (
               <div className="pl-zustaendig" key={v.schluessel}>
                 <span
@@ -109,7 +126,8 @@ export function NeuZustaendig({
                   <Icon name={fertig ? 'check' : 'mail'} size={16} strokeWidth={fertig ? 2.4 : 1.6} />
                 </span>
                 <div className="pl-zustaendig-person">
-                  <strong>{kontakt ? kontaktName(kontakt) : 'Keine Person zugeordnet'}</strong>
+                  <strong>{plan || person}</strong>
+                  {plan ? <span>{person}</span> : null}
                   {kontakt?.email ? <span>{kontakt.email}</span> : null}
                   {anliegen ? (
                     <span>
@@ -135,6 +153,7 @@ export function NeuZustaendig({
                   ))}
                 </div>
                 <Select
+                  aria-label={`Vorlage – ${plan || person}`}
                   value={vorlageVon(v)}
                   onChange={(id) => setGewaehlt((alt) => ({ ...alt, [v.schluessel]: id }))}
                   options={vorlagen.map((x) => ({ value: x.id, label: x.name }))}
@@ -142,7 +161,11 @@ export function NeuZustaendig({
                 <button
                   type="button"
                   className={`btn btn-sm ${fertig ? 'btn-outline' : 'btn-primary'}`}
-                  onClick={() => setMailFuer(v.schluessel)}
+                  autoFocus={v.schluessel === weiter}
+                  onClick={() => {
+                    setZuletzt(v.schluessel);
+                    setMailFuer(v.schluessel);
+                  }}
                   disabled={vorlagen.length === 0}
                 >
                   <Icon name="mail" size={13} /> {fertig ? 'Erneut …' : 'E-Mail …'}
