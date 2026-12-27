@@ -140,6 +140,7 @@ import { DOPPELKLICK_SPERRE_MS, DOPPELKLICK_WEITE, antwortWeg, ohneTastenwiederh
 import { PruefberichtDialog } from '../../components/PruefberichtDialog';
 import { pruefberichtMoeglich } from '../../domain/pruefbericht';
 import { LaufSchritte } from '../../components/AblaufVorschau';
+import { laufWorkflowName, workflowName, workflowOptionen } from '../../components/workflowAuswahl';
 import { KARTE_TERMINNACHWEIS, TerminnachweisKarte } from '../../components/Terminnachweis';
 import { ProtokollKarte } from '../../components/Protokoll';
 import { Icon } from '../../../../shared/icons';
@@ -931,7 +932,7 @@ export function PlanlaufDetail({
               ? `${doc.nummer} · ${doc.titel}${anzeigeIndex ? ` (${INDEX_LABEL[doc.kind]} ${anzeigeIndex})` : ''}`
               : run.name
           }
-          sub={`${doc ? '' : 'ohne Plan · '}Start: ${formatDate(run.start)} · Vorlage: ${run.templateName}`}
+          sub={`${doc ? '' : 'ohne Plan · '}Start: ${formatDate(run.start)} · Workflow: ${laufWorkflowName(run, data.templates)}`}
           actions={<RunStatusBadge status={run.status} />}
         />
         <div className="pl-kennzahlen">
@@ -975,7 +976,7 @@ export function PlanlaufDetail({
               <Callout icon="i">
                 <div className="row-between wrap" style={{ gap: 10 }}>
                   <span>
-                    Der Workflow „{vorlage.name}“ wurde seit dem Start dieses Planlaufs geändert – der Lauf folgt noch
+                    Der Workflow „{workflowName(vorlage)}“ wurde seit dem Start dieses Planlaufs geändert – der Lauf folgt noch
                     der früheren Fassung.
                   </span>
                   <button type="button" className="btn btn-sm btn-outline" onClick={() => setNeustart('umstellen')}>
@@ -1008,7 +1009,7 @@ export function PlanlaufDetail({
                     onClick={() => oeffneLauf?.(r.id)}
                     title="Bisherigen Lauf zum Nachschlagen öffnen"
                   >
-                    Workflow „{r.templateName}“{r.abbruchDatum ? ` · bis ${formatDate(r.abbruchDatum)}` : ''}
+                    Workflow „{laufWorkflowName(r, data.templates)}“{r.abbruchDatum ? ` · bis ${formatDate(r.abbruchDatum)}` : ''}
                   </button>
                 ))}
               </div>
@@ -1567,7 +1568,7 @@ function NeustartDialog({
       eingangSoll: doc && eingangSoll !== (doc.eingangSoll ?? '') ? eingangSoll || null : undefined,
     });
     if (!id) return;
-    toast(mitZustaendigkeitsText(`Planlauf mit Workflow „${name}“ neu gestartet.`, zustaendigkeit));
+    toast(mitZustaendigkeitsText(`Planlauf mit Workflow „${vorlage ? workflowName(vorlage) : name}“ neu gestartet.`, zustaendigkeit));
     onClose();
     onNeuGestartet(id);
   };
@@ -1594,16 +1595,12 @@ function NeustartDialog({
           {uebernehmen
             ? `Der Planlauf beginnt mit dem gewählten Workflow neu; erledigte Schritte gleicher Bezeichnung und Funktion werden übernommen (${uebernommen} von ${fertig}) – ab dem ersten Schritt ohne Gegenstück geht es weiter.`
             : 'Der Planlauf beginnt von vorn – alle Schritte starten neu.'}{' '}
-          Der bisherige Lauf mit Workflow „{run.templateName}“ ({fertig} von {run.steps.length} Schritten
+          Der bisherige Lauf mit Workflow „{laufWorkflowName(run, data.templates)}“ ({fertig} von {run.steps.length} Schritten
           abgeschlossen) bleibt zum Nachschlagen erhalten und ist über den neuen Planlauf erreichbar. {VERZUG_NACH_NEUSTART}
         </Callout>
         <div className="form-grid">
           <Field label="Workflow" full hint={vorlage?.beschreibung}>
-            <Select
-              value={templateId}
-              onChange={wechseln}
-              options={vorlagen.map((t) => ({ value: t.id, label: `${t.name} (${t.steps.length} Schritte)` }))}
-            />
+            <Select value={templateId} onChange={wechseln} options={workflowOptionen(vorlagen)} />
           </Field>
           <Field
             label="Erledigte Schritte übernehmen"

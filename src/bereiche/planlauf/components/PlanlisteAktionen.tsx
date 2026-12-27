@@ -64,7 +64,7 @@ import { newId, useStore } from '../store/store';
 import { exportiereDaten } from '../store/storage';
 import { AbgeschlossenesVerzeichnis, type PlanlaufWahl } from './AbgeschlossenesVerzeichnis';
 import { indexWorte } from './NeuerIndexDialog';
-import { workflowOptionen } from './workflowAuswahl';
+import { laufWorkflowName, workflowName, workflowOptionen } from './workflowAuswahl';
 import { useToast } from '../../../shared/toast';
 import { formatDate, today } from '../../../shared/dates';
 import { Callout, Field, Modal, Segmented, Select, TextArea, TextInput, beiEnter } from '../../../shared/ui';
@@ -996,7 +996,7 @@ export function WorkflowAendernDialog({
     }
     toast(
       mitZustaendigkeitsText(
-        `${laeufeText(n)} mit Workflow „${vorlage.name}“ neu gestartet${
+        `${laeufeText(n)} mit Workflow „${workflowName(vorlage)}“ neu gestartet${
           uebernehmen ? ` – ${uebernommen} erledigte ${uebernommen === 1 ? 'Schritt' : 'Schritte'} übernommen` : ''
         }.`,
         zustaendigkeit,
@@ -1035,7 +1035,7 @@ export function WorkflowAendernDialog({
             <ul className="pli-liste">
               {moeglich.slice(0, LISTE_GRENZE).map(({ doc, run }) => (
                 <li key={run.id}>
-                  {eintragName(doc)} – bisher „{run.templateName}“ ({run.steps.filter(istErledigt).length} von{' '}
+                  {eintragName(doc)} – bisher „{laufWorkflowName(run, data.templates)}“ ({run.steps.filter(istErledigt).length} von{' '}
                   {run.steps.length} Schritten erledigt)
                 </li>
               ))}

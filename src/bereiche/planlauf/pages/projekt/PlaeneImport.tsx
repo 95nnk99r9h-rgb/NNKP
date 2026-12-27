@@ -32,7 +32,10 @@
  * Übergeordnete Einträge werden über die Spalten „Planpaket“ und
  * „Planverzeichnis“ zugeordnet. Jeder neue Eintrag mit eigenem Planlauf startet
  * ihn beim Import – nach dem in der Datei genannten Workflow, sonst nach dem
- * im Dialog gewählten. Pläne eines gebündelten Verzeichnisses laufen in dessen
+ * im Dialog gewählten. Heißt eine Projektvariante wie ein übergreifender
+ * Workflow, gilt die Variante; nennt die Zeile eines neuen Index den Workflow
+ * des bisherigen Laufs, bleibt es bei dessen Workflow (`auswerten`).
+ * Pläne eines gebündelten Verzeichnisses laufen in dessen
  * Lauf mit; ein beim Import neu angelegtes Verzeichnis startet seinen Lauf ebenso.
  * Das Gewerk steht in der Schreibweise der Gewerkeliste („lst“ wird „LST“).
  *
@@ -94,7 +97,14 @@ import { useToast } from '../../../../shared/toast';
 import { Badge, Callout, Field, Modal, Select, alsKnopf } from '../../../../shared/ui';
 import { Icon } from '../../../../shared/icons';
 import { indexWorte } from '../../components/NeuerIndexDialog';
-import { workflowOptionen, zuletztVerwendeterWorkflow } from '../../components/workflowAuswahl';
+import {
+  laufWorkflowName,
+  nenntWorkflowDesLaufs,
+  workflowName,
+  workflowOptionen,
+  workflowZurBezeichnung,
+  zuletztVerwendeterWorkflow,
+} from '../../components/workflowAuswahl';
 import { SpaltenZuordnen } from '../../components/SpaltenZuordnen';
 
 interface Zeile {
@@ -466,10 +476,16 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           }
         }
 
-        const vorlage = workflow
-          ? vorlagen.find((t) => t.name.trim().toLowerCase() === workflow.toLowerCase())
-          : undefined;
-        if (workflow && !vorlage && abgleich.stand !== 'gleich') {
+        // Nennt die Zeile den Workflow des bisherigen Laufs, gilt genau dieser – nicht ein anderer gleichen Namens
+        const { indexLauf, abgebrochenerLauf } = abgleich;
+        const bisheriger = indexLauf ?? abgebrochenerLauf;
+        const wieBisher = Boolean(workflow && bisheriger && nenntWorkflowDesLaufs(workflow, bisheriger, vorlagen));
+        // Beim neuen Index bleiben die Schritte des bisherigen Laufs auch dann, wenn es seinen Workflow nicht mehr gibt
+        const ohneSuche = wieBisher && Boolean(indexLauf);
+        const vorlage =
+          (wieBisher ? vorlagen.find((t) => t.id === bisheriger?.templateId) : undefined) ??
+          (workflow && !ohneSuche ? workflowZurBezeichnung(workflow, data, project.id, vorlagen) : undefined);
+        if (workflow && !vorlage && !ohneSuche && abgleich.stand !== 'gleich') {
           hinweise.push(`Workflow „${workflow}“ ist nicht hinterlegt – es gilt der im Dialog gewählte`);
         }
 
@@ -897,9 +913,10 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     const { stand, indexLauf, laufStarten } = z.abgleich;
     if (stand === 'index') {
       const wf = indexWorkflow(z);
-      return wf ? wf.name : `wie bisher: ${indexLauf?.templateName ?? '–'}`;
+      return wf ? workflowName(wf) : `wie bisher: ${indexLauf ? laufWorkflowName(indexLauf, vorlagen) : '–'}`;
     }
-    if (neustart(z)) return neustartWorkflow(z)?.name ?? '–';
+    const name = (wf: ProcessTemplate | undefined) => (wf ? workflowName(wf) : '–');
+    if (neustart(z)) return name(neustartWorkflow(z));
     const startet = eigenerStatt(z) ? 'eigen' : stand === 'neu' ? laufArt(z) : laufStarten ? 'eigen' : 'kein';
     if (stand === 'neu' && startet === 'mit') {
       return (
@@ -912,7 +929,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     if (startet !== 'eigen') return '–';
     return (
       <>
-        {workflowVon(z)?.name ?? '–'}
+        {name(workflowVon(z))}
         {!vorlagen.some((t) => t.id === z.workflowId) ? <span className="tertiary small"> (gewählter Workflow)</span> : null}
         {z.parentNummer ? <div className="tertiary small">untergeordnet: {z.parentNummer}</div> : null}
       </>

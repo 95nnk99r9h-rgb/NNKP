@@ -50,7 +50,7 @@ import {
 } from '../domain/engine';
 import { mitZustaendigkeitsText, zustaendigkeitNeuerLaeufe } from '../domain/zustaendigkeitsMeldung';
 import { newId, useStore } from '../store/store';
-import { workflowOptionen } from './workflowAuswahl';
+import { laufWorkflowName, workflowOptionen } from './workflowAuswahl';
 import { useToast } from '../../../shared/toast';
 import { formatDate, today } from '../../../shared/dates';
 import { Callout, Field, Modal, Select, TextArea, TextInput } from '../../../shared/ui';
@@ -246,7 +246,7 @@ export function useNeuerIndexFormular(
           value={workflow}
           onChange={setWorkflow}
           options={[
-            { value: WIE_BISHER, label: `Wie bisher: „${run.templateName}“ (${run.steps.length} Schritte)` },
+            { value: WIE_BISHER, label: `Wie bisher: „${laufWorkflowName(run, data.templates)}“ (${run.steps.length} Schritte)` },
             // Projektvarianten zuerst und gekennzeichnet – wie im Eintragsdialog
             ...workflowOptionen(vorlagen),
           ]}
