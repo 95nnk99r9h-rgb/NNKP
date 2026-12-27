@@ -712,7 +712,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   * `domain/personErkennen.ts` welche Person eine Zeile des Funktionen-Imports meint
     (`personenErkennen`): Kennung ist die ID des Kontakts, nie die E-Mail – zwei Personen dürfen sich
     ein Postfach teilen. Stimmt nur die E-Mail oder nur der Name, entscheidet die Wahl in der Vorschau
-    (`PersonenFall`, Vorwahl nach `aehnlichkeit`) – nie still überschreiben und nie still eine zweite
+    (`PersonenFall`, Vorwahl nach `aehnlichkeit` mit jedem Namen, der die Person schon meint; im
+    Zweifel „Neue Person“) – nie still überschreiben und nie still eine zweite
     Person anlegen; Name und E-Mail nach dem Import liefert für Vorschau und Übernahme allein
     `personNachImport`,
   * `domain/erinnerung.ts` vorbereitete E-Mails an einem Schritt: Wie eine heißt, sagt für
