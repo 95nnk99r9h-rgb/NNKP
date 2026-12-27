@@ -1,15 +1,9 @@
 {
- "at": "2026-12-27T08:21:01Z",
+ "at": "2026-12-27T08:26:58Z",
  "runde": 5,
  "phase": "Abnahme",
  "stufe": 5,
  "aktiv": [
-  {
-   "name": "abnahme-code",
-   "mit": "entwickler-schwer",
-   "tut": "liest die Änderungen",
-   "seit": "2026-12-27T08:21:01Z"
-  },
   {
    "name": "abnahme-nutzer",
    "mit": "entwickler-schwer",
@@ -24,6 +18,12 @@
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T08:26:58Z",
+   "von": "abnahme-code",
+   "an": "chef",
+   "text": "zweimal 4 von 5"
+  },
   {
    "zeit": "2026-12-27T08:21:01Z",
    "von": "entwickler-schwer",
@@ -89,12 +89,6 @@
    "von": "chef",
    "an": "tester-planlaufmanager",
    "text": "Runde 5: E-Mails"
-  },
-  {
-   "zeit": "2026-12-27T08:02:00Z",
-   "von": "chef",
-   "an": "GitHub",
-   "text": "Runde 4 ist online"
   }
  ],
  "ergebnis": ""
