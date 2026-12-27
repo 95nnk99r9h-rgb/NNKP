@@ -1,10 +1,47 @@
 {
- "at": "2026-12-27T03:26:21Z",
- "runde": 2,
- "phase": "Fertig",
- "stufe": 5,
- "aktiv": [],
+ "at": "2026-12-27T03:30:38Z",
+ "runde": 3,
+ "phase": "Testen",
+ "stufe": 1,
+ "aktiv": [
+  {
+   "name": "tester-planlaufmanager",
+   "mit": "chef",
+   "tut": "testet Planlisten",
+   "seit": "2026-12-27T03:30:38Z"
+  },
+  {
+   "name": "tester-projektleiter",
+   "mit": "chef",
+   "tut": "testet Übersichten",
+   "seit": "2026-12-27T03:30:38Z"
+  },
+  {
+   "name": "tester-einsteiger",
+   "mit": "chef",
+   "tut": "testet Handy und Import",
+   "seit": "2026-12-27T03:30:38Z"
+  },
+  {
+   "name": "entwickler-schwer",
+   "mit": "chef",
+   "tut": "berichtigt Soll-Termine",
+   "seit": "2026-12-27T03:30:38Z"
+  }
+ ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T03:30:38Z",
+   "von": "chef",
+   "an": "tester",
+   "text": "Pläne & Verzeichnisse"
+  },
+  {
+   "zeit": "2026-12-27T03:30:38Z",
+   "von": "chef",
+   "an": "entwickler-schwer",
+   "text": "Soll vor dem Eingang"
+  },
   {
    "zeit": "2026-12-27T03:26:21Z",
    "von": "chef",
@@ -64,19 +101,7 @@
    "von": "abnahme-code",
    "an": "chef",
    "text": "Mangel gefunden"
-  },
-  {
-   "zeit": "2026-12-27T02:51:52Z",
-   "von": "chef",
-   "an": "abnahme-code",
-   "text": "Auftrag: Code prüfen"
-  },
-  {
-   "zeit": "2026-12-27T02:51:52Z",
-   "von": "chef",
-   "an": "entwickler",
-   "text": "auch in den Listen"
   }
  ],
- "ergebnis": "3 Punkte verbessert"
+ "ergebnis": ""
 }
