@@ -1,17 +1,41 @@
 {
- "at": "2026-12-27T02:35:40Z",
+ "at": "2026-12-27T02:51:52Z",
  "runde": 2,
  "phase": "Umsetzen",
  "stufe": 4,
  "aktiv": [
   {
    "name": "entwickler",
-   "mit": "einstufer",
-   "tut": "verhindert Doppelklick",
+   "mit": "chef",
+   "tut": "Haken der Listen",
    "seit": "2026-12-27T02:35:40Z"
+  },
+  {
+   "name": "abnahme-code",
+   "mit": "chef",
+   "tut": "liest beide Änderungen",
+   "seit": "2026-12-27T02:51:52Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T02:51:52Z",
+   "von": "chef",
+   "an": "abnahme-code",
+   "text": "Auftrag: Code prüfen"
+  },
+  {
+   "zeit": "2026-12-27T02:51:52Z",
+   "von": "chef",
+   "an": "entwickler",
+   "text": "auch in den Listen"
+  },
+  {
+   "zeit": "2026-12-27T02:51:52Z",
+   "von": "entwickler",
+   "an": "chef",
+   "text": "Doppelklick behoben"
+  },
   {
    "zeit": "2026-12-27T02:35:40Z",
    "von": "chef",
@@ -65,24 +89,6 @@
    "von": "tester-planlaufmanager",
    "an": "chef",
    "text": "6 Befunde gemeldet"
-  },
-  {
-   "zeit": "2026-12-26T22:27:36Z",
-   "von": "tester-einsteiger",
-   "an": "chef",
-   "text": "6 Befunde gemeldet"
-  },
-  {
-   "zeit": "2026-12-26T22:23:49Z",
-   "von": "tester-projektleiter",
-   "an": "chef",
-   "text": "6 Befunde gemeldet"
-  },
-  {
-   "zeit": "2026-12-26T22:14:05Z",
-   "von": "chef",
-   "an": "tester-einsteiger",
-   "text": "Auftrag Runde 2"
   }
  ],
  "ergebnis": ""
