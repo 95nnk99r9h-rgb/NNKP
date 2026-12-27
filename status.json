@@ -1,14 +1,14 @@
 {
- "at": "2026-12-27T18:22:04Z",
+ "at": "2026-12-27T18:27:58Z",
  "runde": 10,
- "phase": "Abnehmen",
- "stufe": 5,
+ "phase": "Nachbessern",
+ "stufe": 4,
  "aktiv": [
   {
-   "name": "abnahme-code",
-   "mit": "entwickler-schwer",
-   "tut": "rechnet alles nach",
-   "seit": "2026-12-27T18:22:04Z"
+   "name": "entwickler-schwer",
+   "mit": "abnahme-code",
+   "tut": "behebt Widerspruch",
+   "seit": "2026-12-27T18:27:58Z"
   },
   {
    "name": "abnahme-nutzer",
@@ -18,6 +18,12 @@
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T18:27:58Z",
+   "von": "abnahme-code",
+   "an": "entwickler-schwer",
+   "text": "Anzeige uneinheitlich"
+  },
   {
    "zeit": "2026-12-27T18:22:04Z",
    "von": "entwickler",
@@ -83,12 +89,6 @@
    "von": "pruefer-befunde",
    "an": "einstufer",
    "text": "23 bestätigt"
-  },
-  {
-   "zeit": "2026-12-27T14:02:52Z",
-   "von": "tester-projektleiter",
-   "an": "pruefer-befunde",
-   "text": "24 Befunde"
   }
  ],
  "ergebnis": ""
