@@ -122,7 +122,8 @@ export type TextInputProps = {
 /**
  * Führt `aktion` beim Verlassen eines Feldes aus – verlässt es ein Mausklick, erst beim Loslassen der
  * Taste und noch vor dessen `click`. Ändert die Aktion die Höhe des Formulars (ein Hinweis kommt oder
- * geht), rückte der gedrückte Knopf sonst unter dem Zeiger weg, und der Klick ginge verloren.
+ * geht), rückte der gedrückte Knopf sonst unter dem Zeiger weg, und der Klick ginge verloren. Ein
+ * gesperrter Knopf meldet nur `pointerup`: Hebt die Aktion seine Sperre dort auf, zählt der Klick noch.
  */
 function beimVerlassen(aktion: () => void) {
   if (!document.documentElement.matches(':active')) {
@@ -131,10 +132,15 @@ function beimVerlassen(aktion: () => void) {
   }
   const ausfuehren = () => {
     window.removeEventListener('mouseup', ausfuehren, true);
+    window.removeEventListener('pointerup', beiGesperrtem, true);
     window.clearTimeout(frist);
     flushSync(aktion);
   };
+  const beiGesperrtem = (e: PointerEvent) => {
+    if (e.target instanceof Element && e.target.closest(':disabled')) ausfuehren();
+  };
   window.addEventListener('mouseup', ausfuehren, true);
+  window.addEventListener('pointerup', beiGesperrtem, true);
   // Bleibt das Loslassen aus (Ziehen, Kontextmenü), gilt die Eingabe trotzdem
   const frist = window.setTimeout(ausfuehren, 500);
 }
