@@ -544,7 +544,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     „heute fällig“), `verzugBisHeute`, `tageEinheit` und
     die Vorlaufzeit „Demnächst fällig“ (`vorlaufVon`, gezählt in Arbeitstagen; `ampelFuerSchritt`
     nimmt sie), dazu der Verzug gegenüber der Basis (`basisVerzugText`: „im Plan“, „… früher“). Jede Anzeige schreibt die Einheit aus; `relativeLabel` in `src/shared/dates.ts`
-    bleibt fachfrei (Kalendertage ohne Einheit) und wird im Planlaufmanagement nicht verwendet,
+    bleibt fachfrei (Kalendertage ohne Einheit) und wird im Planlaufmanagement nicht verwendet.
+    Was an einem Lauf auch nach seinem Ende noch gezählt wird, fragt `zeitrahmenDesLaufs`, nicht
+    `zeitrahmen`: Ein beendeter Lauf (abgeschlossen, abgebrochen, ersetzt) zählt mit den freien Tagen,
+    die beim Beenden galten (`PlanRun.freieTageFest`),
   * `domain/feiertage.ts` freie Tage eines Projekts (`settings.feiertage`, gespeichert nur Tage
     von Montag bis Freitag; Feiertage sind immer die Baden-Württembergs, `feiertageBadenWuerttemberg`
     mit `ostersonntag` in `src/shared/dates.ts`): Was ein **neues** Projekt mitbekommt, sagt allein
@@ -568,13 +571,13 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     `schrittStatusSetzen` und rechnet mit `recalcSollDaten`, also ohne eigene Regeln; der Basisplan
     (`basisplanFestlegen`) beginnt am früheren Datum aus Start und Eingang Soll – der erste Schritt
     endet so genau am Eingang Soll, auch in einem später angelegten Lauf; `eingangSollDesBasisplans`
-    nennt sein Eingang Soll, `basisplanEnde` rechnet sein Ende mit den heutigen freien Tagen nach,
+    nennt sein Eingang Soll, `basisplanEnde` rechnet sein Ende mit den heutigen freien Tagen nach (bei beendeten Läufen den festgehaltenen),
     `basisVerlegen` legt ihn auf ein neues Eingang Soll (Fristen, Festlegung und Grund bleiben;
     lässt sich das Ende nicht nachrechnen, bleibt er unverändert),
   * `domain/nachweis.ts` Terminnachweis (Verzug gegenüber dem Basisplan je Seite; der Basisplan
     beginnt am Eingang Soll, auch wenn der Lauf erst danach angelegt wurde). Geänderte freie Tage
     sind der Posten **„Kalender geändert“** – er zählt zum Auftraggeber: für den Lauf als Ganzes
-    `kalenderLauf` (in `summen.auftraggeber`, ein negativer Wert als Zeitgewinn; eigene Zeile mit
+    `kalenderLauf` (in `summen.auftraggeber`, ein negativer Wert als Zeitgewinn, bei Abbruch 0; eigene Zeile mit
     `KALENDER_LAUF_TEXT`, nicht umzuordnen), im parallelen Block ein Posten der Art `kalender` mit
     Vorgabe Auftraggeber; erklärt mit dem Ende des Basisplans, mit den heutigen freien Tagen
     nachgerechnet (`basisplanEnde`), verrechnet mit dem festgehaltenen Soll erledigter Ausführungen
@@ -589,7 +592,7 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Schritte tragen den Zustand `offen_bei_abbruch`, einen Gesamtverzug hat er nicht. Der Nachweis
     eines Laufs ist je Lauf zwischengespeichert (`terminnachweisGemerkt`;
     gilt, solange der Lauf dasselbe Objekt ist und sich nichts geändert hat, was der Nachweis liest:
-    freie Tage des Projekts, Eingang Soll und Gewerk des Eintrags, der Tag – `Eingaben`
+    freie Tage des Projekts bzw. des beendeten Laufs, Eingang Soll und Gewerk des Eintrags, der Tag – `Eingaben`
     –, Bezeichnung, Gewerk und Seite der Funktionen und Kennung, Name und Firma der Kontakte –
     `rollenSignatur`, `kontaktSignatur`; liest der Nachweis ein weiteres Feld, gehört es dorthin);
     daraus liefert `laufTermineImProjekt` Freigabe und Verzug ggü. Basis für die Termine
@@ -652,7 +655,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     (früher „Maßnahmen“). Unter dem Ablauf trennt
     sie Schritte außerhalb des Verlaufs in „Früher durchlaufen (vor dem Rücksprung):“ (Historie oder
     begonnen) und „Nicht im aktuellen Verlauf – werden bei anderer Entscheidung durchlaufen:“,
-  * `domain/bestand.ts` Ablauf von `mutate()` (`bestandAendern`; darin `basisNachtragen`: Ein
+  * `domain/bestand.ts` Ablauf von `mutate()` (`bestandAendern`; darin `freieTageFesthalten`: hält an
+    jedem beendeten Lauf die freien Tage fest, mit dem Stand **vor** der Änderung, und nimmt sie beim
+    Wieder öffnen heraus – die einzige Stelle, die `freieTageFest` setzt, auch beim Laden aus
+    `durchrechnen`, nicht je Abschluss oder Abbruch; `basisNachtragen`: Ein
     erstmals eingetragenes Eingang Soll legt den Basisplan eines aktuellen Laufs dorthin, solange
     dessen erster Schritt offen ist – `basisVerlegen`, kein Posten; jede spätere Änderung steht im
     Terminnachweis als „Eingang Soll gegenüber dem Basisplan verschoben“), Löschen mit Löschvermerk
@@ -756,7 +762,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Eine feste Vorlage an einer vorbelegten Regel der Standard-Workflows steht in
     `VORLAGE_NACH_SCHRITT` (`domain/seed.ts`, nach Schrittname: „Rückmeldung an Planer“ →
     „Rückmeldung mit Prüfvermerken“; in vorhandene Workflows hat sie Fassung 20 einmalig
-    eingetragen, `rueckmeldungsVorlageInWorkflows`). Eine **neue mitgelieferte E-Mail-Vorlage**
+    eingetragen, `rueckmeldungsVorlageInWorkflows` – nur für Bestände vor Fassung 20 aufgerufen).
+    Eine **einmalige Umstellung** in `migriere()` fragt die Ausgangsfassung ab, sonst nähme jede neue
+    Fassung zurück, was jemand seither gewählt hat. Eine **neue mitgelieferte E-Mail-Vorlage**
     kommt in `standardVorlagen` und in die Liste von `vorlagenFassung13` (`store/storage.ts`) und
     braucht eine neue `DATEN_VERSION` – nicht `STAMMDATEN_VERSION`; ergänzt wird sie nur, wenn sie
     fehlt und kein Löschvermerk `emailVorlage` sie nennt, die Regeln vorhandener Workflows bleiben.
@@ -873,7 +881,7 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Planlaufmanagements hat keinen Status mehr, ein erledigtes archiviert man; die Umstellung
     selbst archiviert nichts; die Projektsteuerung behält ihren; Fassung 22: `ohnePruefberichte` –
     Prüfberichte werden nicht gespeichert; Fassung 23: `vorlagenMitIndexFassung23` und die Vorlage
-    „Sammelmahnung“),
+    „Sammelmahnung“; Fassung 24: freie Tage beendeter Planläufe, siehe `freieTageFesthalten`),
     `store/katalogUmstellung.ts` die Umstellung eines Bestands auf den Funktionskatalog
     (`funktionenAufKatalogUmstellen`, aus `stammdatenAktualisieren`): benennt Funktionen und alle
     Stellen um, die eine Funktion nur beim Namen nennen (Schritte, E-Mail-Regeln und
@@ -1155,7 +1163,7 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   `aufbereiten()` (`register.ts`) nachtragen und `REGISTER_VERSION` erhöhen.
 * **Schreibzugriffe nur über den Store.** Jede Änderung läuft über `mutate()` in
   `store/store.tsx`, das `bestandAendern` (`domain/bestand.ts`) aufruft: danach werden
-  automatisch `eigeneKontakteSichern`, `zustaendigkeitenNachziehen`, `basisNachtragen` und
+  automatisch `eigeneKontakteSichern`, `zustaendigkeitenNachziehen`, `freieTageFesthalten`, `basisNachtragen` und
   `recalcRun` für alle Läufe ausgeführt, `protokollNachziehen` schreibt das Änderungsprotokoll und `geaendertAm` wird an
   geänderten Projekten, Einträgen, Kontakten, Funktionen und Workflows gesetzt (beides entfällt
   mit `mutate(fn, { protokoll: false })`). `fn` erhält `{ zeitpunkt, heute, bearbeiter }`. Neue
@@ -1248,7 +1256,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   und erhält `ersetztDurch` – `recalcRun` rechnet ihn nicht mehr nach; beide halten ihr Eingang
   Soll in `eingangSollFest`, das der Terminnachweis über `eingangSollDesLaufs` liest – ebenso jeder
   andere abgebrochene Lauf (`abbruch()` im Store, `laufBeenden` in `domain/abgleich.ts`; `null` =
-  hatte keines, fehlt = in einer früheren Fassung abgebrochen; ein neuer Lauf erbt es nie). Der neue
+  hatte keines, fehlt = in einer früheren Fassung abgebrochen; ein neuer Lauf erbt es nie). Die
+  freien Tage hält `freieTageFesthalten` ebenso an jedem beendeten Lauf fest (`freieTageFest`). Der neue
   Lauf übernimmt keine Personen von Hand (`schritteFuerNeuenLauf`), und bei der neuen Ausgabe
   eines gebündelten Verzeichnisses gehen dessen mitlaufende Pläne im selben `mutate` mit (neues
   Eingang Soll, neuer Index über `plaene`, Vermerk `ausgabeVermerk` im Protokoll des bisherigen

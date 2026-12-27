@@ -43,10 +43,16 @@ Wer die Runden anhalten will, legt eine leere Datei `docs/verbesserung/PAUSE` an
 13. **Angekündigte Pläne im Projekt.** Ein Eingang, der in den nächsten Tagen fällig ist, zählt in der
     Übersicht als „Demnächst fällig“, im Projekt als „Angekündigt“. Auch dort als „Demnächst fällig“ zählen?
     *Empfehlung: Zählung lassen, an der Kachel des Projekts „dazu … angekündigt“ nennen.*
+14. **Eingang Soll nach dem Eingang geändert.** Ist der erste Schritt erledigt und ändert jemand danach das
+    Eingang Soll des Eintrags (auch über den Import), wandert Verzug vom Planer zum Auftraggeber – im Beispiel
+    Planer 11 → 10, Auftraggeber 0 → 5, dazu 4 Tage Zeitgewinn –, auch bei abgeschlossenen Planläufen. Die
+    Sammelaktion „Eingang Soll …“ lehnt genau das ab. Soll der erledigte Eingang an dem Termin gemessen bleiben,
+    der beim Erledigen galt? *Empfehlung: ja; „Eingang Soll gegenüber dem Basisplan verschoben“ zählt dann nur
+    für Änderungen vor dem Eingang. Zusammen mit Frage 5 entscheiden.*
 
 ## Offen
 
-Schwierigkeit und Risiko nach der Einstufung in Runde 1 (Nr. 1 bis 15), Runde 2 (Nr. 16 bis 34), Runde 3 (ab Nr. 39) und Runde 5 (ab Nr. 62). Pfade ab `src/bereiche/planlauf/`.
+Schwierigkeit und Risiko nach der Einstufung in Runde 1 (Nr. 1 bis 15), Runde 2 (Nr. 16 bis 34), Runde 3 (ab Nr. 39), Runde 5 (ab Nr. 62) und Runde 9 (ab Nr. 87). Pfade ab `src/bereiche/planlauf/`.
 
 | Nr. | Punkt | Nutzen | Schwierigkeit | Risiko | Stand |
 | --- | --- | --- | --- | --- | --- |
@@ -120,6 +126,23 @@ Schwierigkeit und Risiko nach der Einstufung in Runde 1 (Nr. 1 bis 15), Runde 2 
 | 84 | Funktionen-Import: Nennen zwei Zeilen eine Person verschieden, gilt die Beschriftung der Wahl nur für die eigene Zeile; reine Groß-/Kleinschreibung wird ohne Hinweis übernommen (`pages/projekt/RollenImport.tsx`) | 1 | leicht | niedrig | Abnahme Runde 7 |
 | 85 | E-Mail-Vorlagen: Beispielwerte der Vorschau zeigen bei Mahnungen „Überfällig (0 Verzug)“ und in der Liste nichts Überfälliges (`PLATZHALTER` in `domain/email.ts`) | 1 | leicht | niedrig | Abnahme Runde 8 |
 | 86 | „E-Mail senden“ nach dem Erledigen: Eine von Hand gewählte Mahnung für mehrere Schritte steht an allen als „Mahnung“, auch wo nichts überfällig ist (`components/EmailDialog.tsx`; `vermerkAnlass` gilt nur in `SammelErinnern`). Dort nennt die Zeile einer fertigen Person nach einem Vorlagenwechsel weiter die alte Vorlage, der Text darunter schon die neue | 1 | leicht | niedrig | Abnahme Runde 8 |
+| 87 | Terminnachweis, laufender Lauf: „Kalender geändert“ bucht freie Tage zwischen Ist und Soll eines **vorzeitig** erledigten Schritts, die niemand gebraucht hat – eintragen, erledigen, wieder entfernen ergibt Auftraggeber 4 und Zeitgewinn 12 statt 0 und 8; nach „Basis neu festlegen“ „4 Arbeitstage gewonnen“. Skizze: beim Erledigen die Tage F von Soll bis Ist festhalten (`sollIstFest`: soll, ist, tage; gültig nur bei gleichem Soll und Ist); ist F < 0, gilt Abweichung = F und Kalender = t(Eingang + Frist, Ist) − F, sonst wie heute (`domain/nachweis.ts`, `postenVon`, `postenErster`). Eigener Punkt, mit Vergleich alt gegen neu | 4 | schwer | mittel | bestätigt |
+| 88 | Terminnachweis: Freie Tage, die nachträglich in einer schon gezählten Überschreitung liegen, verschieben im laufenden Lauf Verzug zum Auftraggeber (auch im parallelen Block) – eher eine Regelfrage, mit Nr. 87 ansehen | – | – | – | beim Einstufen gefunden |
+| 89 | Terminnachweis: Eingang Soll an einem freien Tag und ein Schritt direkt nach dem ersten eingefügt ergibt „Kalender geändert 1“ und „Nicht erklärt −1“. `basisplanEnde` (`domain/simulation.ts`) soll eingefügte Schritte außerhalb paralleler Blöcke auslassen statt mit Frist 0 zu führen; `basisVerlegen` mitprüfen | 3 | schwer (kleine Änderung) | niedrig bis mittel | bestätigt |
+| 90 | Darstellung des Terminnachweises: nicht gezählten Zeitgewinn (paralleler Zweig) grau mit Zusatz; bei früherem Ende „… endet n Arbeitstage früher als geplant“ statt „liegt im Basisplan“, ein Minuszeichen; der Pflicht-Grund einer Zuordnung von Hand unter dem Posten, in Karte und PDF (`components/Terminnachweis.tsx`) | 3 | leicht | niedrig | bestätigt |
+| 91 | Dialog „Verzug zuordnen“: nennt nach dem Speichern eine falsche Vorbelegung und sagt nicht, von wem die Tage abgehen („danach: …“ zeigen); „1,5“ wird still 15. Die Reihenfolge des Abzugs bleibt | 3 | leicht | niedrig | bestätigt |
+| 92 | Terminmatrix: Bei gleichnamigen Schritten in parallelen Zweigen verdeckt der erledigte den offenen, überfälligen – der offene geht vor (`domain/terminmatrix.ts`), keine neuen Spalten | 4 | mittel | niedrig | bestätigt |
+| 93 | Kreuz an einem freien Zeitraum entfernt ihn sofort und verschiebt Termine laufender Pläne ohne Vorschau. Rückfrage mit `verschiebungenDurchFreieTage`, nur wenn sich etwas verschiebt (`components/FreieTage.tsx`) | 3 | leicht bis mittel | niedrig | bestätigt |
+| 94 | Terminrechner vorwärts: „Beginn der Planerstellung“ einen Arbeitstag zu spät, wenn die Übergabe auf einen freien Tag fällt (`domain/terminrechner.ts`, Rückwärtszählen ab einem freien Tag) | 3 | mittel | niedrig | bestätigt |
+| 95 | Terminrechner: unmögliches oder halbes Datum meldet „Geben Sie den Termin … ein“; `validity.badInput` auswerten (`TextInput`, alle Bereiche) | 2 | leicht (gemeinsam) | niedrig | bestätigt |
+| 96 | Terminnachweis als PDF und Druck des Terminrechners: freie Tage im Zeitraum nennen, Seitenzahlen und Plan auf jeder Seite, Kürzel „AT“, „PLM“, „Dl.“ erklären; Index bzw. Ausgabe in den Dateinamen | 3 | leicht bis mittel | niedrig | bestätigt |
+| 97 | Terminrechner, Texte: „Frühestes Ende“ meint bei gewähltem Zielschritt dessen Abschluss; an arbeitsfreien Tagen steht „heute (Mo …)“ (`pages/Terminrechner.tsx`) | 2 | leicht | niedrig | bestätigt |
+| 98 | Terminrechner bei 400 px: Das Ergebnis steht weit unter der Eingabe – eine Ergebniszeile direkt darunter | 2 | leicht | niedrig | bestätigt |
+| 99 | Planlauf: Die Kennzahl „Verzug gegenüber Basis“ führt nicht zum weit unten stehenden Terminnachweis (`zuAbschnitt`) | 2 | leicht | niedrig | bestätigt |
+| 100 | Terminrechner vergisst alle Eingaben beim Verlassen, Zurück und Neuladen; nur für die Sitzung merken, mit Nr. 68 | 2 | mittel | niedrig | bestätigt |
+| 101 | Übersprungener Schritt heißt im Terminnachweis „Vor dem Soll erledigt“; mit Nr. 21 | 2 | leicht | niedrig | bestätigt |
+| 102 | Terminrechner: „kritischer Weg“ und „Puffer“ ohne Erklärung (mit Nr. 26); Jahre bis 2016 rechnen das früheste Ende ab heute ohne Feiertage (mit Nr. 78) | 1 | leicht | niedrig | bestätigt |
+| 103 | Abgleich mit einer Sicherung nennt abweichende festgehaltene freie Tage beendeter Planläufe nicht – nur möglich, wenn sich die freien Tage zweier Geräte schon vor Fassung 24 unterschieden (`formLauf` und `laufVereinigen` in `domain/abgleich.ts`) | 1 | mittel | mittel | Abnahme Runde 9 |
 
 Weitere Ideen aus einer früheren Durchsicht stehen in `docs/OPTIMIERUNG.md` (nicht neu geprüft).
 
@@ -137,7 +160,7 @@ Reihum, der am längsten zurückliegende zuerst. „Zuletzt“ nennt die Runde.
 | Pläne und Planverzeichnisse: Listen, Import, Sammelaktionen | 3 |
 | Übersicht, Fristen und Erinnerungen, E-Mails | 5 |
 | Projekt anlegen, Funktionen und Beteiligte | 1 |
-| Terminnachweis, Terminrechner, Prognose | – |
+| Terminnachweis, Terminrechner, Prognose | 9 |
 | Workflows und Workflow-Editor | – |
 | Pflichtenheft und Plancodierung | – |
 | Export, Druck, Prüfbericht, Sicherung und Abgleich | – |

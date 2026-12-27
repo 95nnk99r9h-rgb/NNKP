@@ -1354,7 +1354,9 @@ gültig. Filter und Gliederung der Listen stellt *Zurück* nicht wieder her.
   oben).
 * **Ein erledigter Schritt behält sein Soll.** Beim Erledigen (auch Überspringen) wird sein Soll
   festgehalten: Später eingetragene oder entfernte Feiertage und freie Tage verschieben nur noch
-  offene Schritte. Wird der Schritt wieder geöffnet oder durch einen Rücksprung zurückgesetzt, oder
+  offene Schritte. Ein beendeter Planlauf (abgeschlossen, abgebrochen, durch einen neuen Index ersetzt)
+  hält dazu die freien Tage fest, die beim Beenden galten – sein Terminnachweis ändert sich nicht mehr.
+  Wird der Schritt wieder geöffnet oder durch einen Rücksprung zurückgesetzt, oder
   ändern sich unter *Anpassen* sein Eingang oder seine Frist, rechnet er wieder nach der Regel.
 * **Zählweise:** Fristen zählen stets in **Arbeitstagen**; eine Wahl gibt es nicht mehr (Projekte,
   die bis Fassung 19 in Kalendertagen rechneten, sind umgestellt, siehe
@@ -1521,7 +1523,8 @@ neuen Lauf. Was im Eintragsdialog sonst geändert war, gilt mit dem neuen Index.
 * Ein **laufender** Lauf endet als *abgebrochen (neuer Index)* – wie beim Abbruch mit neuem Index.
 * Ein **abgeschlossener** Lauf bleibt abgeschlossen – mit seinem Ist, seinen Soll-Terminen und
   seinem Terminnachweis – und trägt den Vermerk „Ersetzt durch Index … am … (Planänderung).“ mit
-  **Aktuellen Planlauf öffnen**. Er wird nicht mehr nachgerechnet und bietet weder **Wieder öffnen
+  **Aktuellen Planlauf öffnen**. Er wird nicht mehr nachgerechnet, auch nicht bei später geänderten
+  freien Tagen, und bietet weder **Wieder öffnen
   …** noch **Basis neu festlegen …**; seine Unterzeile nennt seinen eigenen Index.
 * Beide behalten ihr **Eingang Soll**, damit ihr Terminnachweis nicht mit dem des neuen Index
   rechnet.
@@ -1593,7 +1596,11 @@ Block. Ein Gesamtverzug fehlt, weil es kein Ende gibt. Der Lauf behält sein Ein
 es am Eintrag später geändert wird (nicht bei Läufen, die eine frühere Fassung abgebrochen hat). **Kalender geändert** ist die Verschiebung, weil sich die Feiertage oder freien Tage des
 Projekts seit dem Basisplan geändert haben: Das Ende des Basisplans wird dafür mit den heutigen
 freien Tagen nachgerechnet und mit dem beim Erledigen festgehaltenen Soll erledigter Schritte
-verrechnet – übrig bleibt, was die Änderung an offenen Schritten verschiebt. Bei einem Lauf aus der
+verrechnet – übrig bleibt, was die Änderung an offenen Schritten verschiebt. **Beendete Planläufe
+zählen mit den freien Tagen, die beim Beenden galten**: Was danach eingetragen oder entfernt wird,
+ändert ihren Nachweis nicht. Wird ein abgeschlossener Planlauf wieder geöffnet, gelten bis zum
+erneuten Abschluss die heutigen; erledigte Schritte behalten auch dann ihr Soll. Ein abgebrochener Lauf hat keine Zeile „Kalender geändert“ für den Lauf als Ganzes,
+weil ihm das Ende fehlt. Bei einem Lauf aus der
 Zeit vor Fassung 20, als Fristen noch in Kalendertagen zählten, steckt darin ohne eigenen Text auch
 der Unterschied der Zählweise. Der Posten **zählt zum Auftraggeber**: Für den Lauf als Ganzes steht
 er als eigene Zeile „Kalender geändert“ mit „Freie Tage des Projekts seit dem Basisplan geändert“
@@ -1606,10 +1613,13 @@ Basisplan ein Schritt des Basisplans entfiel).
 
 Die **Ursache der Nacharbeit** lässt sich je Entscheidung einer Seite zuordnen (ohne Wahl gilt und
 heißt sie „Planer“), mit **Zuordnen …**
-der Verzug einer Ausführung von Hand auf die Seiten verteilen (Grund Pflicht) und mit **Basis neu
+der Verzug einer Ausführung von Hand auf die Seiten verteilen (Grund Pflicht; erst wenn der Schritt
+ansteht – bis dahin steht dort „Zuordnen, sobald der Schritt ansteht“ bzw. eine schon gespeicherte
+Zuordnung) und mit **Basis neu
 festlegen …** der Basisplan erneuern (Grund Pflicht). Der Dialog sagt vorher, was das bewirkt: Der
 neue Basisplan wird mit dem heutigen Stand berechnet – Beginn am Eingang Soll des Eintrags (ohne
-Eingang Soll am Start), mit den heutigen Schritten, Fristen und freien Tagen –, und er zeigt
+Eingang Soll am Start), mit den heutigen Schritten, Fristen und freien Tagen (an einem abgeschlossenen
+Planlauf mit den freien Tagen bei seinem Abschluss) –, und er zeigt
 „Geplantes Ende: … → …“ und „Verzug gegenüber Basis: … → …“ samt „Bisher festgelegt am … (…).“;
 bliebe der Basisplan gleich, sagt er „Der Basisplan bliebe unverändert – es wird nichts
 gespeichert.“ und bietet nur **Schließen**. **Nachweis als Excel** gibt die Blätter
@@ -2208,6 +2218,7 @@ Ganzes (die Feiertage darin bleiben); per Tastatur geht der Fokus danach an das 
   neu); erledigte Schritte behalten ihr Soll. Im Terminnachweis zählt eine solche Verschiebung als
   „Kalender geändert“ zum Auftraggeber (siehe [Terminnachweis](#terminnachweis)); „Basis neu
   festlegen …“ braucht es dafür nicht.
+  Beendete Planläufe bleiben samt Terminnachweis unverändert; auch das sagt der Dialog.
   Übernehmen ist eine Änderung mit einer Zeile im Protokoll jedes laufenden Planlaufs.
 * **Zeitraum hinzufügen …** – „Von“ und „Bis“ (für einen Tag „Bis“ leer lassen), etwa für eine
   Sperrpause, und eine freiwillige **Bezeichnung** (höchstens 80 Zeichen); eingetragen werden die
