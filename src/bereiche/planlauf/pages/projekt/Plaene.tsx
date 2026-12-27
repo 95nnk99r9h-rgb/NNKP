@@ -1495,9 +1495,10 @@ export function PlanDialog({
   /**
    * Stand im Planlauf ohne eigenen Start: im Lauf des Verzeichnisses bzw. im eigenen Lauf (nach Status).
    * Beim neuen Index eines Plans, der mitlief, bleibt er stehen – sonst spränge das Formular beim Tippen.
+   * Solange der Dialog zu einem neu gewählten Verzeichnis fragt (wahlNoetig), fehlt er: Die Frage sagt es.
    */
   const laufStand =
-    (braucheLauf && !neuerIndexImVerzeichnis) || verzeichnisEinzeln ? null : laeuftMit || neuerIndexImVerzeichnis ? (
+    ((braucheLauf || wahlNoetig) && !neuerIndexImVerzeichnis) || verzeichnisEinzeln ? null : laeuftMit || neuerIndexImVerzeichnis ? (
       <Callout icon="i">
         <div className="row-between wrap" style={{ gap: 10 }}>
           <span>{mitlaufHinweis(verzeichnisLauf)}</span>
