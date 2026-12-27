@@ -79,7 +79,7 @@ export function indexVergleich(a: string, b: string): number | null {
 }
 
 /** Derselbe Index in gleicher oder anderer Schreibweise („2“ wie „02“, „c“ wie „C“)? */
-const gleicherIndex = (a: string, b: string) => indexVergleich(a, b) === 0;
+export const gleicherIndex = (a: string, b: string) => indexVergleich(a, b) === 0;
 
 /**
  * Stelle des höchsten Index in einer Liste (siehe `indexVergleich`; bei
@@ -196,10 +196,11 @@ export function verzeichnislaufVon(
   eintraege: readonly PlanDocument[],
   runs: readonly PlanRun[],
 ): PlanRun | undefined {
-  if (plan.kind !== 'plan' || hatEigenenPlanlauf(plan, [...eintraege])) return undefined;
+  const verzeichnis = plan.kind === 'plan' ? eintraege.find((d) => d.id === plan.parentId) : undefined;
+  // Nur das Verzeichnis übergeben, nicht alle Einträge umkopieren – der Import fragt je Zeile
+  if (!verzeichnis || hatEigenenPlanlauf(plan, [verzeichnis])) return undefined;
   if (runs.some((r) => r.documentId === plan.id && istAktuellerLauf(r))) return undefined;
-  const verzeichnis = eintraege.find((d) => d.id === plan.parentId);
-  return verzeichnis && aktuellerEigenerLauf(verzeichnis, eintraege, runs);
+  return aktuellerEigenerLauf(verzeichnis, [verzeichnis], runs);
 }
 
 /**

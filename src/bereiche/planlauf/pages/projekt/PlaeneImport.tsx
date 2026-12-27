@@ -197,12 +197,21 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
     const eltern = vorhandenesVerzeichnis(z.parentNummer);
     return eltern && !verzeichnisGebuendelt(eltern) ? 'eigen' : 'mit';
   };
+  /** Verzeichnisse, die mit diesem Import eine neue Ausgabe bekommen (gewählte Zeilen). */
+  const mitNeuerAusgabe = new Set(
+    vorschau.flatMap((z, i) => (z.waehlbar && gewaehlt.has(i) && z.abgleich.stand === 'index' ? [z.abgleich.vorhanden?.id] : [])),
+  );
+  /** Ergebnis von abgeschlossenIm je Zeile – einmal je Zeichnen, gefragt wird es mehrfach. */
+  const abgeschlossenJeZeile = new Map<Zeile, PlanRun | undefined>();
   /**
    * Der schon abgeschlossene Planlauf des Verzeichnisses, in dem der Plan der Zeile mitliefe
    * (abgeschlossenerVerzeichnislauf) – bei einem neuen Plan und beim neuen Index eines mitlaufenden.
    * Nicht, wenn das Verzeichnis im selben Import eine neue Ausgabe bekommt: Dann läuft er dort mit.
+   * Eine Zeile, die sich nicht wählen lässt (Wiederholung einer Codierung), fragt nichts.
    */
   const abgeschlossenIm = (z: Zeile): PlanRun | undefined => {
+    if (!z.waehlbar) return undefined;
+    if (abgeschlossenJeZeile.has(z)) return abgeschlossenJeZeile.get(z);
     const { stand, vorhanden, aenderungen } = z.abgleich;
     const plan =
       stand === 'neu'
@@ -211,12 +220,9 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
           ? vorhanden
           : undefined;
     const lauf = plan && abgeschlossenerVerzeichnislauf(plan, vorhandene, data.runs);
-    const neueAusgabe =
-      lauf &&
-      vorschau.some(
-        (x, i) => x.waehlbar && gewaehlt.has(i) && x.abgleich.stand === 'index' && x.abgleich.vorhanden?.id === lauf.documentId,
-      );
-    return neueAusgabe ? undefined : lauf;
+    const ergebnis = lauf && !mitNeuerAusgabe.has(lauf.documentId) ? lauf : undefined;
+    abgeschlossenJeZeile.set(z, ergebnis);
+    return ergebnis;
   };
   /** Startet der Plan der Zeile deshalb einen eigenen Planlauf (nicht abgewählt)? */
   const eigenerStatt = (z: Zeile) => !ohneEigenen.has(z) && Boolean(abgeschlossenIm(z));
@@ -243,6 +249,8 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
    */
   const hatLauf = (docId: string) => data.runs.some((r) => r.documentId === docId && belegtEintrag(r));
 
+  /** Ergebnisse von ohnePerson je Ablauf und Gewerk. */
+  const ohnePersonGerechnet = new Map<string, ReturnType<typeof schritteOhnePerson>>();
   /**
    * Schritte ohne Person, wenn die Zeile einen Planlauf startet: ein neuer
    * Eintrag mit eigenem Lauf, ein vorhandener ohne Lauf, ein neuer Index.
@@ -263,7 +271,11 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         ? (indexLauf?.steps ?? []).map((s) => s.roleName)
         : (workflow?.steps ?? []).map((s) => s.roleName);
     const gewerk = vorhanden && !z.abgleich.aenderungen.some((a) => a.feld === 'gewerk') ? vorhanden.gewerk : z.doc.gewerk;
-    const ergebnis = schritteOhnePerson(funktionen, gewerk, kontakte, rollen);
+    // Viele Zeilen teilen Ablauf und Gewerk – je Zeichnen einmal rechnen
+    const schluessel = `${workflow?.id ?? indexLauf?.id ?? ''}|${gewerk}`;
+    const ergebnis =
+      ohnePersonGerechnet.get(schluessel) ?? schritteOhnePerson(funktionen, gewerk, kontakte, rollen);
+    ohnePersonGerechnet.set(schluessel, ergebnis);
     return ergebnis.anzahl > 0 ? ergebnis : null;
   };
   const ohnePersonText = (o: { anzahl: number; funktionen: string[] }) =>

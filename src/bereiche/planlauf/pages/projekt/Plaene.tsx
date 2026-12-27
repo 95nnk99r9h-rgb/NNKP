@@ -80,7 +80,7 @@ import { IndexStaende } from '../../components/IndexStaende';
 import { paketVon } from '../../domain/uebersicht';
 import { aktuelleSchritte } from '../../domain/ablauf';
 import { beispielCodeFuer, codierungSchluessel, codierungsGruppen, gleicheCodierung, hatSchema } from '../../domain/plancodierung';
-import { abgeschlossenerVerzeichnislauf, aktuellerEigenerLauf, schritteOhnePerson, verzeichnislaufVon } from '../../domain/planlisteImport';
+import { abgeschlossenerVerzeichnislauf, aktuellerEigenerLauf, gleicherIndex, schritteOhnePerson, verzeichnislaufVon } from '../../domain/planlisteImport';
 import { workflowOptionen, zuletztVerwendeterWorkflow } from '../../components/workflowAuswahl';
 import {
   EingangSollDialog,
@@ -1116,9 +1116,12 @@ export function PlanDialog({
   );
   /** Er lief dort schon bisher mit – dann fragt der Dialog nur bei einem neuen Index. */
   const bleibtImVerzeichnis = Boolean(doc && doc.kind === 'plan' && doc.parentId === form.parentId);
-  const neuerPlanIndex = form.index.trim() !== '' && form.index.trim() !== (doc?.index ?? '').trim();
+  /** Ein anderer Index – nicht derselbe in anderer Schreibweise („2“ statt „02“). */
+  const neuerPlanIndex = form.index.trim() !== '' && !gleicherIndex(form.index, doc?.index ?? '');
   const wahlNoetig = Boolean(abgeschlossenImVerzeichnis) && (!bleibtImVerzeichnis || neuerPlanIndex);
   const [planlaufWahl, setPlanlaufWahl] = useState<PlanlaufWahl>('eigen');
+  /** Ein mitlaufender Plan mit neuem Index – der Stand im Verzeichnis bleibt im Dialog stehen. */
+  const neuerIndexImVerzeichnis = wahlNoetig && bleibtImVerzeichnis;
   const eigenerGewaehlt = wahlNoetig && planlaufWahl === 'eigen';
   // Ein Plan läuft im Lauf seines Verzeichnisses mit, wenn dieses gebündelt ist
   // und der Plan nicht herausgelöst wurde.
@@ -1145,7 +1148,7 @@ export function PlanDialog({
   // Ein ersatzlos abgebrochener Lauf startet nicht von selbst neu – wohl aber mit einem neuen Index
   const braucheLauf =
     Boolean(verzeichnisOhneLauf) ||
-    (!laeuftMit && !verzeichnisEinzeln && (!vorhandenerLauf || (eigenerGewaehlt && bleibtImVerzeichnis)));
+    (!laeuftMit && !verzeichnisEinzeln && (!vorhandenerLauf || (eigenerGewaehlt && neuerIndexImVerzeichnis)));
   /**
    * Die Textangaben ohne Leerzeichen am Rand (etwa aus einer Tabelle kopiert) –
    * so gehen sie in den Bestand, in den Namen des Planlaufs und in die Suche
@@ -1202,6 +1205,7 @@ export function PlanDialog({
     // Das Gewerk bleibt – in der Schreibweise, in der es gespeichert wurde
     setForm((f) => ({ ...f, gewerk: texte.gewerk, nummer: '', titel: '', index: '', eingangSoll: '', datum: '', bemerkung: '' }));
     setStart(today());
+    setPlanlaufWahl('eigen');
     requestAnimationFrame(() => document.querySelector<HTMLInputElement>('[data-feld="plan-nummer"]')?.focus());
   };
 
@@ -1222,7 +1226,7 @@ export function PlanDialog({
       ? data.runs.find((r) => r.documentId === eltern.id && r.status === 'laufend')
       : undefined;
   /** Lauf des Verzeichnisses, in dem der Plan mitläuft – für „Planlauf öffnen“. */
-  const verzeichnisLauf = doc && (laeuftMit || wahlNoetig) && eltern ? massgeblicherLauf(data.runs, eltern.id) : undefined;
+  const verzeichnisLauf = doc && (laeuftMit || neuerIndexImVerzeichnis) && eltern ? massgeblicherLauf(data.runs, eltern.id) : undefined;
 
   /** „Planlauf öffnen“ – nicht für den Lauf, aus dem der Dialog geöffnet wurde. */
   const oeffnenKnopf = (run: PlanRun | undefined) =>
@@ -1318,6 +1322,7 @@ export function PlanDialog({
     const neu = vorwahl(parentId);
     if (!angepasst && templateId === vorwahl(form.parentId) && neu !== templateId) vorlageWechseln(neu);
     set('parentId', parentId);
+    setPlanlaufWahl('eigen');
   };
 
   /**
@@ -1424,11 +1429,13 @@ export function PlanDialog({
       } else {
         addDocument({ ...werte, projectId: project.id });
         toast(
-          laeuftMit
-            ? 'Plan angelegt – er läuft im Planlauf des Verzeichnisses mit.'
-            : verzeichnisEinzeln
-              ? 'Planverzeichnis angelegt – seine Pläne erhalten ihre Planläufe einzeln.'
-              : 'Eintrag angelegt.',
+          laeuftMit && abgeschlossenImVerzeichnis
+            ? 'Plan angelegt – er gilt mit dem Planlauf des Verzeichnisses als abgeschlossen.'
+            : laeuftMit
+              ? 'Plan angelegt – er läuft im Planlauf des Verzeichnisses mit.'
+              : verzeichnisEinzeln
+                ? 'Planverzeichnis angelegt – seine Pläne erhalten ihre Planläufe einzeln.'
+                : 'Eintrag angelegt.',
         );
       }
       fertig(werte.parentId);
@@ -1489,9 +1496,8 @@ export function PlanDialog({
    * Stand im Planlauf ohne eigenen Start: im Lauf des Verzeichnisses bzw. im eigenen Lauf (nach Status).
    * Beim neuen Index eines Plans, der mitlief, bleibt er stehen – sonst spränge das Formular beim Tippen.
    */
-  const liefMit = wahlNoetig ? bleibtImVerzeichnis : laeuftMit;
   const laufStand =
-    (braucheLauf && !liefMit) || verzeichnisEinzeln || (laeuftMit && !liefMit) ? null : liefMit ? (
+    (braucheLauf && !neuerIndexImVerzeichnis) || verzeichnisEinzeln ? null : laeuftMit || neuerIndexImVerzeichnis ? (
       <Callout icon="i">
         <div className="row-between wrap" style={{ gap: 10 }}>
           <span>{mitlaufHinweis(verzeichnisLauf)}</span>
