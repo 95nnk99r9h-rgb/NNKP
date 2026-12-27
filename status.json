@@ -1,17 +1,16 @@
 {
- "at": "2026-12-27T17:55:14Z",
+ "at": "2026-12-27T17:57:15Z",
  "runde": 9,
- "phase": "Mergen",
- "stufe": 5,
- "aktiv": [
-  {
-   "name": "chef",
-   "mit": "abnahme-nutzer",
-   "tut": "wartet auf GitHub",
-   "seit": "2026-12-27T17:55:14Z"
-  }
- ],
+ "phase": "Pause",
+ "stufe": 0,
+ "aktiv": [],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T17:57:15Z",
+   "von": "chef",
+   "an": "main",
+   "text": "Runde 9 online"
+  },
   {
    "zeit": "2026-12-27T17:55:14Z",
    "von": "abnahme-nutzer",
@@ -77,13 +76,7 @@
    "von": "chef",
    "an": "abnahme-nutzer",
    "text": "Mahnung nur wo fällig"
-  },
-  {
-   "zeit": "2026-12-27T13:23:42Z",
-   "von": "entwickler",
-   "an": "chef",
-   "text": "2 Punkte fertig"
   }
  ],
- "ergebnis": ""
+ "ergebnis": "Runde 9 ist online"
 }
