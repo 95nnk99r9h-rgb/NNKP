@@ -1,10 +1,35 @@
 {
- "at": "2026-12-27T13:38:15Z",
- "runde": 8,
- "phase": "Fertig",
- "stufe": 0,
- "aktiv": [],
+ "at": "2026-12-27T13:42:33Z",
+ "runde": 9,
+ "phase": "Testen",
+ "stufe": 1,
+ "aktiv": [
+  {
+   "name": "tester-planlaufmanager",
+   "mit": "chef",
+   "tut": "testet Terminnachweis",
+   "seit": "2026-12-27T13:42:33Z"
+  },
+  {
+   "name": "tester-projektleiter",
+   "mit": "chef",
+   "tut": "testet Prognose",
+   "seit": "2026-12-27T13:42:33Z"
+  },
+  {
+   "name": "tester-einsteiger",
+   "mit": "chef",
+   "tut": "testet Terminrechner",
+   "seit": "2026-12-27T13:42:33Z"
+  }
+ ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T13:42:33Z",
+   "von": "chef",
+   "an": "tester-projektleiter",
+   "text": "Termine testen"
+  },
   {
    "zeit": "2026-12-27T13:38:15Z",
    "von": "chef",
@@ -70,13 +95,7 @@
    "von": "abnahme-nutzer",
    "an": "chef",
    "text": "Noten 5, 5 und 5"
-  },
-  {
-   "zeit": "2026-12-27T12:21:17Z",
-   "von": "entwickler",
-   "an": "abnahme-code",
-   "text": "Import nachgebessert"
   }
  ],
- "ergebnis": "2 Punkte online"
+ "ergebnis": ""
 }
