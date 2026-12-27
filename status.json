@@ -1,10 +1,23 @@
 {
- "at": "2026-12-27T08:39:58Z",
- "runde": 5,
- "phase": "Fertig",
- "stufe": 5,
- "aktiv": [],
+ "at": "2026-12-27T08:43:49Z",
+ "runde": 6,
+ "phase": "Umsetzen",
+ "stufe": 4,
+ "aktiv": [
+  {
+   "name": "entwickler",
+   "mit": "chef",
+   "tut": "Import, Erinnern, Index",
+   "seit": "2026-12-27T08:43:49Z"
+  }
+ ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T08:43:49Z",
+   "von": "chef",
+   "an": "entwickler",
+   "text": "Runde 6: drei Fehler"
+  },
   {
    "zeit": "2026-12-27T08:39:58Z",
    "von": "chef",
@@ -70,13 +83,7 @@
    "von": "chef",
    "an": "pruefer-befunde",
    "text": "15 Punkte zu prüfen"
-  },
-  {
-   "zeit": "2026-12-27T08:18:08Z",
-   "von": "tester-projektleiter",
-   "an": "chef",
-   "text": "7 Befunde gemeldet"
   }
  ],
- "ergebnis": "Datumsfelder, Eingabeprüfung"
+ "ergebnis": ""
 }
