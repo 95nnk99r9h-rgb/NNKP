@@ -771,7 +771,7 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     `SammelErinnern` je Person vorwählt – mit Überfälligem eine Mahnung mit `{{liste}}`
     („Sammelmahnung“) –, sagt allein `sammelVorlageVorschlagen`, die für mehrere Schritte in „E-Mail
     senden“ `listenVorlage` (nie eine Mahnung); den Verzug in E-Mails schreibt `verzugText`
-    (`domain/zaehlweise.ts`, nie „0 Arbeitstage“ bei Überfälligem). Wo eine Vorlage fest gewählt
+    (`domain/zaehlweise.ts`, bei Überfälligem nie „0 Arbeitstage“; `{{verzug.zahl}}` bleibt die reine Zahl). Wo eine Vorlage fest gewählt
     ist, sagt allein `vorlageVerwendetIn` („Vorlage löschen?“), ob eine Regel eine gelöschte nennt,
     `vorlageFehlt` (Ablaufprüfung, Feld der Regel); zurück holt eine gelöschte mitgelieferte nur
     `mitgelieferteVorlageWiederherstellen` (entfernt den Löschvermerk). Die Freigabe-Nr. eines
