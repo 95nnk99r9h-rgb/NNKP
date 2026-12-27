@@ -1,5 +1,5 @@
 {
- "at": "2026-12-27T08:16:27Z",
+ "at": "2026-12-27T08:18:08Z",
  "runde": 5,
  "phase": "Testen",
  "stufe": 1,
@@ -11,12 +11,6 @@
    "seit": "2026-12-27T08:06:55Z"
   },
   {
-   "name": "tester-einsteiger",
-   "mit": "chef",
-   "tut": "erster Blick, Handy",
-   "seit": "2026-12-27T08:06:55Z"
-  },
-  {
    "name": "entwickler-schwer",
    "mit": "chef",
    "tut": "korrigiert Eingaben",
@@ -24,6 +18,18 @@
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T08:18:08Z",
+   "von": "tester-projektleiter",
+   "an": "chef",
+   "text": "7 Befunde gemeldet"
+  },
+  {
+   "zeit": "2026-12-27T08:18:08Z",
+   "von": "tester-einsteiger",
+   "an": "chef",
+   "text": "6 Befunde gemeldet"
+  },
   {
    "zeit": "2026-12-27T08:16:27Z",
    "von": "tester-projektleiter",
@@ -83,18 +89,6 @@
    "von": "entwickler",
    "an": "abnahme-code",
    "text": "Nachbesserung fertig"
-  },
-  {
-   "zeit": "2026-12-27T07:49:26Z",
-   "von": "chef",
-   "an": "entwickler",
-   "text": "Hinweis sichtbar machen"
-  },
-  {
-   "zeit": "2026-12-27T07:49:26Z",
-   "von": "abnahme-nutzer",
-   "an": "chef",
-   "text": "Noten 5, 4 und 3"
   }
  ],
  "ergebnis": ""
