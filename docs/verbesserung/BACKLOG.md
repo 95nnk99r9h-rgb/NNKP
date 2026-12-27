@@ -17,10 +17,19 @@ Wer die Runden anhalten will, legt eine leere Datei `docs/verbesserung/PAUSE` an
    Kontaktdaten ohne Funktionen und ohne SharePoint-Links.*
 4. **Eine Person für alle offenen Schritte einer Funktion** in einem Planlauf oder in mehreren gewählten
    Plänen eintragen? *Empfehlung: ja, als Sammelaktion; vorher Frage 1 entscheiden.*
+5. **Nicht ausgenutzte Verlängerung im Terminnachweis.** Ein Soll von Hand verlängert um 10 Arbeitstage,
+   der Schritt ist nach 2 davon fertig: Heute stehen bei der Seite 10 Arbeitstage und daneben 8 als Zeitgewinn.
+   Soll nach dem Erledigen nur zählen, was genutzt wurde – auch bei einer geänderten Frist?
+   *Empfehlung: ja; solange der Schritt offen ist, wie heute.*
+6. **Verschiebung durch einen neuen Index.** Der neue Lauf beginnt „im Plan“; dass das geplante Ende
+   gegenüber dem Vorindex später liegt, nennt keine Stelle. Soll er es nennen? *Empfehlung: ja, als reine
+   Angabe ohne Zurechnung.*
+7. **Eingefügte und künftige Schritte.** Einen irrtümlich eingefügten Schritt entfernen, künftige vorab
+   überspringen? *Empfehlung: nur das Entfernen eines eingefügten, noch nicht begonnenen Schritts.*
 
 ## Offen
 
-Schwierigkeit und Risiko nach der Einstufung in Runde 1. Pfade ab `src/bereiche/planlauf/`.
+Schwierigkeit und Risiko nach der Einstufung in Runde 1 (Nr. 1 bis 15) und Runde 2 (ab Nr. 16). Pfade ab `src/bereiche/planlauf/`.
 
 | Nr. | Punkt | Nutzen | Schwierigkeit | Risiko | Stand |
 | --- | --- | --- | --- | --- | --- |
@@ -39,6 +48,25 @@ Schwierigkeit und Risiko nach der Einstufung in Runde 1. Pfade ab `src/bereiche/
 | 13 | Umbenannte Funktion mit nur einem Schritt, dessen Frist im Lauf angepasst ist: Der Neustart setzt den alten Namen ohne Person (`gegenstueck` in `domain/bestand.ts`). Führt das Projekt den alten Namen nicht mehr, auch einen abweichenden Schritt als Beleg zulassen – entfällt, wenn Frage 2 bejaht wird | 2 | mittel | niedrig | aus der Code-Abnahme Runde 1 |
 | 14 | SharePoint-Link: „Plan.pdf“ gilt als Webadresse; Leerzeichen im Pfad brechen den Link in der E-Mail ab (`domain/kontaktangaben.ts`) | 1 | leicht | niedrig | aus der Code-Abnahme Runde 1 |
 | 15 | „E-Mail-Regeln in laufende Planläufe übernehmen“ lässt umbenannte Funktionen womöglich aus (`mailRegelnUebernehmen`) | – | – | – | zu prüfen |
+| 16 | Soll von Hand vor dem erwarteten Eingang: Kopf und Schrittliste nennen verschiedene Enden, die Freigabe liegt vor dem Vorgänger, der Terminnachweis bucht eine „Übergabelücke“, die es nicht gibt. Regel: Ein offener Schritt endet frühestens an seinem Eingang, das Soll bleibt stehen (`prognoseFertig` in `domain/engine.ts`, `termin` in `domain/simulation.ts`), Hinweis am Schritt | 5 | schwer | mittel | bestätigt, **als Nächstes** |
+| 17 | Versehentlicher neuer Index lässt sich nicht zurücknehmen; nach „Lauf löschen“ steht der neue Index als „Abgeschlossen“ in der Planliste und fehlt in „Planläufe“ (`laufLoeschen` in `domain/bestand.ts`). „Neuen Index zurücknehmen“, dazu am neuen Lauf festhalten, was vorher galt. Vorgewählter Workflow: der des letzten Laufs dieses Eintrags | 4 | schwer | mittel bis hoch | bestätigt |
+| 18 | Herausgelöster Plan bleibt im zugeklappten Verzeichnis verborgen, auch beim Filter „Überfällige Planläufe“ (Kachel 5, sichtbar 4; `components/PlanlaufListe.tsx`) | 4 | leicht | niedrig | bestätigt |
+| 19 | Im Planlauf umbenannter Schritt löst „Der Workflow … wurde … geändert“ aus (`alteFassung` in `pages/projekt/PlanlaufDetail.tsx`); das Kennzeichen „Abweichung“ dabei nicht zurücknehmen, `vorlageMitProjektnamen` braucht es | 3 | leicht bis mittel | niedrig | bestätigt |
+| 20 | „Schritt anpassen“ und „Schritt einfügen“ speichern Ist und Eingang in der Zukunft, leere Frist als 0, „2,5“ als 25 (Fristfeld auch W-3 in `docs/OPTIMIERUNG.md`). Nur geänderte Felder sperren; Soll vor dem Eingang nur als Hinweis | 3 | leicht | niedrig | bestätigt |
+| 21 | Übersprungene Entscheidung: Protokoll, Terminnachweis und Chronik schreiben „Antwort „Ja““, obwohl niemand geantwortet hat; nur Anzeige ändern, der Weg bleibt | 3 | mittel | niedrig | bestätigt |
+| 22 | „Schritt anpassen“: sagen, dass eine geänderte Frist im Terminnachweis beim Auftraggeber zählt, ein Soll von Hand bei der Seite der Funktion; README ergänzen | 3 | leicht | niedrig | bestätigt |
+| 23 | Keine Vorwarnung, bevor der Browserspeicher voll ist (alle Bereiche) | 3 | mittel bis schwer | mittel | bestätigt |
+| 24 | Rücksprung lässt sich nicht zurücknehmen, wenn sein Auslöser versehentlich erledigt wurde (`domain/abschluss.ts`) | 3 | schwer | mittel bis hoch | bestätigt |
+| 25 | „Schritte erledigen …“: Der Knopf zählt Ausgelassene mit (`components/SammelErledigen.tsx`) | 2 | leicht | niedrig | bestätigt |
+| 26 | Begriffe: „Vorgabe Auftraggeber“ → „vorbelegt: …“ im Terminnachweis; Fortschritt „nach Fristen gewichtet“ | 2 | leicht | niedrig | bestätigt |
+| 27 | Antwort einer erledigten Entscheidung in der eingeklappten Zeile nennen; nach „Nein“ die kommenden Schritte nicht unter „bei anderer Entscheidung“ führen. Der Verlauf bleibt beim Rücksprung stehen | 2 | leicht | niedrig | bestätigt |
+| 28 | Vorgemerkte Antwort: am Schritt sagen, dass sie gespeichert ist und Termine ändert | 2 | leicht | niedrig | bestätigt |
+| 29 | Bei 1280 px mit ausgeklappter Seitenleiste liegen Haken, E-Mail und Stift der Listen außerhalb des Bildes | 2 | mittel | mittel | bestätigt |
+| 30 | Klick neben den offenen Dialog „E-Mail senden“ bzw. „Schritt erledigen“: Nach Escape geht der Tastaturfokus verloren statt an den nächsten Knopf (`geklickt` in `src/shared/fokus.ts` hält den Bereich neben dem Dialog für außerhalb; betrifft alle Bereiche) | 1 | leicht | mittel | Abnahme Runde 2 |
+| 31 | Offene Schritte eines aufgeteilten oder gebündelten Laufs heißen „Entfällt (Planlauf abgebrochen)“, obwohl sie in anderen Läufen weitergehen; aufgeklappt steht dort bei jedem Abbruch noch „… wird beim Erledigen erfasst“, die gesperrte Antwort ist hervorgehoben, darunter „werden bei anderer Entscheidung durchlaufen“ | 2 | leicht | niedrig | Abnahme Runde 2 |
+| 32 | Langsamer Doppelklick am Erledigt-Haken (gedrückt vor, losgelassen nach 500 ms) wählt noch in der nächsten Stufe weiter: Wurde das Drücken verworfen, auch den zugehörigen Klick verwerfen (`zweitenKlickVerwerfen` in `components/SchrittStatus.tsx`) | 2 | leicht | niedrig | Abnahme Runde 2 |
+| 33 | „offen bei Abbruch“ mit 0 Arbeitstagen, wenn zwischen Soll und Abbruch nur freie Tage liegen – die begonnene Nacharbeit zählt dann wie im laufenden Lauf mit (`domain/nachweis.ts`); prüfen, ob „überfällig“ dort in Arbeitstagen zählen soll | 1 | leicht | mittel | Abnahme Runde 2 |
+| 34 | Bei 400 px verdeckt die Kurzmeldung unten einige Sekunden lang den nächsten „Erledigt“-Knopf im Planlauf; der Klick trifft die Meldung und tut nichts | 2 | leicht | niedrig | Abnahme Runde 2 |
 
 Weitere Ideen aus einer früheren Durchsicht stehen in `docs/OPTIMIERUNG.md` (nicht neu geprüft).
 
@@ -52,7 +80,7 @@ Reihum, der am längsten zurückliegende zuerst. „Zuletzt“ nennt die Runde.
 
 | Schwerpunkt | Zuletzt |
 | --- | --- |
-| Planlauf bearbeiten: Schritte, Rücksprung, neuer Index | – |
+| Planlauf bearbeiten: Schritte, Rücksprung, neuer Index | 2 |
 | Pläne und Planverzeichnisse: Listen, Import, Sammelaktionen | – |
 | Übersicht, Fristen und Erinnerungen, E-Mails | – |
 | Projekt anlegen, Funktionen und Beteiligte | 1 |
