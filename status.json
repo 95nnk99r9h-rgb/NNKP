@@ -1,17 +1,29 @@
 {
- "at": "2026-12-27T02:21:36Z",
+ "at": "2026-12-27T02:27:06Z",
  "runde": 2,
- "phase": "Einstufen",
- "stufe": 3,
+ "phase": "Umsetzen",
+ "stufe": 4,
  "aktiv": [
   {
-   "name": "einstufer",
-   "mit": "pruefer-befunde",
-   "tut": "stuft 20 Befunde ein",
-   "seit": "2026-12-27T02:21:36Z"
+   "name": "entwickler-schwer",
+   "mit": "einstufer",
+   "tut": "berichtigt den Nachweis",
+   "seit": "2026-12-27T02:27:06Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T02:27:06Z",
+   "von": "chef",
+   "an": "entwickler-schwer",
+   "text": "Auftrag: Terminnachweis"
+  },
+  {
+   "zeit": "2026-12-27T02:27:06Z",
+   "von": "einstufer",
+   "an": "chef",
+   "text": "Auswahl empfohlen"
+  },
   {
    "zeit": "2026-12-27T02:21:36Z",
    "von": "chef",
@@ -71,18 +83,6 @@
    "von": "chef",
    "an": "tester-planlaufmanager",
    "text": "Auftrag Runde 2"
-  },
-  {
-   "zeit": "2026-12-26T22:10:50Z",
-   "von": "chef",
-   "an": "",
-   "text": "Runde 1 übernommen"
-  },
-  {
-   "zeit": "2026-12-26T22:07:57Z",
-   "von": "abnahme-nutzer",
-   "an": "chef",
-   "text": "gut: 5 von 5"
   }
  ],
  "ergebnis": ""
