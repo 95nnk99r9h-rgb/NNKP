@@ -68,7 +68,7 @@ export const PLATZHALTER: Platzhalter[] = [
   ),
   P('plan', 'Plantitel', 'plan', 'Titel von Plan / Paket / Verzeichnis', 'Planverzeichnis Überbau'),
   P('plan.nummer', 'Plannummer', 'plan', 'Plannummer', 'NK-KIB-PLV-001'),
-  P('plan.index', 'Planindex', 'plan', 'Planindex', 'C'),
+  P('plan.index', 'Planindex', 'plan', 'Index des Plans bzw. Ausgabe des Planverzeichnisses', '2'),
   P('plan.gewerk', 'Gewerk', 'plan', 'Gewerk des Plans', 'KIB'),
   P('plan.phase', 'Planungsphase', 'plan', 'Planungsphase', 'Ausführungsplanung'),
   P('planlauf', 'Planlauf', 'plan', 'Bezeichnung des Planlaufs', 'Planlauf NK-KIB-PLV-001'),

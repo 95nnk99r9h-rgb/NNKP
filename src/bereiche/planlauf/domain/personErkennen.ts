@@ -9,8 +9,9 @@
  *   sagen. Die Vorschau zeigt den Fall und lässt wählen (`PersonenFall`) –
  *   sonst überschriebe die Zeile still eine andere Person oder legte still eine
  *   zweite an. Vorgewählt ist bei gleicher E-Mail „dieselbe“, wenn die Namen
- *   einander ähneln (`aehnlichkeit`), sonst „neue Person“; bei anderer E-Mail
- *   stets „neue Person“.
+ *   einander ähneln (`aehnlichkeit`) – und zwar alle, die im Projekt und in der
+ *   Datei für diese Person stehen –, sonst „neue Person“; bei anderer E-Mail
+ *   stets „neue Person“. Im Zweifel ist vorgewählt, was nichts überschreibt.
  * * Eine Zeile ohne E-Mail heißt „keine Angabe“, nicht „eine andere Person“:
  *   Es entscheidet der Name, wenn er genau eine Person trifft; trifft er
  *   mehrere, ist die Zeile nicht zuzuordnen (`mehrdeutig`) und ergibt eine neue.
@@ -38,6 +39,8 @@ export interface PersonenKandidat {
   email: string;
   /** false: Die Person steht nur in einer anderen Zeile der Datei. */
   imProjekt: boolean;
+  /** Der Name der Person änderte sich – nicht, wenn die Zeile ihn nur abkürzt, und nicht bei der eigenen Person. */
+  andererName: boolean;
   /** Die eigene Person – ihr Name und ihre E-Mail kommen aus „Angemeldet als“. */
   eigen: boolean;
 }
@@ -65,6 +68,8 @@ interface Bekannt {
   angabe: PersonenAngabe;
   emails: string[];
   namen: Name[];
+  /** Dieselben Namen in der Form von `nameNorm`. */
+  genannt: Set<string>;
   /** Eine Zeile der Datei meint diese Person schon. */
   vergeben: boolean;
 }
@@ -109,13 +114,30 @@ const fastGleich = (a: string, b: string) => a === b || (Math.min(a.length, b.le
 /** Vornamen: Eine andere Endung ist ein anderer Name („Martin“/„Martina“, „Christian“/„Christiane“), kein Tippfehler. */
 const vornameFastGleich = (a: string, b: string) => fastGleich(a, b) && a.slice(-1) === b.slice(-1) && !(a !== b && (a.startsWith(b) || b.startsWith(a)));
 
-/** Vor- und Nachname als Wörter – steht der ganze Name in „Name“, gilt sein letztes Wort als Nachname. */
-function teile(p: Name): { vor: string; nach: string } {
-  const vor = woerter(p.vorname);
-  const nach = woerter(p.nachname);
-  if (p.vorname.trim() || nach.length < 2) return { vor: vor.join(' '), nach: nach.join(' ') };
-  return { vor: nach.slice(0, -1).join(' '), nach: nach[nach.length - 1] };
+/** Gehören zum Nachnamen, wenn der ganze Name in „Name“ steht („Anna von Berg“). */
+const NAMENSZUSATZ = new Set(['von', 'van', 'vom', 'zu', 'zum', 'zur', 'de', 'den', 'der', 'di', 'da', 'del', 'la', 'le', 'el', 'al', 'ten', 'ter']);
+
+/**
+ * Vor- und Nachname, auch wenn der ganze Name in „Name“ steht: „Dr. Anna von
+ * Berg“ und „von Berg, Anna“ sind „Anna“ und „von Berg“. Ein einzelnes Wort ist
+ * ein Nachname.
+ */
+function zerlegen(p: Name): { vor: string; nach: string } {
+  if (p.vorname.trim()) return { vor: p.vorname.trim(), nach: p.nachname.trim() };
+  const [vorKomma, nachKomma] = p.nachname.split(',').map((t) => t.trim());
+  if (vorKomma && nachKomma) return { vor: nachKomma, nach: vorKomma };
+  const teile = p.nachname.trim().split(/\s+/).filter((t) => !TITEL.has(t.toLowerCase().replace(/\.$/, '')));
+  let beginn = teile.length - 1;
+  while (beginn > 0 && NAMENSZUSATZ.has(teile[beginn - 1].toLowerCase())) beginn--;
+  return { vor: teile.slice(0, Math.max(0, beginn)).join(' '), nach: teile.slice(Math.max(0, beginn)).join(' ') };
 }
+
+/** Wörter eines Namens, wie sie dastehen (klein, ohne Titel) – „Kathrin“ und „Katrin“ sind hier verschieden. */
+const genaueWoerter = (text: string) => norm(text).split(/[\s.,-]+/).filter((w) => w && !TITEL.has(w));
+
+/** Sagt der neue Text nichts, was der bisherige nicht ausführlicher sagt? Dasselbe Wort oder sein Anfangsbuchstabe. */
+const steckenIn = (neu: string, bisher: string) =>
+  genaueWoerter(neu).every((w) => genaueWoerter(bisher).some((b) => b === w || (w.length === 1 && b.startsWith(w))));
 
 /**
  * Wie nahe sich zwei Namen sind – für die Vorwahl bei gleicher E-Mail:
@@ -133,31 +155,30 @@ export function aehnlichkeit(a: Name, b: Name): 0 | 1 | 2 {
   const passt = (x: string, y: string) => x === y || (x.length === 1 && y.startsWith(x)) || (y.length === 1 && x.startsWith(y));
   // Ein Anfangsbuchstabe allein genügt nicht – mindestens ein Wort muss ganz stimmen
   if (kurz.every((x) => lang.some((y) => passt(x, y))) && kurz.some((x) => x.length > 1 && lang.includes(x))) return 2;
-  const [ta, tb] = [teile(a), teile(b)];
+  const [ta, tb] = [a, b].map((p) => {
+    const { vor, nach } = zerlegen(p);
+    return { vor: woerter(vor).join(' '), nach: woerter(nach).join(' ') };
+  });
   if (fastGleich(ta.nach, tb.nach) && (!ta.vor || !tb.vor || vornameFastGleich(ta.vor, tb.vor))) return 2;
   return ta.vor && tb.vor && vornameFastGleich(ta.vor, tb.vor) ? 1 : 0;
 }
 
 /**
  * Der Name einer Person, nachdem eine Zeile der Datei für sie übernommen ist.
- * Ohne Vornamen in der Zeile bleibt der vorhandene – auch wenn „Name“ den vollen
- * Namen trägt: Sonst hieße „Sabine | Ortmann“ danach „Sabine | Sabine Ortmann“,
- * und der nächste Import derselben Datei fände sie unter diesem Namen nicht.
+ * Fehlt der Vorname, ist er abgekürzt oder sind die Felder vertauscht („K.
+ * Vogel“, „Vogel | Kathrin“), bleibt der vorhandene Name. Steht der volle Name in
+ * „Name“, wird er zerlegt – sonst hieße „Marcus | Becker“ danach „Marcus | Markus
+ * Becker“, und der nächste Import derselben Datei fände die Person nicht.
  */
 export function nameUebernehmen(bisher: Name, zeile: Name): Name {
-  const vorname = zeile.vorname.trim();
-  const nachname = zeile.nachname.trim();
-  if (vorname) return { vorname, nachname: nachname || bisher.nachname };
-  if (!nachname || nameNorm(zeile) === nameNorm(bisher)) return { vorname: bisher.vorname, nachname: bisher.nachname };
-  const davor = norm(bisher.vorname);
-  if (davor && norm(nachname).startsWith(`${davor} `)) {
-    // Der volle Name in „Name“ mit neuem Nachnamen: nur diesen übernehmen
-    return { vorname: bisher.vorname, nachname: nachname.split(/\s+/).slice(davor.split(' ').length).join(' ') };
-  }
-  const [alt, neu] = [woerter(vollerName(bisher)), woerter(nachname)];
-  // „Dr. Sabine Ortmann“ in „Name“: Vor- und Nachname stehen schon da
-  if (alt.length > 1 && alt.every((w) => neu.includes(w))) return { vorname: bisher.vorname, nachname: bisher.nachname };
-  return { vorname: bisher.vorname, nachname };
+  const alt = { vorname: bisher.vorname, nachname: bisher.nachname };
+  const neu = { vorname: zeile.vorname.trim(), nachname: zeile.nachname.trim() };
+  if (!nameNorm(alt)) return neu;
+  // Derselbe Name: Nennt die Zeile den Vornamen für sich, gilt ihre Aufteilung
+  if (nameNorm(alt) === nameNorm(neu)) return neu.vorname ? neu : alt;
+  const [a, n] = [zerlegen(alt), zerlegen(neu)];
+  if (steckenIn(vollerName(neu), vollerName(alt)) && (!n.vor || steckenIn(a.nach, vollerName(neu)))) return alt;
+  return { vorname: steckenIn(n.vor, a.vor) ? a.vor : n.vor, nachname: n.nach || a.nach };
 }
 
 /** Name und E-Mail einer Person nach dem Import: ihre bisherigen und alle Zeilen, die sie meinen – spätere gelten. */
@@ -188,9 +209,10 @@ export function personenErkennen(
     angabe: c,
     emails: c.email.trim() ? [norm(c.email)] : [],
     namen: [c],
+    genannt: new Set([nameNorm(c)]),
     vergeben: false,
   }));
-  const heisst = (b: Bekannt, name: string) => b.namen.some((n) => nameNorm(n) === name);
+  const heisst = (b: Bekannt, name: string) => b.genannt.has(name);
   const schluesselVon = (z: PersonenAngabe) => `${norm(z.email)}|${nameNorm(z)}`;
   const ergebnis = new Map<string, PersonenTreffer>();
 
@@ -198,10 +220,11 @@ export function personenErkennen(
     b.vergeben = true;
     if (norm(z.email) && !b.emails.includes(norm(z.email))) b.emails.push(norm(z.email));
     if (!heisst(b, nameNorm(z))) b.namen.push(z);
+    b.genannt.add(nameNorm(z));
     ergebnis.set(schluesselVon(z), { kennung: b.kennung, mehrdeutig: false, fall });
   };
   const anlegen = (z: PersonenAngabe): Bekannt => {
-    const neu: Bekannt = { kennung: `datei:${schluesselVon(z)}`, angabe: z, emails: [], namen: [], vergeben: true };
+    const neu: Bekannt = { kennung: `datei:${schluesselVon(z)}`, angabe: z, emails: [], namen: [], genannt: new Set(), vergeben: true };
     bekannte.push(neu);
     return neu;
   };
@@ -222,38 +245,50 @@ export function personenErkennen(
     if (b) zuordnen(b, z);
   }
 
-  // 3. Nur E-Mail oder nur Name stimmt – die ähnlichsten und die ausführlichsten Namen zuerst, damit weder die
-  // Reihenfolge der Zeilen noch eine Wahl bestimmt, wer eine Person des Projekts bekommt
-  const rang = (z: PersonenAngabe) =>
-    Math.max(0, ...kontakte.filter((c) => norm(c.email) === norm(z.email)).map((c) => aehnlichkeit(c, z)));
+  // 3. Nur E-Mail oder nur Name stimmt – volle Namen zuerst: „Meier“ allein kann dann jede Person dieses Namens meinen.
+  // Die Reihenfolge der Zeilen bestimmt nicht, wer eine Person des Projekts bekommt
+  const abgekuerzt = (z: PersonenAngabe) => (woerter(zerlegen(z).vor).some((w) => w.length > 1) ? 0 : 1);
   const offen = mitEmail
     .filter((z) => !ergebnis.has(schluesselVon(z)))
-    .map((z) => ({ z, rang: rang(z), woerter: woerter(vollerName(z)).length }))
-    .sort((a, b) => b.rang - a.rang || b.woerter - a.woerter || schluesselVon(a.z).localeCompare(schluesselVon(b.z), 'de'));
-  for (const { z } of offen) {
+    .sort((a, b) => abgekuerzt(a) - abgekuerzt(b) || schluesselVon(a).localeCompare(schluesselVon(b), 'de'));
+  for (const z of offen) {
     const schluessel = schluesselVon(z);
+    const name = nameNorm(z);
     const moegliche = bekannte
-      .map((b) => ({ b, grund: b.emails.includes(norm(z.email)) ? ('email' as const) : heisst(b, nameNorm(z)) ? ('name' as const) : null }))
+      .map((b) => ({ b, grund: b.emails.includes(norm(z.email)) ? ('email' as const) : heisst(b, name) ? ('name' as const) : null }))
       .filter((k): k is { b: Bekannt; grund: 'email' | 'name' } => k.grund !== null);
     if (moegliche.length === 0) {
       zuordnen(anlegen(z), z);
       continue;
     }
-    // Vorwahl: bei gleicher E-Mail die ähnlichste Person. Eine, die die Datei schon an anderer Stelle nennt, nur bei
-    // demselben, anders geschriebenen Namen – zwei Namen in einer Datei sind sonst zwei Personen
+    // Vorwahl: bei gleicher E-Mail die ähnlichste Person. Jeder Name, der sie schon meint, muss passen, nicht nur der
+    // ähnlichste – über „Meier“ kämen sonst Anna und Bernd Meier zusammen. Eine, die die Datei schon nennt, nur bei
+    // demselben, anders geschriebenen Namen; passt ein anderer Name der Datei ebenso gut zu ihr, bekommt sie keiner
     const punkte = moegliche.map(({ b, grund }) => {
       if (grund !== 'email') return 0;
-      const p = Math.max(...b.namen.map((n) => aehnlichkeit(n, z)));
-      return b.vergeben && p < 2 ? 0 : p;
+      const p = Math.min(...b.namen.map((n) => aehnlichkeit(n, z)));
+      if (p === 0 || (b.vergeben && p < 2)) return 0;
+      const strittig = verschiedene.some(
+        (y) =>
+          (norm(y.email) ? norm(y.email) === norm(z.email) : heisst(b, nameNorm(y))) &&
+          aehnlichkeit(y, z) < 2 &&
+          aehnlichkeit(b.angabe, y) >= p,
+      );
+      return strittig ? 0 : p;
     });
     const beste = Math.max(...punkte);
     const vorwahl = beste > 0 && punkte.filter((p) => p === beste).length === 1 ? moegliche[punkte.indexOf(beste)].b : undefined;
     const gewuenscht = wahl[schluessel];
     const gewaehlt =
       gewuenscht === NEUE_PERSON ? undefined : (moegliche.find((k) => k.b.kennung === gewuenscht)?.b ?? vorwahl);
-    // Fehlt nur der Vorname, ändert sich nichts und es gibt nichts zu wählen
+    const aendert = (b: Bekannt) => !b.kontakt?.eigen && nameNorm(nameUebernehmen(b.angabe, z)) !== nameNorm(b.angabe);
+    // Fehlt nur der Vorname, ändert sich nichts und es gibt nichts zu wählen – „K. Vogel“ dagegen könnte ein anderer sein
     const unauffaellig =
-      moegliche.length === 1 && gewuenscht === undefined && vorwahl !== undefined && nameNorm(nameUebernehmen(vorwahl.angabe, z)) === nameNorm(vorwahl.angabe);
+      moegliche.length === 1 &&
+      gewuenscht === undefined &&
+      vorwahl !== undefined &&
+      !aendert(vorwahl) &&
+      genaueWoerter(vollerName(z)).every((w) => genaueWoerter(vollerName(vorwahl.angabe)).includes(w));
     const fall: PersonenFall | undefined = unauffaellig
       ? undefined
       : {
@@ -264,6 +299,7 @@ export function personenErkennen(
             name: vollerName(b.angabe),
             email: b.angabe.email.trim(),
             imProjekt: Boolean(b.kontakt),
+            andererName: aendert(b),
             eigen: Boolean(b.kontakt?.eigen),
           })),
           gewaehlt: gewaehlt?.kennung ?? NEUE_PERSON,

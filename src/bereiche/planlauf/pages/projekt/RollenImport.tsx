@@ -43,7 +43,7 @@
  * `Project.importSpalten.funktionen`). Die Anschrift darf statt in Straße,
  * Nr., PLZ und Ort auch ganz in einer Spalte „Anschrift“ stehen.
  */
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   EIGENE_ROLLE,
   SEITE_LABEL,
@@ -184,7 +184,7 @@ function fallOptionen(fall: PersonenFall) {
       value: k.kennung,
       label: [
         mehrere ? `Wie ${k.name}${k.grund === 'name' && k.email ? ` (${k.email})` : ''}` : 'Dieselbe Person',
-        k.eigen ? '' : k.grund === 'email' ? 'Name ändern' : 'E-Mail ersetzen',
+        k.grund === 'email' ? (k.andererName ? 'Name ändern' : '') : k.eigen ? '' : 'E-Mail ersetzen',
       ]
         .filter(Boolean)
         .join(' – '),
@@ -572,7 +572,8 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
           return { ...z, hinweis: hinweise.join('; ') };
         });
   };
-  const vorschau = roh ? berechnen(roh.zeilen, roh.spalten) : [];
+  // Nicht bei jedem Zeichnen neu: Der Abgleich der Namen wächst mit Zeilen mal Personen
+  const vorschau = useMemo(() => (roh ? berechnen(roh.zeilen, roh.spalten) : []), [roh, wahl, personWahl, data, project.id]);
 
   const uebernehmen = () => {
     // 1. Fehlende Gewerke anlegen
