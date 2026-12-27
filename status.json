@@ -1,17 +1,23 @@
 {
- "at": "2026-12-27T19:57:22Z",
- "runde": 11,
- "phase": "Mergen",
- "stufe": 5,
+ "at": "2026-12-27T22:16:29Z",
+ "runde": 12,
+ "phase": "Umsetzen",
+ "stufe": 4,
  "aktiv": [
   {
-   "name": "chef",
-   "mit": "mit",
-   "tut": "bringt Runde online",
-   "seit": "2026-12-27T19:57:22Z"
+   "name": "entwickler",
+   "mit": "chef",
+   "tut": "setzt 3 Punkte um",
+   "seit": "2026-12-27T22:16:29Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T22:16:29Z",
+   "von": "chef",
+   "an": "entwickler",
+   "text": "Auftrag Runde 12"
+  },
   {
    "zeit": "2026-12-27T19:57:22Z",
    "von": "abnahme-code",
@@ -77,12 +83,6 @@
    "von": "abnahme-code",
    "an": "entwickler-schwer",
    "text": "Anzeige uneinheitlich"
-  },
-  {
-   "zeit": "2026-12-27T18:22:04Z",
-   "von": "entwickler",
-   "an": "abnahme-nutzer",
-   "text": "Darstellung fertig"
   }
  ],
  "ergebnis": ""
