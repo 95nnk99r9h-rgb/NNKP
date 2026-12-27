@@ -69,7 +69,9 @@
 }
 
 /* Funktionen-Import (RollenImport.tsx): Wahl einer vorhandenen Funktion (FunktionsAuswahl) in einer Zeile, die
-   sonst eine neue Funktion oder ein neues Gewerk anlegte */
+   sonst eine neue Funktion oder ein neues Gewerk anlegte – und „Dieselbe Person …“ bzw. „Neue Person“ */
 .pl-import-auswahl { margin-top: 6px; min-width: 180px; }
-.pl-import-auswahl .input { font-size: 12.5px; }
+.pl-import-auswahl.person { min-width: 240px; }
+.pl-import-auswahl .input,
+.pl-import-auswahl .select { font-size: 12.5px; }
 }
