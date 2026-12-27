@@ -568,7 +568,7 @@ Angabe“ und lässt stehen, was bei der Person schon eingetragen ist (Telefon, 
 SharePoint-Links …), mehrere Zeilen derselben Person ergänzen einander. Erkannt wird eine Person
 an E-Mail und Name. Trifft **nur die E-Mail** (gemeinsames Postfach, neuer Nachname, Tippfehler) oder
 **nur der Name** (neue Adresse) eine Person des Projekts oder der Datei, lässt die Vorschau in der
-Spalte *Person* wählen: *Ist Anna Alt – Name ändern* bzw. *Ist Anna Alt (anna@…) – E-Mail ersetzen* oder
+Spalte *Person* wählen: *Name ändern: Anna Alt* bzw. *E-Mail ersetzen: Anna Alt (anna@…)* oder
 *Neue Person* – einmal für alle Zeilen mit dieser Angabe; der Hinweis nennt alten und neuen Stand.
 Vorgewählt ist bei gleicher E-Mail „dieselbe“, wenn nur die Schreibweise abweicht, der Vorname fehlt
 oder abgekürzt ist oder bei gleichem Vornamen der Nachname neu ist, sonst „neue Person“ (auch bei
@@ -588,7 +588,8 @@ erkannte Person ihren Namen immer unverändert – zerlegt wird nichts. Nennt di
 Auswahl heißt dann nur *Ist Marcus Becker*. Steht dort nur ein Teil des Namens („Becker“), braucht es
 keinen Hinweis. Mit getrennten Spalten gilt die Aufteilung der Datei; nur ein abgekürzter Vorname
 („K. | Vogel“) und vertauschte Felder lassen den vorhandenen Namen stehen. Bei einer Person ohne
-Vornamen („Planprüfung“) gilt der neue Text ungeteilt („Planprüfung Süd“). Zeilen ohne Namen entfallen. Die **Anschrift** entsteht aus Straße, Nr., PLZ und Ort: Eine vorhandene Anschrift ersetzt
+Vornamen („Planprüfung“) gilt der neue Text ungeteilt („Planprüfung Süd“); lässt er
+nur Bekanntes weg, bleibt der vorhandene. Zeilen ohne Namen entfallen. Die **Anschrift** entsteht aus Straße, Nr., PLZ und Ort: Eine vorhandene Anschrift ersetzt
 nur eine Zeile, die Straße und Ort nennt; eine Teilangabe (etwa nur der Ort) füllt eine leere
 Anschrift, sonst bleibt die bisherige. Eine Funktion, die die
 Datei vergibt, verliert ihre bisherige Besetzung – auch wenn die bisherige Person selbst in der
@@ -1411,7 +1412,8 @@ gültig. Filter und Gliederung der Listen stellt *Zurück* nicht wieder her.
   eine Vorlage ohne `{{liste}}` und `{{versandliste}}` (etwa *Rückmeldung mit Prüfvermerken*), je Planlauf
   eine eigene, damit Betreff und Text zu ihrem Plan passen –, sofern unter
   *Angemeldet als* die Nachfrage zugelassen ist. Sieht der Workflow nichts vor, erscheint der
-  Dialog nicht. Nach dem Überspringen gelten nur die E-Mails an die nächsten Zuständigen. Steht
+  Dialog nicht. Ist eine E-Mail vorbereitet, geht es an der nächsten offenen Zeile weiter. Nach dem
+  Überspringen gelten nur die E-Mails an die nächsten Zuständigen. Steht
   die Person nach einem Versandschritt an, ist die Vorlage **Versand** vorgewählt („Versand zur
   Freigabe“ usw.). Eine E-Mail an eine Funktion („Zur Kenntnis“) wird am erledigten Schritt
   vermerkt.
