@@ -1,10 +1,23 @@
 {
- "at": "2026-12-27T13:10:14Z",
- "runde": 7,
- "phase": "Fertig",
- "stufe": 0,
- "aktiv": [],
+ "at": "2026-12-27T13:14:01Z",
+ "runde": 8,
+ "phase": "Umsetzen",
+ "stufe": 3,
+ "aktiv": [
+  {
+   "name": "entwickler",
+   "mit": "chef",
+   "tut": "schreibt Mahntexte",
+   "seit": "2026-12-27T13:14:01Z"
+  }
+ ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T13:14:01Z",
+   "von": "chef",
+   "an": "entwickler",
+   "text": "Mahnung und Index"
+  },
   {
    "zeit": "2026-12-27T13:10:14Z",
    "von": "chef",
@@ -70,13 +83,7 @@
    "von": "entwickler",
    "an": "chef",
    "text": "drei Fehler behoben"
-  },
-  {
-   "zeit": "2026-12-27T08:43:49Z",
-   "von": "chef",
-   "an": "entwickler",
-   "text": "Runde 6: drei Fehler"
   }
  ],
- "ergebnis": "3 Punkte online"
+ "ergebnis": ""
 }
