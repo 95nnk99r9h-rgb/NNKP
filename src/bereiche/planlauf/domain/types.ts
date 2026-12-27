@@ -1142,6 +1142,18 @@ export interface RunStep {
    * Schritt (`aenderungenAufLauf`) rechnet es neu.
    */
   sollFest?: ISODate;
+  /**
+   * Nur zusammen mit `sollFest` und nur vor diesem Soll erledigt (übersprungen):
+   * der Abstand zum Soll mit den freien Tagen, die beim Erledigen galten. Freie
+   * Tage zwischen Ist und Soll hat niemand gebraucht – ändern sie sich später,
+   * bleibt der Zeitgewinn, wie er war (Terminnachweis, „vor dem Soll“ im
+   * Planlauf). Gesetzt und gelöscht wie `sollFest` von `recalcSollDaten`
+   * (engine.ts), auch beim Laden eines Bestands ohne das Feld – an dessen Zahlen
+   * ändert das nichts. Ein Soll von Hand und das Eingang Soll des ersten
+   * Schritts sind feste Daten, die nicht mit den freien Tagen wandern: Zu ihnen
+   * zählt der Abstand wie bisher mit den heutigen.
+   */
+  vorSollFest?: VorSollFest;
   istDatum: ISODate | null;
   /**
    * Fester, tatsächlicher Eingang: gesetzt, sobald der Schritt ansteht – aus dem
@@ -1209,6 +1221,14 @@ export interface RunStep {
   versandAnliegen: VersandAnliegen | null;
 }
 
+/** Festgehaltener Abstand zum Soll (siehe RunStep.vorSollFest) – gilt nur für genau dieses Soll und Ist. */
+export interface VorSollFest {
+  soll: ISODate;
+  ist: ISODate;
+  /** Arbeitstage vom Soll bis zum Ist, gezählt mit den freien Tagen beim Erledigen – negativ (0, wenn alle dazwischen frei waren). */
+  tage: number;
+}
+
 /** Momentaufnahme beim Erledigen bzw. Überspringen eines Schritts. */
 export interface AbschlussInfo {
   roleName: string;
@@ -1239,6 +1259,8 @@ export interface SchrittDurchlauf {
   sollGrund?: string;
   /** Siehe RunStep.sollSeite. */
   sollSeite?: Seite | null;
+  /** Siehe RunStep.vorSollFest; fehlt es, trägt `recalcRun` es nach (engine.ts). */
+  vorSollFest?: VorSollFest;
   ist: ISODate | null;
   status: StepStatus;
   fristTage: number;

@@ -15,7 +15,7 @@
  * bleibt den anderen Bereichen.
  */
 import { diffArbeitstage, diffDays, formatDate, today } from '../../../shared/dates';
-import type { ISODate, PlanRun, Project, RunStep } from './types';
+import type { ISODate, PlanRun, Project, RunStep, VorSollFest } from './types';
 
 /** Wie Tage gezählt werden: Arbeitstage ohne die freien Tage des Projekts. */
 export interface Zeitrahmen {
@@ -49,6 +49,15 @@ export function zeitrahmenDesLaufs(
  */
 export function tage(a: ISODate, b: ISODate, rahmen: Zeitrahmen): number {
   return diffArbeitstage(a, b, rahmen.feiertage);
+}
+
+/**
+ * Abstand des Ist zum Soll bei erledigten Schritten und früheren Durchläufen:
+ * negativ = vor dem Soll. Wer vor dem Soll fertig war, behält den Abstand von
+ * damals (`fest`, RunStep.vorSollFest), auch wenn sich danach freie Tage ändern.
+ */
+export function abweichungVomSoll(soll: ISODate, ist: ISODate, fest: VorSollFest | undefined, rahmen: Zeitrahmen): number {
+  return fest && fest.soll === soll && fest.ist === ist ? fest.tage : tage(soll, ist, rahmen);
 }
 
 /** „1 Arbeitstag“, „5 Arbeitstage“. */
