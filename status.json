@@ -1,17 +1,29 @@
 {
- "at": "2026-12-27T18:31:44Z",
+ "at": "2026-12-27T18:40:29Z",
  "runde": 10,
- "phase": "Nachbessern",
- "stufe": 4,
+ "phase": "Abnehmen",
+ "stufe": 5,
  "aktiv": [
   {
-   "name": "entwickler-schwer",
-   "mit": "abnahme-code",
-   "tut": "bessert Anzeige nach",
-   "seit": "2026-12-27T18:27:58Z"
+   "name": "abnahme-code",
+   "mit": "entwickler-schwer",
+   "tut": "prüft Nachbesserung",
+   "seit": "2026-12-27T18:40:29Z"
+  },
+  {
+   "name": "abnahme-nutzer",
+   "mit": "entwickler-schwer",
+   "tut": "prüft Nachbesserung",
+   "seit": "2026-12-27T18:40:29Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T18:40:29Z",
+   "von": "entwickler-schwer",
+   "an": "abnahme-code",
+   "text": "nachgebessert"
+  },
   {
    "zeit": "2026-12-27T18:31:44Z",
    "von": "abnahme-nutzer",
@@ -77,12 +89,6 @@
    "von": "einstufer",
    "an": "entwickler-schwer",
    "text": "2 Punkte gewählt"
-  },
-  {
-   "zeit": "2026-12-27T17:15:42Z",
-   "von": "chef",
-   "an": "einstufer",
-   "text": "weiter nach Pause"
   }
  ],
  "ergebnis": ""
