@@ -83,6 +83,8 @@ export function NeuZustaendig({
       }
       wide
       onClose={onClose}
+      // Der zweite Klick eines Doppelklicks auf „Erledigt“ trifft den Bereich daneben
+      klickDanebenSchliesst={false}
       footer={
         <button type="button" className="btn btn-primary" onClick={onClose}>
           {vermerkt.length > 0 ? 'Fertig' : 'Schließen'}

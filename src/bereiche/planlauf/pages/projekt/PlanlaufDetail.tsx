@@ -21,7 +21,7 @@
  * Dialoge merken sich nur IDs und lesen Lauf und Schritt nach jedem
  * Store-Update frisch – der Lauf kommt bei jeder Änderung neu aus `data`.
  */
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import {
   ampelFuerSchritt,
   erledigteUebernehmen,
@@ -133,7 +133,7 @@ import { PlanDialog } from './Plaene';
 import { EmailDialog } from '../../components/EmailDialog';
 import { SammelErinnern } from '../../components/SammelErinnern';
 import { anEigenePerson, eigenerVersandschritt, uebergabeRegeln } from '../../domain/mailRegeln';
-import { antwortWeg, useSchrittStatus } from '../../components/SchrittStatus';
+import { DOPPELKLICK_SPERRE_MS, antwortWeg, useSchrittStatus } from '../../components/SchrittStatus';
 import { PruefberichtDialog } from '../../components/PruefberichtDialog';
 import { pruefberichtMoeglich } from '../../domain/pruefbericht';
 import { LaufSchritte } from '../../components/AblaufVorschau';
@@ -186,6 +186,14 @@ function fertigAm(s: Pick<RunStep, 'istDatum' | 'eingangIst'>): string | null {
   return [s.istDatum, s.eingangIst].filter((x): x is string => Boolean(x)).sort().pop() ?? null;
 }
 
+/**
+ * Eine gehaltene Eingabetaste erledigte sonst Schritt um Schritt – der Fokus geht jeweils an den
+ * nächsten Knopf. Jeder Tastendruck zählt einmal.
+ */
+const ohneTastenwiederholung = (e: KeyboardEvent<HTMLElement>) => {
+  if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
+};
+
 export function PlanlaufDetail({
   project,
   run,
@@ -229,13 +237,17 @@ export function PlanlaufDetail({
    * (Nachweis-Nr.) abgebrochen, bleibt das gewählte Ist stehen.
    */
   const [istWahl, setIstWahl] = useState<Record<ID, string>>({});
+  /** Wann zuletzt ein Schritt abgeschlossen bzw. dafür der Dialog geöffnet wurde (siehe abschliessen). */
+  const zuletztAbgeschlossen = useRef(-Infinity);
   const { setzeStatus, nachweisDialog } = useSchrittStatus({
-    nachAbschluss: (_runId, stepId) =>
+    nachAbschluss: (_runId, stepId) => {
+      zuletztAbgeschlossen.current = performance.now();
       setIstWahl((alt) => {
         if (!(stepId in alt)) return alt;
         const { [stepId]: _weg, ...rest } = alt;
         return rest;
-      }),
+      });
+    },
   });
   /** Offener Dialog „Prüfbericht erstellen“ – für diesen Schritt „Formale Prüfung“. */
   const [berichtStepId, setBerichtStepId] = useState<ID | null>(null);
@@ -333,8 +345,11 @@ export function PlanlaufDetail({
    * Erledigt bzw. überspringt einen anstehenden Schritt mit dem Ist aus dem Feld daneben (Vorgabe heute).
    * Der Knopf verschwindet danach – der Tastaturfokus geht an den Knopf des nun anstehenden Schritts
    * (auch nach einem Rücksprung und erst nach einem Dialog), nicht verloren (fokusInListeHalten).
+   * Dieser rückt dabei unter den Mauszeiger: Ein Klick kurz nach dem vorigen Abschluss (Doppelklick)
+   * zählt deshalb nicht. Es gilt die Zeit des Klicks selbst, nicht die seiner Verarbeitung.
    */
-  const abschliessen = (step: RunStep, status: 'erledigt' | 'uebersprungen', ausloeser: HTMLElement) => {
+  const abschliessen = (step: RunStep, status: 'erledigt' | 'uebersprungen', e: MouseEvent<HTMLElement>) => {
+    if (e.timeStamp - zuletztAbgeschlossen.current < DOPPELKLICK_SPERRE_MS) return;
     const heute = today();
     const ist = istWahl[step.id] ?? heute;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(ist)) {
@@ -345,9 +360,9 @@ export function PlanlaufDetail({
       toast('Das Ist-Datum darf nicht in der Zukunft liegen.');
       return;
     }
-    fokusInListeHalten(ausloeser, '[data-schritt-aktion]');
+    fokusInListeHalten(e.currentTarget, '[data-schritt-aktion]');
     // Das Feld setzt nachAbschluss zurück – fehlt noch die Nachweis-Nr., bleibt es bis dahin stehen
-    setzeStatus(run, step, status, { istDatum: ist });
+    if (setzeStatus(run, step, status, { istDatum: ist })) zuletztAbgeschlossen.current = performance.now();
   };
 
   /* ---------------- Ein Schritt ---------------- */
@@ -493,7 +508,8 @@ export function PlanlaufDetail({
               type="button"
               className="btn btn-sm btn-primary"
               data-schritt-aktion=""
-              onClick={(e) => abschliessen(step, 'erledigt', e.currentTarget)}
+              onClick={(e) => abschliessen(step, 'erledigt', e)}
+              onKeyDown={ohneTastenwiederholung}
             >
               <Icon name="check" size={13} />{' '}
               {step.typ === 'entscheidung' && massgeblicheAntwort(step)
@@ -517,7 +533,8 @@ export function PlanlaufDetail({
               type="button"
               className="btn btn-sm"
               data-schritt-aktion=""
-              onClick={(e) => abschliessen(step, 'uebersprungen', e.currentTarget)}
+              onClick={(e) => abschliessen(step, 'uebersprungen', e)}
+              onKeyDown={ohneTastenwiederholung}
             >
               Überspringen
             </button>

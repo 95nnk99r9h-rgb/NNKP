@@ -19,7 +19,7 @@
  * ersten Antwort. Verschwindet die Zeile danach aus ihrer Liste, hält
  * `fokusInListeHalten` (src/shared/fokus.ts) den Tastaturfokus in der Liste.
  */
-import { useRef, useState } from 'react';
+import { useRef, useState, type MouseEvent } from 'react';
 import { addDays, formatDate, today, wochentag, type ISODate } from '../../../shared/dates';
 import { relativText, zeitrahmen } from '../domain/zaehlweise';
 import { aenderungenAufLauf, braucheNachweis, schrittStatusSetzen, type Abschluss } from '../domain/abschluss';
@@ -54,6 +54,9 @@ export interface ErledigenWahl {
   /** Freigabedatum von Hand (nur mit Freigabe-Nr.; null = wie das Ist) – ohne Wirkung auf den Ablauf. */
   freigabeDatum?: ISODate | null;
 }
+
+/** So lange nach einem Abschluss zählt ein weiterer Klick als zweiter Klick eines Doppelklicks. */
+export const DOPPELKLICK_SPERRE_MS = 1000;
 
 /** Ein offener Dialog „Schritt erledigen“ bzw. „… erfassen“. */
 interface DialogStand {
@@ -94,6 +97,22 @@ export function useSchrittStatus({
   const toast = useToast();
   const [dialog, setDialog] = useState<DialogStand | null>(null);
   const [neu, setNeu] = useState<MailEreignis[] | null>(null);
+  /** Wann zuletzt einer der Dialoge geöffnet wurde. */
+  const geoeffnet = useRef(-Infinity);
+
+  /**
+   * Der Dialog öffnet unter dem Mauszeiger: Der zweite Klick eines Doppelklicks träfe sonst einen
+   * seiner Knöpfe (schmal etwa „E-Mail …“). Escape wirkt sofort, und wer im Dialog tippt, klickt
+   * danach mit Absicht.
+   */
+  const zweitenKlickAbfangen = (e: MouseEvent) => {
+    if (e.timeStamp - geoeffnet.current >= DOPPELKLICK_SPERRE_MS) return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  const klicksFreigeben = () => {
+    geoeffnet.current = -Infinity;
+  };
 
   /**
    * Setzt den Status eines Schritts (gelesen frisch aus dem Bestand); Ergebnis
@@ -130,6 +149,7 @@ export function useSchrittStatus({
     }
     if (!ergebnis) return null;
     if (ergebnis.art === 'nachweis') {
+      geoeffnet.current = performance.now();
       setDialog({ runId, stepId, status, wahl: { ...wahl, antwortId } });
       return ergebnis;
     }
@@ -150,7 +170,10 @@ export function useSchrittStatus({
       // Stand nach dem Abschluss (die Termine rechnet der Store): Ist überhaupt eine E-Mail vorgesehen?
       const aenderungen = ergebnis.aenderungen;
       const danach = { ...data, runs: data.runs.map((r) => (r.id === runId ? aenderungenAufLauf(r, aenderungen) : r)) };
-      if (mailVorschlaege(danach, [ereignis]).length > 0) setNeu([ereignis]);
+      if (mailVorschlaege(danach, [ereignis]).length > 0) {
+        geoeffnet.current = performance.now();
+        setNeu([ereignis]);
+      }
     }
     return ergebnis;
   };
@@ -164,14 +187,21 @@ export function useSchrittStatus({
     ausfuehren(runId, stepId, status, undefined, wahl);
 
   /** Öffnet den Dialog „Schritt erledigen“ (Antwort, Ist, ggf. Nachweis-Nr.) – „Anderes Datum …“. */
-  const mitDialog = (runId: ID, stepId: ID, status: 'erledigt' | 'uebersprungen' = 'erledigt', wahl: ErledigenWahl = {}) =>
+  const mitDialog = (runId: ID, stepId: ID, status: 'erledigt' | 'uebersprungen' = 'erledigt', wahl: ErledigenWahl = {}) => {
+    geoeffnet.current = performance.now();
     setDialog({ runId, stepId, status, wahl });
+  };
 
   const dialogLauf = dialog ? data.runs.find((r) => r.id === dialog.runId) : undefined;
   const dialogStep = dialog ? dialogLauf?.steps.find((s) => s.id === dialog.stepId) : undefined;
 
-  const nachweisDialog = (
-    <>
+  const nachweisDialog = dialog || neu ? (
+    <div
+      style={{ display: 'contents' }}
+      onClickCapture={zweitenKlickAbfangen}
+      onKeyDownCapture={klicksFreigeben}
+      onInputCapture={klicksFreigeben}
+    >
       {dialog && dialogLauf && dialogStep ? (
         <ErledigenDialog
           run={dialogLauf}
@@ -184,8 +214,8 @@ export function useSchrittStatus({
       ) : null}
 
       {neu ? <NeuZustaendig ereignisse={neu} onClose={() => setNeu(null)} /> : null}
-    </>
-  );
+    </div>
+  ) : null;
 
   return { setzeStatus, erledigen, mitDialog, nachweisDialog };
 }
@@ -439,6 +469,8 @@ export function ErledigenDialog({
       titel={nachweisNoetig ? `${bezeichnung} erfassen` : status === 'uebersprungen' ? 'Schritt überspringen' : 'Schritt erledigen'}
       sub={nachweisNoetig ? `${step.name} – wird am Schritt und im Export dokumentiert` : step.name}
       onClose={onClose}
+      // Der zweite Klick eines Doppelklicks auf „Erledigt“ trifft den Bereich daneben
+      klickDanebenSchliesst={false}
       footer={
         <>
           <button type="button" className="btn" onClick={onClose}>
