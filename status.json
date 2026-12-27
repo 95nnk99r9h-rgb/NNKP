@@ -1,17 +1,29 @@
 {
- "at": "2026-12-27T08:43:49Z",
+ "at": "2026-12-27T08:55:34Z",
  "runde": 6,
- "phase": "Umsetzen",
- "stufe": 4,
+ "phase": "Abnahme",
+ "stufe": 5,
  "aktiv": [
   {
-   "name": "entwickler",
-   "mit": "chef",
-   "tut": "Import, Erinnern, Index",
-   "seit": "2026-12-27T08:43:49Z"
+   "name": "abnahme-code",
+   "mit": "entwickler",
+   "tut": "liest den Code",
+   "seit": "2026-12-27T08:55:34Z"
+  },
+  {
+   "name": "abnahme-nutzer",
+   "mit": "entwickler",
+   "tut": "testet im Browser",
+   "seit": "2026-12-27T08:55:34Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T08:55:34Z",
+   "von": "entwickler",
+   "an": "chef",
+   "text": "drei Fehler behoben"
+  },
   {
    "zeit": "2026-12-27T08:43:49Z",
    "von": "chef",
@@ -77,12 +89,6 @@
    "von": "tester-planlaufmanager",
    "an": "chef",
    "text": "7 Befunde gemeldet"
-  },
-  {
-   "zeit": "2026-12-27T08:20:15Z",
-   "von": "chef",
-   "an": "pruefer-befunde",
-   "text": "15 Punkte zu prüfen"
   }
  ],
  "ergebnis": ""
