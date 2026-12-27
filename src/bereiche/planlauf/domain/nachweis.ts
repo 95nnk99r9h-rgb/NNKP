@@ -424,6 +424,42 @@ function vergleich(a: Folge, b: Folge): number {
   return a.seq - b.seq;
 }
 
+/**
+ * Verteilt die gezählten Tage einer Ausführung auf die Seiten – die einzige
+ * Stelle dafür, auch für die Vorschau in „Verzug zuordnen“. Von Hand
+ * Zugeordnetes gilt zuerst, höchstens bis zum gezählten Verzug (was darüber
+ * liegt, steht in `ueberschuss`); abgezogen wird es vom letzten Posten her,
+ * der Rest bleibt bei den vorbelegten Seiten. Ohne Zuordnung ist das Ergebnis
+ * die Vorbelegung.
+ */
+export function verzugVerteilen(
+  posten: NachweisPosten[],
+  a: { schluessel: string; verzugZuordnung: Pick<VerzugAnteil, 'seite' | 'tage' | 'grund'>[] },
+  prognose: boolean,
+): { anteile: Verteilung[]; ueberschuss: { seite: Seite; tage: number }[] } {
+  const anteile: Verteilung[] = [];
+  const ueberschuss: { seite: Seite; tage: number }[] = [];
+  const eigene = posten.filter((p) => p.schluessel === a.schluessel && p.art !== 'zeitgewinn' && p.gezaehlt > 0);
+  const kapazitaet = eigene.reduce((s, p) => s + p.gezaehlt, 0);
+  let rest = kapazitaet;
+  for (const anteil of a.verzugZuordnung ?? []) {
+    if (!(anteil.tage > 0)) continue;
+    const n = Math.min(anteil.tage, rest);
+    if (anteil.tage > rest) ueberschuss.push({ seite: anteil.seite, tage: anteil.tage - rest });
+    if (n > 0) anteile.push({ schluessel: a.schluessel, seite: anteil.seite, tage: n, hand: true, grund: anteil.grund, prognose });
+    rest -= n;
+  }
+  let abzug = kapazitaet - rest;
+  for (let k = eigene.length - 1; k >= 0; k--) {
+    const p = eigene[k];
+    const weg = Math.min(p.gezaehlt, abzug);
+    abzug -= weg;
+    const bleibt = p.gezaehlt - weg;
+    if (bleibt > 0) anteile.push({ schluessel: a.schluessel, seite: p.seite, tage: bleibt, hand: false, prognose: p.prognose });
+  }
+  return { anteile, ueberschuss };
+}
+
 /* ------------------------------------------------------------------ */
 /* Terminnachweis                                                      */
 /* ------------------------------------------------------------------ */
@@ -1180,29 +1216,12 @@ export function terminnachweis(
 
   const verteilung: Verteilung[] = [];
   for (const a of gefuehrt) {
-    const eigene = gefuehrtePosten.filter(
-      (p) => p.schluessel === a.schluessel && p.art !== 'zeitgewinn' && p.gezaehlt > 0,
-    );
-    const kapazitaet = eigene.reduce((s, p) => s + p.gezaehlt, 0);
-    let rest = kapazitaet;
-    for (const anteil of a.verzugZuordnung ?? []) {
-      if (!(anteil.tage > 0)) continue;
-      const n = Math.min(anteil.tage, rest);
-      if (anteil.tage > rest) {
-        warnungen.push(
-          `Zuordnung von Hand bei „${a.name}“ (Durchlauf ${a.durchlauf}) übersteigt den Verzug um ${anteil.tage - rest} AT (${SEITE_LABEL[anteil.seite]}).`,
-        );
-      }
-      if (n > 0) verteilung.push({ schluessel: a.schluessel, seite: anteil.seite, tage: n, hand: true, grund: anteil.grund, prognose: prognoseVon(a) });
-      rest -= n;
-    }
-    let abzug = kapazitaet - rest;
-    for (let k = eigene.length - 1; k >= 0; k--) {
-      const p = eigene[k];
-      const weg = Math.min(p.gezaehlt, abzug);
-      abzug -= weg;
-      const bleibt = p.gezaehlt - weg;
-      if (bleibt > 0) verteilung.push({ schluessel: a.schluessel, seite: p.seite, tage: bleibt, hand: false, prognose: p.prognose });
+    const { anteile, ueberschuss } = verzugVerteilen(gefuehrtePosten, a, prognoseVon(a));
+    verteilung.push(...anteile);
+    for (const u of ueberschuss) {
+      warnungen.push(
+        `Zuordnung von Hand bei „${a.name}“ (Durchlauf ${a.durchlauf}) übersteigt den Verzug um ${u.tage} AT (${SEITE_LABEL[u.seite]}).`,
+      );
     }
   }
 

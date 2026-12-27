@@ -19,13 +19,15 @@
  * Dialoge merken sich nur Schlüssel bzw. IDs und lesen nach jedem Store-Update
  * frisch aus dem übergebenen Nachweis bzw. Lauf.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import {
   AUSFUEHRUNGS_ART_LABEL,
   KALENDER_LAUF_TEXT,
   personMitFirma,
   POSTEN_ART_LABEL,
   terminnachweis,
+  verzugVerteilen,
   type AusfuehrungsZustand,
   type NachweisAusfuehrung,
   type NachweisPosten,
@@ -411,7 +413,7 @@ export function TerminnachweisKarte({
           run={run}
           a={offenZuordnen}
           kapazitaet={kapazitaet(nw, offenZuordnen.schluessel)}
-          vorbelegung={nw.verteilung.filter((v) => v.schluessel === offenZuordnen.schluessel && !v.hand)}
+          posten={nw.posten}
           onClose={() => setZuordnen(null)}
         />
       ) : null}
@@ -453,61 +455,113 @@ function PostenZeile({ p }: { p: NachweisPosten }) {
 
 /* ------------------------------------------------------------------ */
 
-/** Verzug einer Ausführung von Hand Seiten zuordnen – Tage je Seite mit Pflicht-Grund. */
+/** Tage einer Zuordnung aus dem Eingabefeld: ganze Tage, leer = 0, sonst `null` – umgerechnet wird nichts. */
+function zuordnungsTageLesen(text: string): number | null {
+  const tage = text.trim();
+  if (!tage) return 0;
+  return /^\d+$/.test(tage) && Number(tage) <= 999 ? Number(tage) : null;
+}
+
+/** „Planer 3 AT · Prüfer 2 AT“: Tage je Seite zusammengefasst, wie die Abzeichen der Karte. */
+function seitenText(anteile: Verteilung[]): string {
+  return [...SEITEN, null]
+    .map((s) => ({ name: s ? SEITE_LABEL[s] : 'Seite fehlt', tage: anteile.reduce((n, v) => (v.seite === s ? n + v.tage : n), 0) }))
+    .filter((z) => z.tage > 0)
+    .map((z) => `${z.name} ${z.tage} ${AT}`)
+    .join(' · ');
+}
+
+interface ZuordnenFehler {
+  feld: 'tage' | 'grund';
+  text: string;
+}
+
+/**
+ * Verzug einer Ausführung von Hand Seiten zuordnen – Tage je Seite mit
+ * Pflicht-Grund. „Vorbelegt“ (ohne Zuordnung von Hand) und „Danach“ (mit der
+ * Eingabe) rechnet `verzugVerteilen` wie der Nachweis. Was das Speichern
+ * sperrt, steht am Feld; alles leer stellt die Vorbelegung wieder her.
+ */
 function ZuordnenDialog({
   run,
   a,
   kapazitaet: max,
-  vorbelegung,
+  posten,
   onClose,
 }: {
   run: PlanRun;
   a: NachweisAusfuehrung;
   kapazitaet: number;
-  vorbelegung: { seite: Seite | null; tage: number }[];
+  posten: NachweisPosten[];
   onClose: () => void;
 }) {
   const { verzugZuordnen } = useStore();
   const toast = useToast();
+  // Ohne Zuordnung von Hand schlägt der Grund eines Solls von Hand den Grund seiner Seite vor
+  const [vorschlag] = useState(() => {
+    const seite = a.sollSeite ?? a.seite;
+    return a.verzugZuordnung.length === 0 && a.sollManuell && a.sollGrund && seite ? { seite, grund: a.sollGrund } : null;
+  });
   const [werte, setWerte] = useState<Record<Seite, { tage: string; grund: string }>>(() => {
     const start = Object.fromEntries(SEITEN.map((s) => [s, { tage: '', grund: '' }])) as Record<
       Seite,
       { tage: string; grund: string }
     >;
     for (const z of a.verzugZuordnung) start[z.seite] = { tage: String(z.tage), grund: z.grund };
-    // Ohne Zuordnung von Hand schlägt der Grund eines Solls von Hand den Grund seiner Seite vor
-    const sollSeite = a.sollSeite ?? a.seite;
-    if (a.verzugZuordnung.length === 0 && a.sollManuell && a.sollGrund && sollSeite) {
-      start[sollSeite] = { ...start[sollSeite], grund: a.sollGrund };
-    }
+    if (vorschlag) start[vorschlag.seite].grund = vorschlag.grund;
     return start;
   });
-  const zahl = (s: Seite) => Number(werte[s].tage.replace(/\D/g, '')) || 0;
-  const summe = SEITEN.reduce((n, s) => n + zahl(s), 0);
+  const [geprueft, setGeprueft] = useState(false);
+  const formular = useRef<HTMLDivElement>(null);
   const e = AT;
 
+  const tageVon = (s: Seite) => zuordnungsTageLesen(werte[s].tage);
+  const lesbar = SEITEN.every((s) => tageVon(s) !== null);
+  const anteile = SEITEN.map((s) => ({ seite: s, tage: tageVon(s) ?? 0, grund: werte[s].grund.trim() })).filter((z) => z.tage > 0);
+  const summe = anteile.reduce((n, z) => n + z.tage, 0);
+  const seitenMit = (zuordnung: typeof anteile) =>
+    seitenText(verzugVerteilen(posten, { schluessel: a.schluessel, verzugZuordnung: zuordnung }, false).anteile);
+
+  /** Was das Speichern sperrt – je Seite höchstens eine Meldung, mit dem Feld, zu dem sie gehört. */
+  const fehlerVon = (s: Seite): ZuordnenFehler | null => {
+    const tage = tageVon(s);
+    const grund = werte[s].grund.trim();
+    // Unlesbare Tage meldet das Feld sofort – solange fehlt auch die Zeile „Danach“
+    if (tage === null) return { feld: 'tage', text: 'Bitte ganze Tage von 0 bis 999 angeben.' };
+    if (tage > 0 && !grund) return { feld: 'grund', text: `Bitte einen Grund für ${SEITE_LABEL[s]} angeben.` };
+    // Der vorgeschlagene Grund allein ist keine Eingabe
+    if (tage === 0 && grund && !(s === vorschlag?.seite && grund === vorschlag.grund.trim())) {
+      return { feld: 'tage', text: `Bitte die Tage für ${SEITE_LABEL[s]} angeben oder den Grund leeren.` };
+    }
+    return null;
+  };
+
   const setze = (s: Seite, feld: 'tage' | 'grund', v: string) =>
-    setWerte((alt) => ({ ...alt, [s]: { ...alt[s], [feld]: feld === 'tage' ? v.replace(/\D/g, '') : v } }));
+    setWerte((alt) => ({ ...alt, [s]: { ...alt[s], [feld]: v } }));
 
   const speichern = () => {
-    const fehlt = SEITEN.find((s) => zahl(s) > 0 && !werte[s].grund.trim());
-    if (fehlt) {
-      toast(`Bitte einen Grund für ${SEITE_LABEL[fehlt]} angeben.`);
+    if (SEITEN.some((s) => fehlerVon(s))) {
+      // Erst zeichnen, dann an das erste gekennzeichnete Feld
+      flushSync(() => setGeprueft(true));
+      formular.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
       return;
     }
-    verzugZuordnen(
-      run.id,
-      a.stepId,
-      a.durchlauf,
-      SEITEN.filter((s) => zahl(s) > 0).map((s) => ({ seite: s, tage: zahl(s), grund: werte[s].grund.trim() })),
-    );
+    if (anteile.length === 0) {
+      aufheben();
+      return;
+    }
+    verzugZuordnen(run.id, a.stepId, a.durchlauf, anteile);
     toast('Zuordnung gespeichert.');
     onClose();
   };
 
   const aufheben = () => {
-    verzugZuordnen(run.id, a.stepId, a.durchlauf, []);
-    toast('Zuordnung von Hand aufgehoben – es gilt wieder die Vorbelegung.');
+    if (a.verzugZuordnung.length > 0) {
+      verzugZuordnen(run.id, a.stepId, a.durchlauf, []);
+      toast('Zuordnung von Hand aufgehoben – es gilt wieder die Vorbelegung.');
+    } else {
+      toast('Nichts zugeordnet – es gilt die Vorbelegung.');
+    }
     onClose();
   };
 
@@ -532,13 +586,9 @@ function ZuordnenDialog({
         </>
       }
     >
-      <div className="stack" style={{ gap: 12 }}>
+      <div className="stack" style={{ gap: 12 }} ref={formular}>
         <p className="small muted" style={{ margin: 0 }}>
-          Vorbelegt:{' '}
-          {vorbelegung.length === 0
-            ? '–'
-            : vorbelegung.map((v) => `${v.seite ? SEITE_LABEL[v.seite] : 'Seite fehlt'} ${v.tage} ${e}`).join(', ')}
-          . Von Hand zugeordnete Tage ersetzen die Vorbelegung; der Rest bleibt bei ihr.
+          Vorbelegt: {seitenMit([]) || '–'}. Von Hand zugeordnete Tage ersetzen die Vorbelegung; der Rest bleibt bei ihr.
         </p>
         <div className="pl-zuordnen">
           <span className="pl-zuordnen-kopf">Seite</span>
@@ -550,6 +600,7 @@ function ZuordnenDialog({
               seite={s}
               tage={werte[s].tage}
               grund={werte[s].grund}
+              fehler={geprueft || tageVon(s) === null ? fehlerVon(s) : null}
               onTage={(v) => setze(s, 'tage', v)}
               onGrund={(v) => setze(s, 'grund', v)}
             />
@@ -560,11 +611,10 @@ function ZuordnenDialog({
             Zugeordnet sind {summe} {e}, gezählt werden aber nur {max} {e} – der Überschuss von {summe - max} {e}{' '}
             bleibt unberücksichtigt.
           </Callout>
-        ) : summe > 0 && summe < max ? (
-          <p className="small muted" style={{ margin: 0 }}>
-            {max - summe} {e} bleiben bei der Vorbelegung.
-          </p>
         ) : null}
+        <div className="small" role="status">
+          {lesbar && summe > 0 ? <>Danach: {seitenMit(anteile)}</> : null}
+        </div>
       </div>
     </Modal>
   );
@@ -574,29 +624,47 @@ function ZuordnenZeile({
   seite,
   tage,
   grund,
+  fehler,
   onTage,
   onGrund,
 }: {
   seite: Seite;
   tage: string;
   grund: string;
+  fehler: ZuordnenFehler | null;
   onTage: (v: string) => void;
   onGrund: (v: string) => void;
 }) {
+  const meldungId = useId();
+  const markiert = (feld: ZuordnenFehler['feld']) =>
+    fehler?.feld === feld ? { 'aria-invalid': true, 'aria-describedby': meldungId } : {};
   return (
     <>
       <span>
         <SeiteBadge seite={seite} />
       </span>
-      <TextInput value={tage} onChange={onTage} inputMode="numeric" vorschlag="0" aria-label={`Tage ${SEITE_LABEL[seite]}`} />
+      <TextInput
+        value={tage}
+        onChange={onTage}
+        inputMode="numeric"
+        vorschlag="0"
+        aria-label={`Tage ${SEITE_LABEL[seite]}`}
+        {...markiert('tage')}
+      />
       <span className="pl-zuordnen-grund">
         <TextInput
           value={grund}
           onChange={onGrund}
           placeholder={tage ? 'Grund (Pflicht)' : 'Grund'}
           aria-label={`Grund ${SEITE_LABEL[seite]}`}
+          {...markiert('grund')}
         />
       </span>
+      {fehler ? (
+        <span id={meldungId} className="pll-fehlt col-span-full" role="alert">
+          {fehler.text}
+        </span>
+      ) : null}
     </>
   );
 }
