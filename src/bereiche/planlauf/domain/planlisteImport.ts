@@ -14,7 +14,9 @@
  *   (`neuerIndexStarten`, mit dem Eingang Soll der Zeile). Ein Index, den ein
  *   früherer Planlauf des Eintrags trug, oder ein niedrigerer als der in
  *   KaPlan (`indexVergleich`) ist ein älterer Stand der Liste – er startet
- *   nichts, die Zeile ist nicht vorgewählt (`aelterStand`).
+ *   nichts, die Zeile ist nicht vorgewählt (`aelterStand`). Derselbe Index in
+ *   anderer Schreibweise („2“ statt „02“, „c“ statt „C“) ist keine Änderung,
+ *   KaPlan behält seine (`gleicherIndex`).
  * - `aendern` – Titel, Gewerk, Planungsphase, Eingang Soll oder Datum der
  *   Ausgabe weichen ab (eine leere Zelle ändert nichts; das Gewerk zählt ohne
  *   Groß-/Kleinschreibung), ohne eigenen Lauf auch der Index; oder ein Eintrag
@@ -74,6 +76,9 @@ export function indexVergleich(a: string, b: string): number | null {
   if (/^\d+$/.test(x) && /^\d+$/.test(y)) return Math.sign(Number(x) - Number(y));
   return null;
 }
+
+/** Derselbe Index in gleicher oder anderer Schreibweise („2“ wie „02“, „c“ wie „C“)? */
+const gleicherIndex = (a: string, b: string) => indexVergleich(a, b) === 0;
 
 /**
  * Stelle des höchsten Index in einer Liste (siehe `indexVergleich`; bei
@@ -216,9 +221,9 @@ export function zeileAbgleichen(
   let aelterStand = false;
   const neuIndex = zeile.index.trim();
   const altIndex = (doc.index ?? '').trim();
-  if (doc.kind !== 'paket' && neuIndex && neuIndex !== altIndex) {
+  if (doc.kind !== 'paket' && neuIndex && !gleicherIndex(neuIndex, altIndex)) {
     const label = INDEX_LABEL[doc.kind];
-    const frueher = runs.some((r) => r.documentId === doc.id && !istAktuellerLauf(r) && (r.index ?? '').trim() === neuIndex);
+    const frueher = runs.some((r) => r.documentId === doc.id && !istAktuellerLauf(r) && gleicherIndex(r.index ?? '', neuIndex));
     if (frueher) {
       aelterStand = true;
       hinweise.push(`${label} ${neuIndex} ist ein früherer Stand – KaPlan führt ${label} ${altIndex || 'ohne'}`);
