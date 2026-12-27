@@ -18,7 +18,9 @@
  *
  * Zelle: erledigter Schritt = Ist-Datum (Excel-Datum), offener = Soll-Datum mit
  * dem Zusatz „(Soll)“, übersprungen bzw. nicht im Verlauf = leer. Kommt ein
- * Name in einem Verlauf mehrfach vor, gilt der letzte Schritt mit einem Datum.
+ * Name in einem Verlauf mehrfach vor, gilt der letzte Schritt mit einem Datum –
+ * in verschiedenen Zweigen desselben Blocks, die nebeneinander laufen, geht
+ * dagegen der offene dem erledigten vor (`geltenderTermin`).
  * Endet der Verlauf eines laufenden Laufs in einem Rücksprung (etwa „Nein“ bei
  * der formalen Prüfung), zählt der weitere Weg laut Prognose mit – der nächste
  * Durchlauf und der Standardprozess danach (`prognoseNachVerlauf`), je mit dem
@@ -29,7 +31,17 @@ import { spalte, type Blatt, type Stil, type Zelle } from '../../../shared/xlsx'
 import { pfad } from './engine';
 import { prognoseNachVerlauf, type Ausfuehrung } from './simulation';
 import { EXCEL, berichtBilden, paketDerZeile, projektKopf, type BerichtZeile } from './export';
-import { RUN_STATUS_LABEL, istAktuellerLauf, type AppData, type ID, type PlanRun, type Project, type RunStep } from './types';
+import {
+  RUN_STATUS_LABEL,
+  istAktuellerLauf,
+  type AppData,
+  type ID,
+  type ISODate,
+  type Parallel,
+  type PlanRun,
+  type Project,
+  type RunStep,
+} from './types';
 
 /** Kennspalten wie in der Excel-Kurzfassung. */
 const KENN_KOPF = ['Planpaket', 'Plancode', 'Index/Ausgabe', 'Titel', 'Gewerk'];
@@ -113,11 +125,45 @@ export function terminmatrixBilden(data: AppData, project: Project, auswahl?: Se
   return { spalten, zeilen, weiter };
 }
 
-/** Wert eines Schritts: Ist-Datum, sonst „TT.MM.JJJJ (Soll)“; übersprungen bzw. ohne Datum null. */
-function schrittZelle(s: RunStep, stil: Stil): Zelle | null {
+/** Termin eines Schritts für eine Zelle: das Ist, das Soll eines offenen Schritts oder das der Prognose. */
+interface Termin {
+  art: 'erledigt' | 'offen' | 'prognose';
+  datum: ISODate;
+  parallel: Parallel | null;
+}
+
+/** Termin eines Schritts im Verlauf; übersprungen bzw. ohne Datum null. */
+function terminVon(s: RunStep): Termin | null {
   if (s.status === 'uebersprungen') return null;
-  if (s.status === 'erledigt') return s.istDatum ? { wert: s.istDatum, datum: true, stil } : null;
-  return s.sollDatum ? { wert: `${formatDate(s.sollDatum)} (Soll)`, stil } : null;
+  const erledigt = s.status === 'erledigt';
+  const datum = erledigt ? s.istDatum : s.sollDatum;
+  return datum ? { art: erledigt ? 'erledigt' : 'offen', datum, parallel: s.parallel ?? null } : null;
+}
+
+/**
+ * Welcher Termin gleichnamiger Schritte in der Zelle steht (`termine` in der
+ * Reihenfolge des Verlaufs, danach die Prognose): der letzte. Steht der Name
+ * in verschiedenen Zweigen desselben Blocks, laufen die Schritte nebeneinander,
+ * und keiner darf einen noch offenen verdecken: Dann gilt der offene mit dem
+ * frühesten Soll, ohne offenen das früheste Soll der Prognose, sind alle
+ * erledigt, das späteste Ist – je Zweig weiterhin der letzte.
+ */
+function geltenderTermin(termine: Termin[]): Termin {
+  const letzter = termine[termine.length - 1];
+  const block = letzter.parallel?.block;
+  const imBlock = block ? termine.filter((t) => t.parallel?.block === block) : [];
+  if (new Set(imBlock.map((t) => t.parallel?.zweig)).size < 2) return letzter;
+  for (const art of ['offen', 'prognose', 'erledigt'] as const) {
+    const jeZweig = new Map(imBlock.filter((t) => t.art === art).map((t) => [t.parallel?.zweig, t]));
+    const nachDatum = [...jeZweig.values()].sort((a, b) => a.datum.localeCompare(b.datum));
+    if (nachDatum.length > 0) return art === 'erledigt' ? nachDatum[nachDatum.length - 1] : nachDatum[0];
+  }
+  return letzter;
+}
+
+/** Zelle eines Termins: Ist als Excel-Datum, sonst „TT.MM.JJJJ (Soll)“. */
+function terminZelle({ art, datum }: Termin, stil: Stil): Zelle {
+  return art === 'erledigt' ? { wert: datum, datum: true, stil } : { wert: `${formatDate(datum)} (Soll)`, stil };
 }
 
 /**
@@ -133,13 +179,15 @@ export function terminmatrixBlatt(data: AppData, project: Project, auswahl?: Set
   const zeileVon = ({ zeile, run }: MatrixZeile): Zelle[] => {
     const grund: Stil = run.status === 'abgeschlossen' ? EXCEL.abgeschlossen : EXCEL.laufend;
     const doc = zeile.art === 'lauf' ? zeile.eintrag.doc : zeile.plan;
-    const werte = new Map<string, Zelle>();
-    for (const s of pfad(run.steps)) {
-      const wert = schrittZelle(s, grund);
-      if (wert) werte.set(schrittSchluessel(s.name), wert);
-    }
+    const termine = new Map<string, Termin[]>();
+    const merken = (name: string, termin: Termin | null) => {
+      if (!termin) return;
+      const schluessel = schrittSchluessel(name);
+      termine.set(schluessel, [...(termine.get(schluessel) ?? []), termin]);
+    };
+    for (const s of pfad(run.steps)) merken(s.name, terminVon(s));
     // Nach einem Rücksprung: der weitere Weg mit dem voraussichtlichen Soll
-    for (const a of weiterVon.get(run.id) ?? []) werte.set(schrittSchluessel(a.name), { wert: `${formatDate(a.soll)} (Soll)`, stil: grund });
+    for (const a of weiterVon.get(run.id) ?? []) merken(a.name, { art: 'prognose', datum: a.soll, parallel: a.parallel });
     const zelle = (wert: string | null | undefined): Zelle => ({ wert, stil: grund });
     return [
       zelle(paketDerZeile(data, zeile)?.titel ?? 'ohne Planpaket'),
@@ -147,7 +195,10 @@ export function terminmatrixBlatt(data: AppData, project: Project, auswahl?: Set
       zelle(doc?.index),
       zelle(doc?.titel ?? run.name),
       zelle(doc?.gewerk),
-      ...spalten.map((s) => werte.get(s.schluessel) ?? zelle('')),
+      ...spalten.map((s) => {
+        const gleichnamige = termine.get(s.schluessel);
+        return gleichnamige ? terminZelle(geltenderTermin(gleichnamige), grund) : zelle('');
+      }),
     ];
   };
 
@@ -157,7 +208,7 @@ export function terminmatrixBlatt(data: AppData, project: Project, auswahl?: Set
     [{ wert: projektKopf(project), stil: EXCEL.titel }],
     [
       {
-        wert: `Stand: ${formatDate(today())} · erledigte Schritte mit Ist-Datum, offene mit Soll-Datum „(Soll)“, übersprungene leer`,
+        wert: `Stand: ${formatDate(today())} · erledigte Schritte mit Ist-Datum, offene mit Soll-Datum „(Soll)“, übersprungene leer · gleichnamige Schritte paralleler Zweige: der offene zählt vor dem erledigten`,
         stil: EXCEL.stand,
       },
     ],
