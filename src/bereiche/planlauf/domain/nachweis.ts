@@ -352,7 +352,7 @@ function blockPlan(
         summe += b;
         regelweg.add(s.id);
       }
-      const ziel = b === null ? zielDesEingefuegten(s) : s.typ === 'entscheidung' && s.antworten.length > 0 ? s.antworten[0].ziel : s.naechster;
+      const ziel = b === null ? zielDesEingefuegten(steps, i, st) : s.typ === 'entscheidung' && s.antworten.length > 0 ? s.antworten[0].ziel : s.naechster;
       const f = nachfolger(steps, i, ziel, st);
       i = f.art === 'schritt' ? f.index : undefined;
     }
@@ -934,7 +934,7 @@ export function terminnachweis(
     let f: ReturnType<typeof nachfolger> | null = null;
     for (let n = 0; n < steps.length; n++) {
       const s = steps[i];
-      const ziel = basis && basisFrist(s.id) === null ? zielDesEingefuegten(s) : s.typ === 'entscheidung' && s.antworten.length > 0 ? s.antworten[0].ziel : s.naechster;
+      const ziel = basis && basisFrist(s.id) === null ? zielDesEingefuegten(steps, i, st) : s.typ === 'entscheidung' && s.antworten.length > 0 ? s.antworten[0].ziel : s.naechster;
       f = nachfolger(steps, i, ziel, st);
       if (f.art !== 'schritt' || st.lage[f.index] || !basis || basisFrist(steps[f.index].id) !== null) break;
       i = f.index;
@@ -998,10 +998,25 @@ export function terminnachweis(
   /**
    * Beginn laut Basisplan (Anker), wenn der Lauf mit einem Schritt beginnt, der
    * erst später vor dem ersten eingefügt wurde – sonst null. Nur ohne Eingang
-   * Soll: Mit einem gilt es für den eingefügten Schritt, er zählt dann wie ein erster.
+   * Soll: Mit einem gilt es für den eingefügten Schritt, er zählt dann wie ein erster –
+   * ebenso, wenn schon der Beginn des Basisplans als Nacharbeit zählt (sonst stünde
+   * derselbe Verzug zweimal da).
    */
   const vornEingefuegt = (a: Roh): ISODate | null =>
-    basis && a.basisFrist === null && !a.mitEingangSoll && !eingangSollDesBasisplans(basis, run) ? basis.anker : null;
+    basis && a.basisFrist === null && !a.mitEingangSoll && !eingangSollDesBasisplans(basis, run) && !beginnIstNacharbeit(a.stepId)
+      ? basis.anker
+      : null;
+
+  /** Führt der vorn eingefügte Schritt nur über eine Nacharbeit-Antwort zum ersten Schritt des Basisplans? */
+  const beginnIstNacharbeit = (stepId: ID): boolean => {
+    let i = st.index.get(stepId);
+    for (let n = 0; n < steps.length && i !== undefined; n++) {
+      if (basisFrist(steps[i].id) !== null) return !regel.has(steps[i].id);
+      const f = nachfolger(steps, i, zielDesEingefuegten(steps, i, st), st);
+      i = f.art === 'schritt' ? f.index : undefined;
+    }
+    return false;
+  };
 
   /**
    * Posten eines vor dem ersten eingefügten Schritts: Im Basisplan begann der
