@@ -21,7 +21,7 @@
  * Dialoge merken sich nur IDs und lesen Lauf und Schritt nach jedem
  * Store-Update frisch – der Lauf kommt bei jeder Änderung neu aus `data`.
  */
-import { useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { useMemo, useRef, useState, type MouseEvent } from 'react';
 import {
   ampelFuerSchritt,
   erledigteUebernehmen,
@@ -133,7 +133,7 @@ import { PlanDialog } from './Plaene';
 import { EmailDialog } from '../../components/EmailDialog';
 import { SammelErinnern } from '../../components/SammelErinnern';
 import { anEigenePerson, eigenerVersandschritt, uebergabeRegeln } from '../../domain/mailRegeln';
-import { DOPPELKLICK_SPERRE_MS, antwortWeg, useSchrittStatus } from '../../components/SchrittStatus';
+import { DOPPELKLICK_SPERRE_MS, antwortWeg, ohneTastenwiederholung, useSchrittStatus } from '../../components/SchrittStatus';
 import { PruefberichtDialog } from '../../components/PruefberichtDialog';
 import { pruefberichtMoeglich } from '../../domain/pruefbericht';
 import { LaufSchritte } from '../../components/AblaufVorschau';
@@ -185,14 +185,6 @@ function alteFassung(run: PlanRun, vorlage: ProcessTemplate | undefined): boolea
 function fertigAm(s: Pick<RunStep, 'istDatum' | 'eingangIst'>): string | null {
   return [s.istDatum, s.eingangIst].filter((x): x is string => Boolean(x)).sort().pop() ?? null;
 }
-
-/**
- * Eine gehaltene Eingabetaste erledigte sonst Schritt um Schritt – der Fokus geht jeweils an den
- * nächsten Knopf. Jeder Tastendruck zählt einmal.
- */
-const ohneTastenwiederholung = (e: KeyboardEvent<HTMLElement>) => {
-  if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
-};
 
 export function PlanlaufDetail({
   project,

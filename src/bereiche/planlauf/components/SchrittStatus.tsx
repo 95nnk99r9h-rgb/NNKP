@@ -19,7 +19,7 @@
  * ersten Antwort. Verschwindet die Zeile danach aus ihrer Liste, hält
  * `fokusInListeHalten` (src/shared/fokus.ts) den Tastaturfokus in der Liste.
  */
-import { useRef, useState, type MouseEvent } from 'react';
+import { useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { addDays, formatDate, today, wochentag, type ISODate } from '../../../shared/dates';
 import { relativText, zeitrahmen } from '../domain/zaehlweise';
 import { aenderungenAufLauf, braucheNachweis, schrittStatusSetzen, type Abschluss } from '../domain/abschluss';
@@ -57,6 +57,14 @@ export interface ErledigenWahl {
 
 /** So lange nach einem Abschluss zählt ein weiterer Klick als zweiter Klick eines Doppelklicks. */
 export const DOPPELKLICK_SPERRE_MS = 1000;
+
+/**
+ * Eine gehaltene Eingabetaste erledigte sonst Schritt um Schritt – der Fokus geht jeweils an den
+ * nächsten Knopf. Jeder Tastendruck zählt einmal.
+ */
+export const ohneTastenwiederholung = (e: KeyboardEvent<HTMLElement>) => {
+  if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
+};
 
 /** Ein offener Dialog „Schritt erledigen“ bzw. „… erfassen“. */
 interface DialogStand {
@@ -112,6 +120,14 @@ export function useSchrittStatus({
   };
   const klicksFreigeben = () => {
     geoeffnet.current = -Infinity;
+  };
+  /** Die Taste, die den Dialog geöffnet hat, wird noch gehalten – sie schließt ihn nicht gleich ab. */
+  const gehalteneTasteAbfangen = (e: KeyboardEvent<HTMLElement>) => {
+    if (!e.repeat) klicksFreigeben();
+    else if (geoeffnet.current > -Infinity) {
+      ohneTastenwiederholung(e);
+      e.stopPropagation();
+    }
   };
 
   /**
@@ -199,7 +215,7 @@ export function useSchrittStatus({
     <div
       style={{ display: 'contents' }}
       onClickCapture={zweitenKlickAbfangen}
-      onKeyDownCapture={klicksFreigeben}
+      onKeyDownCapture={gehalteneTasteAbfangen}
       onInputCapture={klicksFreigeben}
     >
       {dialog && dialogLauf && dialogStep ? (
@@ -226,6 +242,32 @@ export type SchrittStatusAktionen = ReturnType<typeof useSchrittStatus>;
 /** Stufe des Menüs am Haken. */
 type Stufe = { art: 'schritt' } | { art: 'antwort'; stepId: ID } | { art: 'datum'; stepId: ID; antwortId?: ID };
 
+/** Zweiter Klick eines Doppelklicks am Haken: so kurz nach dem vorigen und so nah daran (Pixel). */
+const DOPPELKLICK_MS = 500;
+const DOPPELKLICK_WEITE = 10;
+
+/**
+ * Nach einem Klick am Haken oder in seinem Menü: Der zweite Klick eines Doppelklicks geht ins
+ * Leere. Abgefangen wird am Fenster – er kann auch neben die nächste Stufe des Menüs oder, nach
+ * der letzten, auf die Zeile darunter treffen.
+ */
+const zweitenKlickVerwerfen = (klick: MouseEvent) => {
+  // Mit der Tastatur ausgelöst: ohne Stelle, jeder Druck zählt
+  if (klick.detail === 0) return;
+  const { clientX, clientY } = klick;
+  const zeit = klick.timeStamp;
+  const verwerfen = (e: globalThis.MouseEvent) => {
+    if (e.timeStamp <= zeit || e.timeStamp - zeit >= DOPPELKLICK_MS) return;
+    if (Math.hypot(e.clientX - clientX, e.clientY - clientY) > DOPPELKLICK_WEITE) return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  const arten = ['pointerdown', 'mousedown', 'click'] as const;
+  arten.forEach((art) => window.addEventListener(art, verwerfen, true));
+  // Reichlich später: Auch ein Klick, der während des Neuzeichnens wartete, zählt nach seiner Zeit
+  setTimeout(() => arten.forEach((art) => window.removeEventListener(art, verwerfen, true)), 4 * DOPPELKLICK_MS);
+};
+
 /** Datum mit kurzem Wochentag: „Do, 03.12.2026“. */
 const mitWochentag = (iso: ISODate) => `${wochentag(iso)}, ${formatDate(iso)}`;
 
@@ -241,6 +283,10 @@ const mitWochentag = (iso: ISODate) => `${wochentag(iso)}, ${formatDate(iso)}`;
  * `aktionen` (useSchrittStatus der Seite, die auch die Dialoge zeigt). Ein Knopf
  * für einen wie für mehrere Schritte: Er bleibt dasselbe Element, und der
  * Fokus kehrt zu ihm zurück (AufklappMenue).
+ *
+ * Die Stufen des Menüs folgen an derselben Stelle aufeinander: Der zweite Klick
+ * eines Doppelklicks und eine gehaltene Taste wählen deshalb nicht in der
+ * nächsten Stufe weiter; ein zügiger Klick an anderer Stelle zählt.
  */
 export function ErledigtButton({
   runId,
@@ -350,7 +396,12 @@ export function ErledigtButton({
   }
 
   return (
-    <span className="pl-haken" onClick={(e) => e.stopPropagation()}>
+    <span
+      className="pl-haken"
+      onClick={(e) => e.stopPropagation()}
+      onClickCapture={zweitenKlickVerwerfen}
+      onKeyDownCapture={ohneTastenwiederholung}
+    >
       <button
         ref={knopf}
         type="button"
