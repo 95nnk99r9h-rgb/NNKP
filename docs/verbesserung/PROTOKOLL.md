@@ -3,6 +3,24 @@
 Neueste Runde oben. Je Runde: Datum, Schwerpunkt, Befunde (gemeldet / bestätigt), umgesetzte Punkte
 mit den Noten der beiden Abnahmen, Zurückgenommenes mit Grund, Pull Request.
 
+## Runde 6 – 27.12.2026
+
+**Schwerpunkt:** E-Mails und Funktionen-Import (aus dem Backlog, ohne neue Tests).
+
+**Befunde:** keine neuen gemeldet; umgesetzt sind zwei bestätigte Punkte aus Runde 5.
+
+| Umgesetzt | Code | Nutzer |
+| --- | --- | --- |
+| „Zuletzt erinnert“ zählt nur Erinnerungen und Mahnungen; Fristenliste, Planlauf, Protokoll und Chronik nennen die Art der E-Mail (Nr. 63) | 5 | 5 |
+| Versandliste mit Index bzw. Ausgabe je Unterlage, beim Verzeichnis auch in `{{liste}}` „Ausgabe“ (Nr. 65) | 4 | 5 |
+
+**Nachgebessert:** zwei Kleinigkeiten (Beispiel von `{{plan.index}}`, eine Stelle im Inventar).
+
+**Zurückgenommen:** Funktionen-Import, Wahl „dieselbe oder neue Person“ (Nr. 62; Code 3, Nutzer 5). Nach
+zwei Nachbesserungen teilte der Import volle Namen aus der Spalte „Name“ noch immer teils falsch in Vor-
+und Nachname („Becker, Markus“, „Anna von Berg“). Der Import verhält sich wie vor der Runde; der Punkt
+kommt mit einfacherem Ansatz als erster in Runde 7. **Offen:** Backlog Nr. 81 neu.
+
 ## Runde 5 – 27.12.2026
 
 **Schwerpunkt:** Übersicht, Fristen und Erinnerungen, E-Mails.
