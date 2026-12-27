@@ -651,7 +651,8 @@ Feiertage … und …“; die verschobenen Soll-Termine stehen dort nie.
   zweistellig getipptes Jahr (im Feld „0027“) wird zu 20JJ (`jahrhundertErgaenzen` in
   `src/shared/dates.ts`) – beim Verlassen des Feldes, bei Enter und bei Tab, nicht beim Tippen.
   Verlässt ein Mausklick das Feld, geschieht es beim Loslassen der Taste vor dem `click`
-  (`beimVerlassen`), spätestens nach 500 ms.
+  (`beimVerlassen`), spätestens nach 500 ms; über einem gesperrten Knopf schon bei `pointerup`, damit
+  dieser Klick zählt.
 * **Dialoge** (alle Bereiche; `Modal` in `src/shared/ui.tsx`, `role="dialog"` mit
   `aria-modal` und `aria-labelledby` auf den Titel; der Fuß `.modal-footer` bricht
   bei vielen oder langen Knöpfen um, `flex-wrap` in `src/shared/global.css`): Beim Öffnen behält ein Feld mit
