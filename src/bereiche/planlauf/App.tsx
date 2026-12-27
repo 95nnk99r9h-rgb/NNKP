@@ -76,7 +76,7 @@ export function App() {
 
   // Ohne Markierung zeigen Übersicht und Fristenliste alle Projekte (sichtbareProjekte)
   const keinesMarkiert = !markierte.some((p) => p.markiert);
-  const kopf = kopfzeile(route, projekt?.name, lauf?.name, keinesMarkiert, projekt?.nummer);
+  const kopf = kopfzeile(route, projekt?.name, lauf?.name, keinesMarkiert, projekt?.nummer, { gezeigt: markierte.length, alle: aktiveAnzahl });
 
   return (
     <div className={`app ${leiste.eingeklappt ? 'leiste-zu' : ''}`}>
@@ -426,10 +426,18 @@ function kopfzeile(
   laufName?: string,
   keinesMarkiert = false,
   projektNummer?: string,
+  /** Projekte in der Übersicht und alle nicht archivierten – fehlen welche, sagt es die Unterzeile. */
+  anzahl = { gezeigt: 0, alle: 0 },
 ): { titel: string; sub?: string } {
   switch (route.view) {
     case 'dashboard':
-      return { titel: 'Übersicht', sub: 'Alle Projekte auf einen Blick' };
+      return {
+        titel: 'Übersicht',
+        sub:
+          anzahl.gezeigt < anzahl.alle
+            ? `${anzahl.gezeigt} von ${anzahl.alle} Projekten – nur markierte`
+            : 'Alle Projekte auf einen Blick',
+      };
     case 'fristen':
       return {
         titel: 'Fristen & Erinnerungen',
