@@ -427,7 +427,7 @@ export function terminnachweis(
   const anfang = new Set<ID>(
     steps.length === 0 ? [] : st.lage[0] ? st.lage[0].block.zweige.map((z) => steps[z[0]].id) : [steps[0].id],
   );
-  // Trat ein neuer Index an die Stelle des Laufs, gilt das Eingang Soll von damals (eingangSollFest)
+  // Nach einem Abbruch oder neuen Index gilt das Eingang Soll von damals (eingangSollFest)
   const eingangSoll = eingangSollDesLaufs(run, doc);
   const seiteOffen = (s: Pick<RunStep, 'roleName'>) => seiteFuerSchritt(s.roleName, rollen, gewerk);
   /** Person mit Firma (personMitFirma) – Momentaufnahme `name`, sonst der heutige Name. */

@@ -989,10 +989,11 @@ export interface PlanRun {
    */
   ersetztDurch?: ErsetztDurch | null;
   /**
-   * Eingang Soll des Eintrags in dem Augenblick, in dem ein neuer Index bzw. eine
-   * neue Ausgabe (oder ein Neustart) an die Stelle dieses Laufs trat – das
-   * Eingang Soll des Eintrags gilt danach nur noch für den neuen Lauf. Fehlt =
-   * es gilt das des Eintrags (eingangSollDesLaufs).
+   * Eingang Soll des Eintrags in dem Augenblick, in dem der Lauf abgebrochen
+   * wurde (jede Abbruchart) oder ein neuer Index bzw. eine neue Ausgabe an seine
+   * Stelle trat – ein später geändertes des Eintrags gilt nicht mehr für ihn.
+   * null = er hatte keines; fehlt (nicht beendet oder in einer früheren Fassung
+   * abgebrochen) = es gilt das des Eintrags (eingangSollDesLaufs).
    */
   eingangSollFest?: ISODate | null;
   /**
@@ -1049,7 +1050,7 @@ export function neuerIndexVon(run: Pick<PlanRun, 'abbruchNeuerIndex' | 'ersetztD
 
 /**
  * Eingang Soll, das für einen Lauf gilt: das des Eintrags – außer bei einem
- * Lauf, an dessen Stelle ein anderer trat (eingangSollFest).
+ * abgebrochenen oder durch einen neuen Index ersetzten Lauf (eingangSollFest).
  */
 export function eingangSollDesLaufs(
   run: Pick<PlanRun, 'eingangSollFest'>,
