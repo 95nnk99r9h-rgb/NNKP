@@ -1,15 +1,9 @@
 {
- "at": "2026-12-27T03:52:44Z",
+ "at": "2026-12-27T03:56:23Z",
  "runde": 3,
  "phase": "Umsetzen",
  "stufe": 4,
  "aktiv": [
-  {
-   "name": "einstufer",
-   "mit": "pruefer-befunde",
-   "tut": "stuft 17 Punkte ein",
-   "seit": "2026-12-27T03:52:44Z"
-  },
   {
    "name": "abnahme-code",
    "mit": "entwickler-schwer",
@@ -24,6 +18,12 @@
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T03:56:23Z",
+   "von": "einstufer",
+   "an": "chef",
+   "text": "17 Punkte eingestuft"
+  },
   {
    "zeit": "2026-12-27T03:52:44Z",
    "von": "chef",
@@ -89,12 +89,6 @@
    "von": "abnahme-nutzer",
    "an": "chef",
    "text": "bestanden: 5, 4, 5"
-  },
-  {
-   "zeit": "2026-12-27T03:05:13Z",
-   "von": "abnahme-code",
-   "an": "chef",
-   "text": "alle drei: 4 von 5"
   }
  ],
  "ergebnis": ""
