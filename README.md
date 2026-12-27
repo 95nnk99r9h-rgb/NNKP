@@ -872,7 +872,7 @@ Frist. Stehen in parallelen Zweigen mehrere Schritte an, nennt die Zeile den dri
 „+n parallel“; Erinnern und Erledigt-Haken fragen dann in einem Menü nach dem Schritt („Welcher
 Schritt ist erledigt?“ bzw. „Erinnerung zu welchem Schritt?“). Status, Filter und Suche
 berücksichtigen alle anstehenden Schritte. **Suche und Gewerkfilter finden auch Pläne, die im
-Planlauf ihres Verzeichnisses mitlaufen** (Nummer, Titel, Index, Gewerk): Die Liste zeigt dann
+Planlauf ihres Verzeichnisses mitlaufen** (Nummer, Titel, Index, Gewerk – ohne eigenes das des Verzeichnisses): Die Liste zeigt dann
 dessen Zeile.
 
 Der **Erledigt-Haken** ist in der Planlaufliste, in *Meine To-Dos* der Übersicht und in der
@@ -911,7 +911,8 @@ die Treffer blau hinterlegt. Trifft die Suche nur das Verzeichnis selbst, bleibt
 Hand zuklappt, bleibt zu, bis sich der Filter ändert. Darunter stehen die Pläne – mitlaufend mit **Herauslösen …**,
 herausgelöst mit eigenem Schritt und Status. Ein Verzeichnis mit Plänen einzeln erscheint als
 zusammenfassende Zeile mit **Bündeln …**. Abgebrochene Läufe stehen gesammelt am Ende unter einer
-eigenen, zunächst zugeklappten Zeile **Abgebrochen**.
+eigenen, zunächst zugeklappten Zeile **Abgebrochen**; treffen Suche und Filter nur abgebrochene
+Läufe, steht sie offen.
 
 **Mehrfachauswahl:** Über die Kästchen-Spalte lassen sich Planläufe wählen – Planpaket, *Ohne
 Planpaket*, Verzeichnis und Kopfzeile wählen ihren Inhalt, abgebrochene Läufe sind nicht wählbar.
@@ -1333,8 +1334,10 @@ gültig. Filter und Gliederung der Listen stellt *Zurück* nicht wieder her.
 * Ein Soll-Termin kann **manuell festgesetzt** werden und bildet dann die Basis für alle folgenden
   Schritte. Liegt er vor dem Eingang des Schritts, bleibt er ebenso stehen; die Prognose rechnet dann
   ab dem Eingang, und am Schritt und unter *Anpassen* steht „Soll liegt vor dem voraussichtlichen
-  Eingang (…)“ (steht der Schritt schon an, „… vor dem Eingang (…)“). Er bleibt auch stehen, solange der Schritt nicht im aktuellen Verlauf liegt (andere
-  Antwort, abgeschnittener Zweig), und gilt, sobald der Schritt erreicht wird. Ein Soll von Hand
+  Eingang (…)“ (steht der Schritt schon an, „… vor dem Eingang (…)“). Im Terminnachweis zählt es an einem noch
+  nicht begonnenen Schritt ebenso erst ab dem Eingang; sobald er ansteht, zählt das Soll, wie es
+  eingetragen ist – wie „überfällig“ in den Listen. Er bleibt auch stehen, solange der Schritt nicht
+  im aktuellen Verlauf liegt (andere Antwort, abgeschnittener Zweig), und gilt, sobald der Schritt erreicht wird. Ein Soll von Hand
   ist **keine Abweichung** vom Workflow. Dazu lässt sich freiwillig ein **Grund** angeben: Er
   steht im Änderungsprotokoll, am Soll („(von Hand: …)“) und im Posten *Soll von Hand* des
   Terminnachweises; diesen Posten belegt die Seite der Funktion vor, und in *Verzug zuordnen* ist
@@ -1640,8 +1643,8 @@ die Liste mit genau den Schritten, die sie zählen.
   erinnert“); daneben **Filter zurücksetzen**. Die Suche findet alles, was die Zeile zeigt –
   Schritt, Planlauf, Plannummer und -titel, Projektnummer und -name, Funktion, Gewerk, Person und
   Firma –, dazu Nummer, Titel und Index der Pläne, die im Planlauf eines Verzeichnisses mitlaufen;
-  auch *Gewerk* trifft sie. Passt eine Zeile nur über solche Pläne, nennt sie den ersten („mit
-  NK-KIB-EÜ-001-GR“, bei mehreren „… und 2 weitere“). Ohne Treffer heißt es „Kein Schritt gefunden“.
+  auch *Gewerk* trifft sie (ein Plan ohne Gewerk zählt zu dem seines Verzeichnisses). Passt eine Zeile nur über solche Pläne, nennt sie den ersten („mit
+  NK-KIB-EÜ-001-GR“, bei mehreren „… und 2 weiteren“). Ohne Treffer heißt es „Kein Schritt gefunden“.
 * Jede Zeile nennt Schritt und Planlauf (mit Projektnummer, wenn nicht nach Projekt gegliedert),
   Funktion mit Seite und Person, Gewerk, Soll-Termin mit Abstand in Arbeitstagen
   („5 Arbeitstage überfällig“, „in 3 Arbeitstagen“), Status und die letzte vorbereitete E-Mail;
