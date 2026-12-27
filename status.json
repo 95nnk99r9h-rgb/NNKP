@@ -1,26 +1,14 @@
 {
- "at": "2026-12-27T03:30:38Z",
+ "at": "2026-12-27T03:45:50Z",
  "runde": 3,
- "phase": "Testen",
- "stufe": 1,
+ "phase": "Prüfen",
+ "stufe": 2,
  "aktiv": [
   {
-   "name": "tester-planlaufmanager",
+   "name": "pruefer-befunde",
    "mit": "chef",
-   "tut": "testet Planlisten",
-   "seit": "2026-12-27T03:30:38Z"
-  },
-  {
-   "name": "tester-projektleiter",
-   "mit": "chef",
-   "tut": "testet Übersichten",
-   "seit": "2026-12-27T03:30:38Z"
-  },
-  {
-   "name": "tester-einsteiger",
-   "mit": "chef",
-   "tut": "testet Handy und Import",
-   "seit": "2026-12-27T03:30:38Z"
+   "tut": "stellt 17 Befunde nach",
+   "seit": "2026-12-27T03:45:50Z"
   },
   {
    "name": "entwickler-schwer",
@@ -30,6 +18,18 @@
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-27T03:45:50Z",
+   "von": "chef",
+   "an": "pruefer-befunde",
+   "text": "17 Punkte zum Prüfen"
+  },
+  {
+   "zeit": "2026-12-27T03:45:50Z",
+   "von": "tester",
+   "an": "chef",
+   "text": "20 Befunde gemeldet"
+  },
   {
    "zeit": "2026-12-27T03:30:38Z",
    "von": "chef",
@@ -89,18 +89,6 @@
    "von": "entwickler-schwer",
    "an": "abnahme-code",
    "text": "Mangel behoben"
-  },
-  {
-   "zeit": "2026-12-27T02:58:09Z",
-   "von": "chef",
-   "an": "entwickler-schwer",
-   "text": "zur Nacharbeit"
-  },
-  {
-   "zeit": "2026-12-27T02:58:09Z",
-   "von": "abnahme-code",
-   "an": "chef",
-   "text": "Mangel gefunden"
   }
  ],
  "ergebnis": ""
