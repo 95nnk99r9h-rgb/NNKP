@@ -59,6 +59,7 @@ import { umbenennungsTexte, vorlageMitProjektnamen } from '../../domain/bestand'
 import { standardAntworten } from '../../domain/workflowGraph';
 import { versandSchrittVor } from '../../domain/email';
 import { wiederOeffnenArt, type Aenderung, type WiederOeffnenArt } from '../../domain/abschluss';
+import { ENTFAELLT_ABGEBROCHEN, sollNachAbbruch } from '../../domain/export';
 import { freigabeVon, hatFreigabeschritt, terminnachweis } from '../../domain/nachweis';
 import {
   basisVerzugText,
@@ -364,7 +365,9 @@ export function PlanlaufDetail({
       imVerlauf &&
       (verlauf.vorgaenger.get(step.id) ?? []).length === 0 &&
       (step.durchlauf ?? 1) === 1;
-    const kuenftig = !erledigt && !istAktiv;
+    // Offene Schritte eines abgebrochenen Laufs entfallen – mit Soll nur, wenn es feststand
+    const entfaellt = !erledigt && run.status === 'abgebrochen';
+    const kuenftig = !erledigt && !istAktiv && !entfaellt;
     const verzugJetzt = istAktiv ? verzugBisHeute(step, rahmen) : 0;
     const abweichung = erledigt && step.sollDatum && step.istDatum ? tage(step.sollDatum, step.istDatum, rahmen) : 0;
     const erinnerungen = (step.erinnerungen ?? []).filter(
@@ -401,7 +404,7 @@ export function PlanlaufDetail({
           </span>
           <span className={kuenftig ? 'pl-voraussichtlich' : ''}>
             Soll: {kuenftig ? 'voraussichtlich ' : ''}
-            <b>{formatDate(step.sollDatum)}</b>
+            <b>{formatDate(entfaellt ? sollNachAbbruch(step) : step.sollDatum)}</b>
             {step.sollManuell ? (step.sollGrund ? ` (von Hand: ${step.sollGrund})` : ' (von Hand)') : ''}
           </span>
           {erledigt || step.istDatum ? (
@@ -557,6 +560,8 @@ export function PlanlaufDetail({
     const ampel = ampelFuerSchritt(step, vorlauf, istAktiv);
     const erledigt = istErledigt(step);
     const uebersprungen = step.status === 'uebersprungen';
+    const entfaellt = !erledigt && run.status === 'abgebrochen';
+    const festesSoll = entfaellt ? sollNachAbbruch(step) : null;
     // Eingeklappt: Ist bzw. „Übersprungen am …“, an der formalen Prüfung der Tag des Prüfberichts
     const kurzInfo = erledigt
       ? [
@@ -569,13 +574,15 @@ export function PlanlaufDetail({
         ]
           .filter(Boolean)
           .join(' · ')
-      : imVerlauf && step.sollDatum
-        ? `Soll voraussichtlich ${formatDate(step.sollDatum)}`
-        : (step.historie ?? []).length > 0
-          ? `${step.historie.length} frühere${step.historie.length === 1 ? 'r' : ''} Durchl${step.historie.length === 1 ? 'auf' : 'äufe'}`
-          : step.pruefberichtErstellt
-            ? `Prüfbericht erstellt am ${formatDate(step.pruefberichtErstellt)}`
-            : '';
+      : imVerlauf && entfaellt
+        ? [festesSoll ? `Soll ${formatDate(festesSoll)}` : '', ENTFAELLT_ABGEBROCHEN].filter(Boolean).join(' · ')
+        : imVerlauf && step.sollDatum
+          ? `Soll voraussichtlich ${formatDate(step.sollDatum)}`
+          : (step.historie ?? []).length > 0
+            ? `${step.historie.length} frühere${step.historie.length === 1 ? 'r' : ''} Durchl${step.historie.length === 1 ? 'auf' : 'äufe'}`
+            : step.pruefberichtErstellt
+              ? `Prüfbericht erstellt am ${formatDate(step.pruefberichtErstellt)}`
+              : '';
     // Anstehende Schritte sind stets offen; erledigte und künftige bleiben auf
     // Titel und Nummer reduziert und lassen sich per Klick aufklappen.
     const dauerhaftOffen = istAktiv && !beendet;
@@ -633,7 +640,13 @@ export function PlanlaufDetail({
             {details ? (
               <>
                 <StepTypBadge typ={step.typ} />
-                {step.status === 'uebersprungen' ? <Badge>Übersprungen</Badge> : <AmpelBadge ampel={ampel} />}
+                {uebersprungen ? (
+                  <Badge>Übersprungen</Badge>
+                ) : entfaellt ? (
+                  <Badge>{ENTFAELLT_ABGEBROCHEN}</Badge>
+                ) : (
+                  <AmpelBadge ampel={ampel} />
+                )}
                 {step.abweichung ? <Badge ton="orange">Abweichung</Badge> : null}
                 {(step.durchlauf ?? 1) > 1 ? <Badge ton="purple">{step.durchlauf}. Durchlauf</Badge> : null}
               </>

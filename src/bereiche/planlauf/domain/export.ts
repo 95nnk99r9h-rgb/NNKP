@@ -713,7 +713,6 @@ function langSchritte(data: AppData, project: Project, run: PlanRun, doc: PlanDo
     // feststand, und ein Soll dazu bzw. eines von Hand. (Ein abgeschlossener Lauf hat im
     // Verlauf nur erledigte Schritte; nie erreichte stehen wie bei jedem Lauf nicht im Verlauf.)
     const entfaellt = !erledigt && run.status === 'abgebrochen';
-    const sollFest = Boolean(step.eingangIst) || step.sollManuell;
     const info = erledigt ? step.abschlussInfo : null;
     const antwort = step.antworten.find((a) => a.id === step.gewaehlteAntwortId);
     const status = schrittStatus(step, vorlauf, steht);
@@ -734,7 +733,7 @@ function langSchritte(data: AppData, project: Project, run: PlanRun, doc: PlanDo
       frist: step.fristTage,
       eingang: entfaellt && !step.eingangIst ? null : step.eingangDatum,
       eingangPrognose: !entfaellt && !step.eingangIst && step.eingangDatum !== null,
-      soll: entfaellt && !sollFest ? null : step.sollDatum,
+      soll: entfaellt ? sollNachAbbruch(step) : step.sollDatum,
       sollPrognose: !entfaellt && !erledigt && !steht && !step.sollManuell && step.sollDatum !== null,
       ist: step.istDatum,
       verzug: erledigt
@@ -928,8 +927,17 @@ function mitAntwort(status: string, antwort: string | null | undefined): string 
   return antwort ? `${status} mit „${antwort}“` : status;
 }
 
-/** Status eines offenen Schritts in einem abgebrochenen Lauf (Langfassung) – statt einer Ampel. */
+/** Status eines offenen Schritts in einem abgebrochenen Lauf (Langfassung, Planlauf) – statt einer Ampel. */
 export const ENTFAELLT_ABGEBROCHEN = 'Entfällt (Planlauf abgebrochen)';
+
+/**
+ * Soll eines offenen Schritts in einem abgebrochenen Lauf (Langfassung, Planlauf):
+ * nur ein festes – zu einem Eingang, der schon feststand, oder von Hand –, kein
+ * voraussichtliches.
+ */
+export function sollNachAbbruch(step: Pick<RunStep, 'eingangIst' | 'sollManuell' | 'sollDatum'>): ISODate | null {
+  return step.eingangIst || step.sollManuell ? step.sollDatum : null;
+}
 
 /**
  * Status eines Schritts im Export: erledigt bzw. übersprungen, sonst die Ampel
