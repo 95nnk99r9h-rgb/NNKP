@@ -37,6 +37,7 @@ import {
   rolleDesGewerks,
   rolleFuerSchritt,
   seiteFuerSchritt,
+  sollVorEingang,
   verlaufDerKette,
   vorlagenSchritte,
   type Verlauf,
@@ -179,6 +180,17 @@ function alteFassung(run: PlanRun, vorlage: ProcessTemplate | undefined): boolea
   if (run.steps.some((s) => !s.abweichung && !imWorkflow.has(merkmal(s)))) return true;
   const namen = new Set(run.steps.map((s) => norm(s.name)));
   return vorlage.steps.some((s) => !namen.has(norm(s.name)));
+}
+
+/**
+ * Hinweis an einem offenen Schritt, dessen Soll von Hand vor seinem Eingang
+ * liegt (`sollVorEingang`) – sonst leer. Das Soll bleibt, die Prognose rechnet
+ * ab dem Eingang; „voraussichtlich“, solange dieser noch bevorsteht.
+ */
+function sollVorEingangText(step: Pick<RunStep, 'status' | 'sollDatum' | 'eingangDatum' | 'eingangIst'>): string {
+  const eingang = sollVorEingang(step);
+  if (!eingang) return '';
+  return `Soll liegt vor dem ${step.eingangIst && eingang <= today() ? '' : 'voraussichtlichen '}Eingang (${formatDate(eingang)})`;
 }
 
 /** Abschluss eines Schritts: das spätere von Ist und Eingang (siehe recalcSollDaten). */
@@ -381,6 +393,7 @@ export function PlanlaufDetail({
     // Offene Schritte eines abgebrochenen Laufs entfallen – mit Soll nur, wenn es feststand
     const entfaellt = !erledigt && run.status === 'abgebrochen';
     const kuenftig = !erledigt && !istAktiv && !entfaellt;
+    const sollHinweis = entfaellt ? '' : sollVorEingangText(step);
     const verzugJetzt = istAktiv ? verzugBisHeute(step, rahmen) : 0;
     const abweichung = erledigt && step.sollDatum && step.istDatum ? tage(step.sollDatum, step.istDatum, rahmen) : 0;
     const erinnerungen = (step.erinnerungen ?? []).filter(
@@ -420,6 +433,7 @@ export function PlanlaufDetail({
             <b>{formatDate(entfaellt ? sollNachAbbruch(step) : step.sollDatum)}</b>
             {step.sollManuell ? (step.sollGrund ? ` (von Hand: ${step.sollGrund})` : ' (von Hand)') : ''}
           </span>
+          {sollHinweis ? <span className="pl-soll-warnung">{sollHinweis}</span> : null}
           {erledigt || step.istDatum ? (
             <span>
               Ist: <b>{formatDate(step.istDatum)}</b>
@@ -666,7 +680,12 @@ export function PlanlaufDetail({
                 {(step.durchlauf ?? 1) > 1 ? <Badge ton="purple">{step.durchlauf}. Durchlauf</Badge> : null}
               </>
             ) : (
-              <span className="small tertiary">{kurzInfo}</span>
+              <>
+                <span className="small tertiary">{kurzInfo}</span>
+                {!entfaellt && sollVorEingangText(step) ? (
+                  <span className="pl-soll-warnung">{sollVorEingangText(step)}</span>
+                ) : null}
+              </>
             )}
           </div>
           {details ? schrittDetails(step, istAktiv, imVerlauf) : null}
@@ -1896,6 +1915,15 @@ function SchrittDialog({
   const wieder = step ? wiedereingang(step, verlauf, run.steps) : null;
   const eingangJetzt = form.eingangIst || step?.eingangIst || '';
   const istVorEingang = erledigt && Boolean(form.istDatum) && Boolean(eingangJetzt) && form.istDatum < eingangJetzt;
+  // Ein Soll von Hand vor dem Eingang bleibt möglich – der Hinweis sagt es schon beim Eintragen
+  const sollHinweis =
+    step && form.sollManuell && form.sollDatum
+      ? sollVorEingangText({
+          ...step,
+          sollDatum: form.sollDatum,
+          eingangDatum: eingangAenderbar && form.eingangIst ? form.eingangIst : step.eingangDatum,
+        })
+      : '';
   // Nachfolger, deren Eingang dem bisherigen Ist entsprach (Rückfrage beim Ändern des Ist)
   const nachfolgerMitAltemIst =
     step && erledigt && step.istDatum
@@ -2371,6 +2399,7 @@ function SchrittDialog({
                   type="date"
                   aria-label="Soll-Termin"
                 />
+                {sollHinweis ? <div className="pl-soll-warnung" style={{ marginTop: 6 }}>{sollHinweis}</div> : null}
               </div>
             ) : null}
           </Field>

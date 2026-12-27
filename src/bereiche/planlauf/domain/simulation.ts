@@ -35,6 +35,7 @@ export interface SimulationsLauf {
   /**
    * Stichtag: Offene Schritte enden frühestens an diesem Tag (Prognose ab dem
    * Ist-Stand). Ohne Stichtag endet jeder Schritt genau an seinem Soll (Planung).
+   * Vor seinem Eingang endet keiner – auch nicht mit einem früheren Soll von Hand.
    */
   heute?: ISODate | null;
 }
@@ -85,8 +86,8 @@ export interface Simulation {
  * Simuliert einen Lauf bis zum Abschluss.
  *
  * Wiederholt: von den anstehenden Schritten wird der mit dem frühesten
- * Termin `max(Soll, heute)` erledigt, mit Ist = diesem Termin (ohne `heute`:
- * Ist = Soll). Antwort einer Entscheidung: `antwortFuer(stepId, durchlauf)`,
+ * Termin `max(Soll, Eingang, heute)` erledigt, mit Ist = diesem Termin (ohne
+ * `heute`: Ist = Soll, frühestens der Eingang). Antwort einer Entscheidung: `antwortFuer(stepId, durchlauf)`,
  * sonst eine schon gewählte, sonst im ersten Durchlauf die erste, ab dem
  * zweiten Durchlauf die erste Regel-Antwort (ohne Nacharbeit). Gibt es keine
  * oder wiederholt sich ein Rücksprung, ohne dass sich dazwischen etwas an den
@@ -136,7 +137,9 @@ export function simulieren(steps: RunStep[], lauf: SimulationsLauf, antwortFuer?
 
   const termin = (s: RunStep): ISODate => {
     const soll = s.sollDatum ?? s.eingangDatum ?? lauf.start;
-    return heute && soll < heute ? heute : soll;
+    // Ein Soll von Hand kann vor dem Eingang liegen – fertig ist der Schritt frühestens dort
+    const fertig = s.eingangDatum && soll < s.eingangDatum ? s.eingangDatum : soll;
+    return heute && fertig < heute ? heute : fertig;
   };
 
   for (let n = 0; ; n++) {
@@ -264,7 +267,7 @@ export interface Prognose {
 
 /**
  * Prognose eines Laufs ab seinem Ist-Stand: offene Schritte enden frühestens
- * heute, anstehende Rücksprünge werden ausgeführt, danach gelten die Regeln
+ * heute und nicht vor ihrem Eingang, anstehende Rücksprünge werden ausgeführt, danach gelten die Regeln
  * der Simulation (gewählte, sonst Regel-Antworten).
  */
 export function prognose(

@@ -354,6 +354,12 @@ interface Roh extends NachweisAusfuehrung {
   ende: ISODate;
   /** max(Ist, Eingang) – ein Ist vor dem Eingang zählt als Eingang. */
   fertig: ISODate;
+  /**
+   * Soll, an dem gemessen wird: das Soll, bei einer Ausführung, die noch nicht
+   * begonnen hat, frühestens ihr Eingang – ein Soll von Hand davor ist nicht zu
+   * halten und keine Fristüberschreitung. Angezeigt wird `soll`.
+   */
+  sollGezaehlt: ISODate | null;
   /** Erster Schritt im ersten Durchlauf mit Eingang Soll des Eintrags. */
   mitEingangSoll: boolean;
   /** Erster Schritt des Laufs im ersten Durchlauf. */
@@ -444,7 +450,7 @@ export function terminnachweis(
 
   const roh: Roh[] = [];
   const hinzu = (
-    a: Omit<Roh, 'schluessel' | 'art' | 'basisFrist' | 'dauer' | 'abweichung' | 'e' | 'i' | 'ende' | 'fertig' | 'mitEingangSoll' | 'anfang' | 'pos' | 'ausloeser' | 'terminwirksam'>,
+    a: Omit<Roh, 'schluessel' | 'art' | 'basisFrist' | 'dauer' | 'abweichung' | 'e' | 'i' | 'ende' | 'fertig' | 'sollGezaehlt' | 'mitEingangSoll' | 'anfang' | 'pos' | 'ausloeser' | 'terminwirksam'>,
   ) => {
     const ist = a.ist ?? a.soll ?? a.eingang;
     if (!ist) return;
@@ -452,7 +458,10 @@ export function terminnachweis(
     const istAnfang = anfang.has(a.stepId) && a.durchlauf === 1 && a.blockDurchgang === 1;
     const mitEingangSoll = istAnfang && eingangSoll !== null;
     const offen = a.zustand !== 'erledigt' && a.zustand !== 'uebersprungen';
-    const abw = a.soll ? t(a.soll, ist) : 0;
+    // Steht der Schritt mit festem Eingang schon an, zählt sein Soll wie in den Listen („überfällig“)
+    const beginntErst = a.zustand === 'prognose' || (a.zustand === 'laufend' && e > heute);
+    const sollGezaehlt = a.soll && beginntErst ? spaeter(a.soll, e) : a.soll;
+    const abw = sollGezaehlt ? t(sollGezaehlt, ist) : 0;
     roh.push({
       ...a,
       ist,
@@ -465,6 +474,7 @@ export function terminnachweis(
       i: ist,
       ende: ist,
       fertig: spaeter(ist, e),
+      sollGezaehlt,
       mitEingangSoll,
       anfang: istAnfang,
       pos: 0,
@@ -565,8 +575,9 @@ export function terminnachweis(
       const imDurchlauf = Boolean(s && (s.durchlauf ?? 1) === a.durchlauf);
       const jetzt = imDurchlauf && anstehend.has(a.stepId);
       // Ein Soll von Hand gilt im laufenden Durchlauf des Schritts – auch an einem
-      // Schritt, der noch nicht ansteht (die Prognose erledigt ihn an diesem Soll)
+      // Schritt, der noch nicht ansteht (die Prognose erledigt ihn an diesem Soll, frühestens am Eingang)
       const vonHand = imDurchlauf && Boolean(s?.sollManuell && s.sollDatum);
+      const zustand = !jetzt ? 'prognose' : laufend ? 'laufend' : a.soll < stichtag ? 'offen_bei_abbruch' : 'prognose';
       hinzu({
         stepId: a.stepId,
         durchlauf: a.durchlauf,
@@ -576,14 +587,15 @@ export function terminnachweis(
         seite: seiteOffen(a),
         kontaktName: s ? person(s.contactId) : '',
         parallel: a.parallel ?? s?.parallel ?? null,
-        zustand: !jetzt ? 'prognose' : laufend ? 'laufend' : a.soll < stichtag ? 'offen_bei_abbruch' : 'prognose',
+        zustand,
         eingang: a.eingang,
         eingangGeschaetzt: jetzt ? (s?.eingangGeschaetzt ?? false) : false,
         soll: a.soll,
         sollManuell: vonHand,
         sollGrund: vonHand ? (s?.sollGrund ?? '') : '',
         sollSeite: vonHand ? (s?.sollSeite ?? null) : null,
-        ist: a.ist,
+        // Beim Abbruch überschritten: gezählt bis zum Abbruch, auch bei einem späteren Eingang
+        ist: zustand === 'offen_bei_abbruch' ? stichtag : a.ist,
         frist: a.frist,
         antwort: laufend ? a.antwort : null,
         antwortNacharbeit: laufend && a.antwortNacharbeit,
@@ -801,10 +813,10 @@ export function terminnachweis(
         ? 'Eingang bei der Umstellung geschätzt (Altbestand) – Zeit seit dem Vorgänger'
         : 'Eingang später als der Abschluss des Vorgängers',
     );
-    const sollVerschoben = a.soll ? t(fs, a.soll) : 0;
+    const sollVerschoben = a.sollGezaehlt ? t(fs, a.sollGezaehlt) : 0;
     if (a.sollManuell) neuerPosten(liste, a, 'soll_hand', sollVerschoben, sollHandSeite(a), sollHandText(a));
     else kalenderVerschoben(liste, a, sollVerschoben, imBlock);
-    const abw = a.soll ? t(a.soll, a.i) : 0;
+    const abw = a.sollGezaehlt ? t(a.sollGezaehlt, a.i) : 0;
     if (geplant) {
       const b = a.basisFrist ?? a.frist;
       neuerPosten(liste, a, 'planaenderung', a.frist - b, 'auftraggeber', `Frist gegenüber dem Basisplan geändert (${b} → ${a.frist})`);
@@ -896,7 +908,7 @@ export function terminnachweis(
       ? a.mitEingangSoll && eingangSoll
         ? eingangSoll
         : fristSoll(a.e, a.frist, rahmen)
-      : (a.soll ?? a.i);
+      : (a.sollGezaehlt ?? a.i);
     // Ohne Eingang Soll: Eingang + Frist mit den heutigen freien Tagen – ein davon
     // abweichendes, beim Erledigen festgehaltenes Soll ist „Kalender geändert“
     const regelSoll = !a.sollManuell && !a.mitEingangSoll && a.soll ? fristSoll(a.e, a.frist, rahmen) : ohneHand;
@@ -911,9 +923,9 @@ export function terminnachweis(
       );
     }
     kalenderVerschoben(liste, a, t(regelSoll, ohneHand), imBlock);
-    if (a.sollManuell && a.soll) neuerPosten(liste, a, 'soll_hand', t(ohneHand, a.soll), sollHandSeite(a), sollHandText(a));
+    if (a.sollManuell && a.sollGezaehlt) neuerPosten(liste, a, 'soll_hand', t(ohneHand, a.sollGezaehlt), sollHandSeite(a), sollHandText(a));
     // Gemessen wird am Soll von Hand, sonst am Soll ohne Eingriff – die drei Posten ergeben zusammen geplant → Ist
-    const abw = a.soll ? t(a.sollManuell ? a.soll : ohneHand, a.i) : 0;
+    const abw = a.sollGezaehlt ? t(a.sollManuell ? a.sollGezaehlt : ohneHand, a.i) : 0;
     neuerPosten(liste, a, 'frist', abw, a.seite, abw >= 0 ? (a.mitEingangSoll ? 'Eingang nach dem Eingang Soll' : 'Frist überschritten') : 'Vor dem Soll erledigt');
     return liste;
   };
@@ -1192,7 +1204,7 @@ export function terminnachweis(
   const nichtErklaert = gesamtverzug === null ? null : gesamtverzug - erklaert;
 
   const ausfuehrungen: NachweisAusfuehrung[] = gefuehrt.map((a) => {
-    const { seq: _s, e: _e, i: _i, ende: _en, fertig: _f, mitEingangSoll: _m, anfang: _a, pos: _p, endeGrund: _g, ...rest } = a;
+    const { seq: _s, e: _e, i: _i, ende: _en, fertig: _f, sollGezaehlt: _sg, mitEingangSoll: _m, anfang: _a, pos: _p, endeGrund: _g, ...rest } = a;
     // Der Tag des Abbruchs ist kein Ist
     return a.zustand === 'offen_bei_abbruch' ? { ...rest, ist: null, dauer: null } : rest;
   });

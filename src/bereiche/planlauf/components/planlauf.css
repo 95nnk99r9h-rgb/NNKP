@@ -195,10 +195,11 @@
    das gemeinsame AufklappMenue (.aufklapp-menue, src/shared/menue.tsx). */
 .pl-haken { display: inline-flex; }
 
-/* Ist neben „Erledigt“ am anstehenden Schritt (Vorgabe und Höchstwert heute) */
+/* Ist neben „Erledigt“ am anstehenden Schritt (Vorgabe und Höchstwert heute); Hinweise: Ist bzw. Soll vor dem Eingang */
 .pl-ist-feld { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); }
 .pl-ist-feld .input { width: auto; padding: 3px 8px; font-size: 12px; }
-.pl-ist-warnung { font-size: 12px; color: var(--orange-text); }
+.pl-ist-warnung,
+.pl-soll-warnung { font-size: 12px; color: var(--orange-text); }
 
 /* Schritt einfügen: Antworten einer eingefügten Entscheidung (Text, Weg, Nacharbeit, Entfernen) */
 .pl-antworten { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
