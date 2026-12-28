@@ -91,14 +91,17 @@ function fuehrtZurueck(steps: RunStep[], stepId: ID, antwort: Antwort): boolean 
       ...(ort.art === 'zweig' ? ort.zweig.schritte.slice(0, ort.pos) : []),
     ].map((s) => s.id),
   );
+  // In den Nachbarzweigen gilt, was dort schon geantwortet ist – eine angenommene Antwort könnte aus
+  // dem Block führen und den eigenen Zweig abschneiden
+  const block = steps.find((s) => s.id === stepId)?.parallel?.block;
+  const steht = (s: RunStep) => davor.has(s.id) || (block !== undefined && s.parallel?.block === block && istErledigt(s));
   const weg = verfolgen(steps, (s) =>
-    s.id === stepId ? antwort : davor.has(s.id) ? massgeblicheAntwort(s) : (s.antworten.find((a) => !a.nacharbeit) ?? s.antworten[0]),
+    s.id === stepId ? antwort : steht(s) ? massgeblicheAntwort(s) : (s.antworten.find((a) => !a.nacharbeit) ?? s.antworten[0]),
   );
   const neu = ortImVerlauf(weg, stepId);
   const imZweig = neu?.art === 'zweig' ? neu.zweig.rueckSprungZu : null;
   if (imZweig) return imZweig.id === stepId || davor.has(imZweig.id);
   // Führt der Weg wieder in den eigenen Block, beginnt dieser von vorn
-  const block = steps.find((s) => s.id === stepId)?.parallel?.block;
   const ziel = weg.rueckSprungZu;
   return ziel !== null && (ziel.id === stepId || davor.has(ziel.id) || (block !== undefined && ziel.parallel?.block === block));
 }
