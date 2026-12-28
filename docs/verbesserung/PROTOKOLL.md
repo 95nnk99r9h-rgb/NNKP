@@ -3,6 +3,23 @@
 Neueste Runde oben. Je Runde: Datum, Schwerpunkt, Befunde (gemeldet / bestätigt), umgesetzte Punkte
 mit den Noten der beiden Abnahmen, Zurückgenommenes mit Grund, Pull Request.
 
+## Runde 16 – 28.12.2026
+
+**Schwerpunkt:** Pflichtenheft, zweiter Teil (aus dem Backlog, ohne neue Tests).
+
+**Befunde:** keine neuen Tests; umgesetzt sind bestätigte Punkte aus Runde 15 (Nr. 126 bis 128).
+
+| Umgesetzt | Code | Nutzer |
+| --- | --- | --- |
+| Umbenannte Funktion: Person, eigene Zeilenbezeichnung, „Freigegeben“ und der Platzhalter der Projektleitung bleiben; der Änderungsindex meldet sie nicht mehr als entfallen | 4 | 5 |
+| Kapitel gehen beim Verschieben, Entfernen und Zurückholen mit ihren Unterkapiteln; die Rückfrage sagt, was mit ihnen geschieht und was verloren geht | 5 | 5 |
+| Prüfliste nennt Kapitel ohne Text und verwendete Workflows, die in der Anlage fehlen | 5 | 5 |
+
+**Nachgebessert:** Einmal, das Umbenennen (zuerst Code 3): Trug ein anderes Gewerk die neue Bezeichnung schon, kamen
+dessen Personen mit ins Kapitel. Dazu das Zurückholen einzelner Kapitel und der Tastaturfokus nach dem Entfernen.
+
+**Zurückgenommen:** nichts. **Offen:** Backlog Nr. 140 bis 143 neu.
+
 ## Runde 15 – 28.12.2026
 
 **Schwerpunkt:** Pflichtenheft und Plancodierung.
