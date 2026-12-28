@@ -1,17 +1,35 @@
 {
- "at": "2026-12-28T03:33:15Z",
- "runde": 14,
- "phase": "Fertig",
- "stufe": 5,
+ "at": "2026-12-28T03:35:05Z",
+ "runde": 15,
+ "phase": "Testen",
+ "stufe": 1,
  "aktiv": [
   {
-   "name": "Chef",
-   "mit": "Pages",
-   "tut": "bringt online",
-   "seit": "2026-12-28T03:33:15Z"
+   "name": "Planlaufmanager",
+   "mit": "Chef",
+   "tut": "testet Pflichtenheft",
+   "seit": "2026-12-28T03:35:05Z"
+  },
+  {
+   "name": "Projektleiter",
+   "mit": "Chef",
+   "tut": "testet Pflichtenheft",
+   "seit": "2026-12-28T03:35:05Z"
+  },
+  {
+   "name": "Einsteiger",
+   "mit": "Chef",
+   "tut": "testet Pflichtenheft",
+   "seit": "2026-12-28T03:35:05Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-28T03:35:05Z",
+   "von": "Chef",
+   "an": "Tester",
+   "text": "Runde 15 gestartet"
+  },
   {
    "zeit": "2026-12-28T03:33:15Z",
    "von": "Chef",
@@ -77,13 +95,7 @@
    "von": "abnahme-code",
    "an": "entwickler",
    "text": "zwei Texte falsch"
-  },
-  {
-   "zeit": "2026-12-27T23:18:54Z",
-   "von": "entwickler",
-   "an": "chef",
-   "text": "3 Punkte fertig"
   }
  ],
- "ergebnis": "2 besser, 1 zurück"
+ "ergebnis": "Runde 14 online"
 }
