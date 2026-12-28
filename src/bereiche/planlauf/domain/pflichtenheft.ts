@@ -502,7 +502,7 @@ const KLAMMER_MUSTER = /\{\{[^{}]*\}\}/g;
 /** Setzt die Werte ein; ein Verweis auf ein entfallenes Kapitel wird „?“, andere unbekannte Platzhalter bleiben stehen. */
 export function textEinsetzen(text: string, werte: Record<string, string>): string {
   return text.replace(PLATZHALTER_MUSTER, (ganz, k: string) =>
-    k in werte ? werte[k] : k.startsWith(KAPITEL_PRAEFIX) ? KAPITEL_ENTFALLEN : ganz,
+    Object.hasOwn(werte, k) ? werte[k] : k.startsWith(KAPITEL_PRAEFIX) ? KAPITEL_ENTFALLEN : ganz,
   );
 }
 
@@ -754,7 +754,7 @@ export function pflichtenheftPruefen(data: AppData, project: Project, ph: Pflich
   const leer = new Map<string, { ziel: PruefZiel; stellen: string[] }>();
   for (const t of textStellen(ph)) {
     for (const k of new Set(platzhalterIn(t.text))) {
-      const feld = PRUEF_FELD[k];
+      const feld = Object.hasOwn(PRUEF_FELD, k) ? PRUEF_FELD[k] : undefined;
       if (!feld || werte[k]?.trim()) continue;
       const eintrag = leer.get(feld.feld) ?? { ziel: { art: feld.ziel }, stellen: [] };
       if (!eintrag.stellen.includes(t.stelle)) eintrag.stellen.push(t.stelle);
@@ -1235,13 +1235,33 @@ export function aenderungenErmitteln(
 /* Druckfassung                                                        */
 /* ------------------------------------------------------------------ */
 
+/**
+ * **Fett** innerhalb eines Absatzes, auch über mehrere Zeilen. Innen an den
+ * Sternchen steht kein Leerraum – so verschiebt ein einzelnes „**“ im Text den
+ * Fettdruck dahinter nicht.
+ */
+const FETT_MUSTER = /\*\*(?![\s*])((?:(?!\n\s*\n)[\s\S])*?[^\s])\*\*/g;
+
+/**
+ * Text mit eingesetzten Werten für den Druck (`textHtml`). Fettes ohne Inhalt
+ * (leerer Platzhalter) entfällt samt Sternchen, Leerraum am Rand – ein leerer
+ * oder unsauber eingetragener Wert – ebenso: Sonst gälte es nicht als fett.
+ */
+function druckText(text: string, werte: Record<string, string>): string {
+  const fett = text.replace(FETT_MUSTER, (_, inhalt: string) => {
+    const x = textEinsetzen(inhalt, werte).trim();
+    return x ? `**${x}**` : '';
+  });
+  return textEinsetzen(fett, werte);
+}
+
 /** Text mit Absätzen (Leerzeile), Zeilenumbrüchen und **fett** (auch über mehrere Zeilen eines Absatzes) als HTML. */
 export function textHtml(text: string): string {
   return text
     .trim()
     .split(/\n\s*\n/)
     .filter((absatz) => absatz.trim())
-    .map((absatz) => `<p>${html(absatz.trim()).replace(/\*\*([\s\S]*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>')}</p>`)
+    .map((absatz) => `<p>${html(absatz.trim()).replace(FETT_MUSTER, '<strong>$1</strong>').replace(/\n/g, '<br>')}</p>`)
     .join('');
 }
 
@@ -1282,7 +1302,7 @@ function anlagenKopf(nummer: string, titel: string, zeilen: [string, string]): s
 </div>`;
 }
 
-/** So viele Zeichen nennt der Kopf der Anlagen an Strecken höchstens – so bleibt er auch im Hochformat einzeilig. */
+/** So viele Zeichen nennt der Kopf der Anlagen an Strecken, wenn er kürzt – so bleibt er auch im Hochformat einzeilig. */
 const KOPF_STRECKEN_ZEICHEN = 60;
 
 /**
@@ -1296,6 +1316,8 @@ function streckenKopf(werte: Record<string, string>): string {
   if (abschnitte.length === 1) return abschnitte[0];
   const nummern = [...new Set(werte.streckenNummern.split(', '))];
   if (nummern.length === 1) return `Strecke ${nummern[0]}`;
+  // Knapp zu viele stehen ganz da – „… und 1 weitere“ wäre nicht kürzer
+  if (nummern.join(', ').length <= KOPF_STRECKEN_ZEICHEN + 16) return `Strecken ${nummern.join(', ')}`;
   let n = nummern.length;
   while (n > 1 && nummern.slice(0, n).join(', ').length > KOPF_STRECKEN_ZEICHEN) n--;
   const rest = nummern.length - n;
@@ -1448,7 +1470,7 @@ export function pflichtenheftHtml(
   ${vorabzug ? `<div class="ph-vorabzug">${html(vorabzug)} – nicht ausgegeben, Änderungen nicht vermerkt</div>` : ''}
   <h1 class="ph-titel">${html(titel)}</h1>
   ${ph.titelbild ? `<img class="ph-bild" src="${ph.titelbild.replace(/"/g, '%22')}" alt="">` : ''}
-  <div class="ph-deckblatt-text">${textHtml(textEinsetzen(ph.deckblatt, werte))}</div>
+  <div class="ph-deckblatt-text">${textHtml(druckText(ph.deckblatt, werte))}</div>
   ${ausgabe ? `<div class="ph-ausgabe-nr">${html(ausgabe)}</div>` : ''}
   ${(letzteAenderung(ph) ? (['aufgestellt', 'freigegeben', 'geaendert'] as const) : (['aufgestellt', 'freigegeben'] as const))
     .map((a) => unterschriftHtml(unterschriftWert(data, project, ph, a), a))
@@ -1467,7 +1489,7 @@ export function pflichtenheftHtml(
       a.ebene === 1
         ? `<h2 class="ph-k1"><span class="ph-k-nr">${nr}</span>${html(a.titel)}</h2>`
         : `<h3 class="ph-k2"><span class="ph-k-nr">${nr}</span>${html(a.titel)}</h3>`;
-    let inhalt = a.text.trim() ? textHtml(textEinsetzen(a.text, werte)) : '';
+    let inhalt = a.text.trim() ? textHtml(druckText(a.text, werte)) : '';
     if (a.art === 'ansprechpartner') {
       const { zeilen, mitKopf } = ansprechpartnerZeilen(data, project, a, ph);
       if (zeilen.length === 0) inhalt += '<p class="grau">Noch nicht benannt.</p>';
@@ -1500,7 +1522,7 @@ export function pflichtenheftHtml(
 
   // Anlage Planläufe: je Workflow das Ablaufdiagramm auf einer Seite A3 quer, danach auf A4 quer die
   // Tabelle der Schritte wie im Workflow-Druck (domain/workflowDruck.ts)
-  const hinweisText = textEinsetzen(ph.workflowHinweis, werte);
+  const hinweisText = druckText(ph.workflowHinweis, werte);
   const hinweis = hinweisText.trim() ? `<div class="ph-hinweis">${textHtml(hinweisText)}</div>` : '';
   const a3 = SEITE.A3;
   // Bedruckbar 396 × 266 mm: Kopf (≈ 28,5 mm mit Abstand, gerechnet 30 mm) und Hinweis lassen dem Bild
