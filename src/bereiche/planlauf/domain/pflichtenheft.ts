@@ -12,7 +12,7 @@
  * gemeldet von `entfalleneVerweise`). Ansprechpartner
  * entstehen aus den Funktionen des Projekts und den Kontakten, die sie
  * ausfüllen (`ansprechpartnerZeilen`) – sie sind also stets auf dem Stand der
- * Funktionsliste. Was vor einer Ausgabe noch fehlt (leere Stammdaten im Text,
+ * Funktionsliste. Was vor einer Ausgabe noch fehlt (unbekannte Platzhalter, leere Stammdaten im Text,
  * Abschnitte ohne Person, Ansprechpartner ohne Telefon und E-Mail, entfallene
  * Workflows, Code des Projekts, besetzte Funktionen ohne Abschnitt), sagt
  * allein `pflichtenheftPruefen`. Was im Projekt nicht gepflegt wird (Texte, Unterschriften,
@@ -495,6 +495,9 @@ export const KAPITEL_PRAEFIX = 'kapitel.';
 /** Was ein Verweis auf ein Kapitel druckt, das es nicht mehr gibt. */
 export const KAPITEL_ENTFALLEN = '?';
 
+/** Alles in doppelten geschweiften Klammern – auch Schreibweisen, die `PLATZHALTER_MUSTER` nicht kennt ({{straße}}). */
+const KLAMMER_MUSTER = /\{\{[^{}]*\}\}/g;
+
 /** Setzt die Werte ein; ein Verweis auf ein entfallenes Kapitel wird „?“, andere unbekannte Platzhalter bleiben stehen. */
 export function textEinsetzen(text: string, werte: Record<string, string>): string {
   return text.replace(PLATZHALTER_MUSTER, (ganz, k: string) =>
@@ -697,6 +700,11 @@ function zielDerStelle(t: TextStelle): PruefZiel {
   return t.stelle === 'Hinweis unter jedem Ablaufdiagramm' ? { art: 'anlagen' } : { art: 'deckblatt' };
 }
 
+/** Platzhalter im Text, die es nicht gibt – sie werden wörtlich gedruckt; jeder einmal. */
+function unbekanntePlatzhalter(text: string, werte: Record<string, string>): string[] {
+  return [...new Set(text.match(KLAMMER_MUSTER) ?? [])].filter((p) => textEinsetzen(p, werte) === p);
+}
+
 /** Platzhalter im Text (ohne Kapitelverweise). */
 function platzhalterIn(text: string): string[] {
   return [...text.matchAll(PLATZHALTER_MUSTER)].map((m) => m[1]).filter((k) => !k.startsWith(KAPITEL_PRAEFIX));
@@ -706,7 +714,8 @@ function platzhalterIn(text: string): string[] {
  * Die Prüfliste „Vor der Ausgabe prüfen“ (oben im Reiter und im Dialog der
  * Ausgabe) – die einzige Stelle, die sagt, was einer Ausgabe noch fehlt. Zuerst
  * steht, was den Druck verfälscht: Verweise auf entfallene Kapitel, gedruckt
- * „?“ (`entfalleneVerweise`); danach leere Projekt- und Stammdaten, die ein
+ * „?“ (`entfalleneVerweise`), und Platzhalter, die es nicht gibt, gedruckt
+ * wörtlich (`unbekanntePlatzhalter`); danach leere Projekt- und Stammdaten, die ein
  * Text verwendet; Abschnitte, in denen niemand benannt ist (gedruckt „Noch
  * nicht benannt.“); Ansprechpartner ohne Telefon und E-Mail; Workflows der
  * Anlage, die es nicht mehr gibt; ein fehlender Code des Projekts in der
@@ -727,6 +736,17 @@ export function pflichtenheftPruefen(data: AppData, project: Project, ph: Pflich
       text: `${t.stelle}: Verweis auf ein Kapitel, das es nicht mehr gibt – gedruckt steht „${KAPITEL_ENTFALLEN}“ statt der Nummer.`,
       ziel: zielDerStelle(t),
     });
+  }
+
+  // … und Platzhalter, die es nicht gibt (gedruckt wörtlich)
+  for (const t of textStellen(ph)) {
+    for (const p of unbekanntePlatzhalter(t.text, werte)) {
+      punkte.push({
+        schluessel: `platzhalter:${t.abschnittId ?? t.stelle}:${p}`,
+        text: `${t.stelle}: Den Platzhalter „${p}“ gibt es nicht – gedruckt steht er wörtlich so.`,
+        ziel: zielDerStelle(t),
+      });
+    }
   }
 
   // Leere Werte, die ein Text verwendet – je Feld eine Zeile mit allen Stellen
@@ -1190,13 +1210,13 @@ export function aenderungenErmitteln(
 /* Druckfassung                                                        */
 /* ------------------------------------------------------------------ */
 
-/** Text mit Absätzen (Leerzeile), Zeilenumbrüchen und **fett** als HTML. */
+/** Text mit Absätzen (Leerzeile), Zeilenumbrüchen und **fett** (auch über mehrere Zeilen eines Absatzes) als HTML. */
 export function textHtml(text: string): string {
   return text
     .trim()
     .split(/\n\s*\n/)
     .filter((absatz) => absatz.trim())
-    .map((absatz) => `<p>${html(absatz.trim()).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>')}</p>`)
+    .map((absatz) => `<p>${html(absatz.trim()).replace(/\*\*([\s\S]*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>')}</p>`)
     .join('');
 }
 
@@ -1235,6 +1255,26 @@ function anlagenKopf(nummer: string, titel: string, zeilen: [string, string]): s
   <div class="ph-anlage-projekt"><strong>${html(zeilen[0])}</strong>${zeilen[1] ? `<br>${html(zeilen[1])}` : ''}</div>
   <h2 class="ph-anlage-titel">${html(titel)}</h2>
 </div>`;
+}
+
+/** So viele Zeichen nennt der Kopf der Anlagen an Strecken höchstens – so bleibt er auch im Hochformat einzeilig. */
+const KOPF_STRECKEN_ZEICHEN = 60;
+
+/**
+ * Strecken im Kopf der Anlagen, stets in einer Zeile (mit ihr rechnet die Höhe
+ * des Ablaufdiagramms): eine Strecke mit ihrem Abschnitt, mehrere mit ihren
+ * Nummern („Strecken 4000, 4280, 4312“), sehr viele gekürzt
+ * („… und 4 weitere“).
+ */
+function streckenKopf(werte: Record<string, string>): string {
+  const abschnitte = werte.streckenabschnitte.split('\n');
+  if (abschnitte.length === 1) return abschnitte[0];
+  const nummern = [...new Set(werte.streckenNummern.split(', '))];
+  if (nummern.length === 1) return `Strecke ${nummern[0]}`;
+  let n = nummern.length;
+  while (n > 1 && nummern.slice(0, n).join(', ').length > KOPF_STRECKEN_ZEICHEN) n--;
+  const rest = nummern.length - n;
+  return `Strecken ${nummern.slice(0, n).join(', ')}${rest > 0 ? ` … und ${rest} weitere` : ''}`;
 }
 
 /** Logo oben rechts auf jeder Seite (dasselbe wie im Kopf der Protokolle der Projektsteuerung), Datei unter `public/`. */
@@ -1350,10 +1390,10 @@ export function pflichtenheftHtml(
   const nummern = kapitelNummern(ph.abschnitte);
   const anlage = anlagenNummer(ph.abschnitte);
   const titel = textEinsetzen(ph.titel, werte);
-  // Kopf der Anlagen: das Projekt, bei Fahrweg darunter die Strecke – die Station steht
+  // Kopf der Anlagen: das Projekt, bei Fahrweg darunter die Strecken – die Station steht
   // bei Personenbahnhöfen in der Regel schon im Projektnamen
   const mitStation = GESCHAEFTSBEREICHE.find((g) => g.id === geschaeftsbereichVon(werte.geschaeftsbereich))?.station ?? true;
-  const kopf: [string, string] = [werte.projektname, mitStation ? '' : (werte.streckenabschnitte.split('\n')[0] ?? '')];
+  const kopf: [string, string] = [werte.projektname, mitStation ? '' : streckenKopf(werte)];
   const workflows = ph.workflows
     .map((w) => ({ w, t: data.templates.find((t) => t.id === w.workflowId) }))
     .filter((x): x is { w: (typeof ph.workflows)[number]; t: NonNullable<typeof x.t> } => !!x.t);
@@ -1392,7 +1432,7 @@ export function pflichtenheftHtml(
     .map((a) => `<tr class="ebene${a.ebene}"><td class="nr">${nummern.get(a.id)}</td><td>${html(a.titel)}</td></tr>`)
     .join('')}</table></section>`);
 
-  // Kapitel
+  // Kapitel – Tabellenköpfe im `thead`, damit sie auf jeder Folgeseite stehen und nie allein am Seitenende
   const kapitel = ph.abschnitte.map((a) => {
     const nr = nummern.get(a.id)!;
     const kopf =
@@ -1404,14 +1444,14 @@ export function pflichtenheftHtml(
       const { zeilen, mitKopf } = ansprechpartnerZeilen(data, project, a, ph);
       if (zeilen.length === 0) inhalt += '<p class="grau">Noch nicht benannt.</p>';
       else {
-        inhalt += `<table class="ph-tab">${mitKopf ? '<tr><th>Gewerk</th><th>Zuständig</th></tr>' : ''}${zeilen
+        inhalt += `<table class="ph-tab">${mitKopf ? '<thead><tr><th>Gewerk</th><th>Zuständig</th></tr></thead>' : ''}<tbody>${zeilen
           .map(
             (z) =>
               `<tr><td class="label">${html(z.label)}</td><td>${z.kontakte
                 .map((c) => `<div class="ph-person">${kontaktZelle(c)}</div>`)
                 .join('')}</td></tr>`,
           )
-          .join('')}</table>`;
+          .join('')}</tbody></table>`;
       }
     } else if (a.art === 'plm') {
       const personen = plmKontakte(data, project, a);
@@ -1485,12 +1525,12 @@ export function pflichtenheftHtml(
   ${
     aenderungen.length === 0
       ? '<p class="grau">Noch keine Änderungen.</p>'
-      : `<table class="ph-tab ph-index"><tr><th>Ausgabe</th><th>Kapitel / Anlage</th><th>Änderung</th><th>Datum</th></tr>${aenderungen
+      : `<table class="ph-tab ph-index"><thead><tr><th>Ausgabe</th><th>Kapitel / Anlage</th><th>Änderung</th><th>Datum</th></tr></thead><tbody>${aenderungen
           .map(
             (x) =>
               `<tr><td class="ausgabe num">${x.nr}</td><td class="stelle">${html(x.stelle)}</td><td>${html(x.text)}</td><td class="datum num">${html(formatDate(x.datum))}</td></tr>`,
           )
-          .join('')}</table>`
+          .join('')}</tbody></table>`
   }
 </section>`);
 
