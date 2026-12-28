@@ -781,9 +781,8 @@ Pläne folgen dem Paket ihres Verzeichnisses), **Neues Planpaket aus Auswahl …
   wie *Workflow ändern …* im Planlauf, auf Wunsch mit den erledigten Schritten (**Erledigte Schritte
   übernehmen**). Start und Eingang Soll der Einträge bleiben; liegt ein Eingang Soll in der
   Vergangenheit, sagt der Dialog es („Bei 1 Eintrag liegt das Eingang Soll in der Vergangenheit –
-  der erste Schritt wäre sofort überfällig.“ bzw. „Bei 3 Einträgen …“), dazu wie im Planlauf: „Verzug
-  aus dem bisherigen Lauf steht danach am ersten offenen Schritt; im Terminnachweis ordnen Sie ihn mit
-  „Zuordnen …“ der richtigen Seite zu.“ Ein abgeschlossener Planlauf braucht dafür einen neuen Index.
+  der erste Schritt wäre sofort überfällig.“ bzw. „Bei 3 Einträgen …“), dazu wie im Planlauf,
+  dass das geplante Ende mit den Fristen des neuen Ablaufs neu festgelegt wird. Ein abgeschlossener Planlauf braucht dafür einen neuen Index.
 * **Planläufe abbrechen …** bricht die laufenden aktuellen Planläufe der Auswahl ersatzlos ab – wie
   *Planlauf abbrechen* im Planlauf, mit einem gemeinsamen Grund (Feld **Grund des Abbruchs**,
   Pflicht). Der Knopf heißt „3 Planläufe abbrechen“ bzw. „Planlauf abbrechen“; die Kurzmeldung
@@ -1053,7 +1052,7 @@ Schritt listet die *Übersicht* alle E-Mails des Workflows, ein Klick führt zum
 Schritt an. Ein paralleler Block erscheint als Containerkarte „Parallel · … Zweige“ mit den
 Zweigen nebeneinander (bei Platzmangel untereinander), Gabel- und Zusammenführungsbalken, „+“ je
 Zweig, Abweichungen im Zweig gestrichelt darunter und Ausstiegen als Text; angelegt wird er über
-*Schritt hinzufügen* → *Parallele Zweige* oder in den Schrittdetails mit *Parallel dazu ausführen*,
+*Schritt hinzufügen* → *Parallele Zweige* (nicht innerhalb eines Zweigs) oder in den Schrittdetails mit *Parallel dazu ausführen*,
 aufgelöst mit *Aus dem Block lösen*. Ändert sich dabei der Anschluss hinter einem Block, weist der
 Editor darauf hin. *Früher im Ablauf* / *Später im Ablauf* ändert nur die Reihenfolge im
 Standardverlauf: Sprünge anderer Schritte zum verschobenen Schritt (Rücksprung, Nacharbeit) führen
@@ -1508,9 +1507,11 @@ gültig. Filter und Gliederung der Listen stellt *Zurück* nicht wieder her.
   der erste Schritt wäre sofort überfällig.“ Mit **Erledigte Schritte
   übernehmen** behält der neue Lauf entlang seines Ablaufs ab Beginn die erledigten Schritte gleicher
   Bezeichnung und Funktion – mit Ist, Eingang, Antwort und Nachweis; ein Schritt, der im bisherigen
-  Lauf anstand und wieder ansteht, behält seinen Eingang. Der Dialog sagt dazu: „Verzug aus dem
-  bisherigen Lauf steht danach am ersten offenen Schritt; im Terminnachweis ordnen Sie ihn mit
-  „Zuordnen …“ der richtigen Seite zu.“ Folgt ein laufender Planlauf
+  Lauf anstand und wieder ansteht, behält seinen Eingang. Der Dialog sagt dazu: „Das geplante
+  Ende wird mit den Fristen des neuen Ablaufs neu festgelegt; der Verzug zählt danach dagegen und kann
+  kleiner oder größer sein als bisher. Verbleibender Verzug steht an übernommenen und offenen
+  Schritten; im Terminnachweis ordnen Sie ihn mit „Zuordnen …“ der richtigen Seite zu.“ und
+  nennt beide Termine („Geplantes Ende bisher …, danach …“). Folgt ein laufender Planlauf
   noch einer früheren Fassung seines Workflows, weist er darauf hin und bietet **Auf aktuelle
   Fassung umstellen …** (derselbe Workflow, erledigte Schritte übernommen). Eine im Projekt
   umbenannte Funktion zählt nicht als frühere Fassung; beim Neustart – auch über *Workflow ändern …* für
@@ -1554,7 +1555,8 @@ neuen Lauf. Was im Eintragsdialog sonst geändert war, gilt mit dem neuen Index.
 * Der neue Lauf übernimmt **keine von Hand gesetzten Personen** – auch nicht die aus *Anstehende
   Schritte bei … lassen*: Alle seine Schritte folgen der aktuellen Besetzung. Die Kurzmeldung nennt,
   wer darin offene Schritte hat, soweit sich das gegenüber dem bisherigen Lauf ändert („… – 3 offene
-  Schritte jetzt bei …“) – ebenso nach *Workflow ändern …* und beim Abbruch mit neuem Index.
+  Schritte jetzt bei …“) – ebenso nach *Workflow ändern …* und beim Abbruch mit neuem Index. Nach
+  *Workflow ändern …* nennt sie auch die offenen Schritte, die niemand hat („… 2 Schritte noch ohne Person“).
 * **Neue Ausgabe eines gebündelten Planverzeichnisses:** Seine mitlaufenden Pläne übernehmen das
   neue Eingang Soll des Verzeichnisses. Der Dialog listet sie unter *Pläne der Ausgabe* mit je einem
   Feld *Neuer Index* (leer: Der Index des Plans bleibt); herausgelöste Pläne mit eigenem Planlauf

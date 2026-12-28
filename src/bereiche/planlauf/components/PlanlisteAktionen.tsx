@@ -59,7 +59,7 @@ import {
   type VerzeichnisFolge,
 } from '../domain/planlisteAktionen';
 import { verzeichnislaufVon } from '../domain/planlisteImport';
-import { mitZustaendigkeitsText, zustaendigkeitNeuerLaeufe } from '../domain/zustaendigkeitsMeldung';
+import { mitZustaendigkeitsText, zustaendigkeitNachNeustart, zustaendigkeitNeuerLaeufe } from '../domain/zustaendigkeitsMeldung';
 import { newId, useStore } from '../store/store';
 import { exportiereDaten } from '../store/storage';
 import { AbgeschlossenesVerzeichnis, type PlanlaufWahl } from './AbgeschlossenesVerzeichnis';
@@ -86,11 +86,12 @@ const LISTE_GRENZE = 6;
 
 /**
  * Hinweis in „Workflow ändern …“ und „Auf aktuelle Fassung umstellen …“: Der
- * neue Lauf beginnt am Start des bisherigen, sein Verzug zählt weiter – was
- * KaPlan danach einer anderen Seite zuschreibt, ordnet man im Terminnachweis um.
+ * neue Lauf beginnt am Start des bisherigen, sein Basisplan entsteht aber neu
+ * mit den Fristen des neuen Ablaufs – daran misst sich der Verzug danach. Was
+ * KaPlan einer anderen Seite zuschreibt, ordnet man im Terminnachweis um.
  */
 export const VERZUG_NACH_NEUSTART =
-  'Verzug aus dem bisherigen Lauf steht danach am ersten offenen Schritt; im Terminnachweis ordnen Sie ihn mit „Zuordnen …“ der richtigen Seite zu.';
+  'Das geplante Ende wird mit den Fristen des neuen Ablaufs neu festgelegt; der Verzug zählt danach dagegen und kann kleiner oder größer sein als bisher. Verbleibender Verzug steht an übernommenen und offenen Schritten; im Terminnachweis ordnen Sie ihn mit „Zuordnen …“ der richtigen Seite zu.';
 
 /** Gewählte Einträge in der Reihenfolge der Auswahl (gelöschte fallen weg). */
 function eintraegeVon(data: AppData, ids: ID[]): PlanDocument[] {
@@ -977,7 +978,7 @@ export function WorkflowAendernDialog({
       return;
     }
     const neu = neueLaeufe();
-    const zustaendigkeit = zustaendigkeitNeuerLaeufe(
+    const zustaendigkeit = zustaendigkeitNachNeustart(
       data,
       neu.map(({ run, steps }) => ({ bisher: run, steps })),
     );
@@ -997,7 +998,7 @@ export function WorkflowAendernDialog({
     toast(
       mitZustaendigkeitsText(
         `${laeufeText(n)} mit Workflow „${workflowName(vorlage)}“ neu gestartet${
-          uebernehmen ? ` – ${uebernommen} erledigte ${uebernommen === 1 ? 'Schritt' : 'Schritte'} übernommen` : ''
+          uebernehmen ? ` – ${uebernommen} ${uebernommen === 1 ? 'erledigter Schritt' : 'erledigte Schritte'} übernommen` : ''
         }.`,
         zustaendigkeit,
       ),

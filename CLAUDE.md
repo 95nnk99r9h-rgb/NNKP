@@ -920,7 +920,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     (`components/FunktionsAuswahl.tsx`, Liste mit Suche, nach Art gegliedert, mit den Gewerken –
     Einträge `funktionsWahl` aus Prop `rollen`), ebenso den Empfänger „An“ einer E-Mail-Regel (feste
     Einträge über die Prop `feste`, hier `MAIL_AN_FEST`: „Nächste Zuständige“, „Zuständige dieses
-    Schritts“); ein Escape bei offener Liste schließt nur sie
+    Schritts“); nach einer Änderung, die das fokussierte Element entfernt, sagt
+    `fokusDanach`, wohin der Fokus geht – nie an `body`; ein Escape bei offener Liste schließt nur sie
     (der Editor lässt `[role="combobox"][aria-expanded="true"]` durch). Die
     Ablaufprüfung `pruefen` (`domain/workflowGraph.ts`) meldet mit `FunktionsBestand` unbekannte
     Funktionen (Vorschlag aus `aehnlicheBezeichnung`; eine unbekannte Bezeichnung eines älteren
@@ -962,7 +963,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     `laeufeAbbrechen` (ein `mutate`, nur laufende aktuelle Läufe, ersatzlos mit einem Grund für alle); `domain/zustaendigkeitsMeldung.ts` die Kurzmeldung, wer nach einer
     Änderung offene Schritte hat („2 offene Schritte jetzt bei …“) – gerechnet mit
     `zustaendigkeitenNachziehen` auf der Probe (`laufVergleiche`; für neue Läufe
-    `zustaendigkeitNeuerLaeufe` mit `besetzteSchritte`), angehängt mit `mitZustaendigkeitsText`,
+    `zustaendigkeitNeuerLaeufe` mit `besetzteSchritte`, nach „Workflow ändern …“
+    `zustaendigkeitNachNeustart` – dazu alle offenen Schritte ohne Person), angehängt mit `mitZustaendigkeitsText`,
     ohne eigene Zuständigkeitsregel,
   * `domain/export.ts` Kurz- und Langfassung für Excel und PDF auf der Gliederung der Planlaufliste
     (`berichtBilden`): Was eine Zeile der Kurzfassung zeigt – auch Zuständig, Fortschritt und

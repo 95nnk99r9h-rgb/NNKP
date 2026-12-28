@@ -117,6 +117,7 @@ import { FunktionsAuswahl, type FunktionsWahl } from './FunktionsAuswahl';
 import { useToast } from '../../../shared/toast';
 import { ConfirmDialog, Segmented } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
+import { AufklappMenue } from '../../../shared/menue';
 import './workflowEditor.css';
 
 export interface WorkflowErgebnis {
@@ -224,10 +225,22 @@ export function WorkflowEditor({
   const nameRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLElement>(null);
+  const flaecheRef = useRef<HTMLDivElement>(null);
+  const hinzuKnopf = useRef<HTMLButtonElement>(null);
+  const uebersichtKnopf = useRef<HTMLButtonElement>(null);
+  /** Zuletzt gewählter Schritt – seine Karte bekommt den Fokus, wenn die Details schließen. */
+  const zuletztGewaehlt = useRef<ID | null>(null);
+  /** Karte, zu der das Ablaufbild gerade weich rollt. */
+  const rolltZu = useRef<HTMLElement | null>(null);
+  /** Wohin der Fokus nach der nächsten Änderung geht, falls sein Element dabei verschwindet. */
+  const fokusDanach = useRef<(() => HTMLElement | null | undefined) | null>(null);
+
+  // Der Öffner, gelesen beim ersten Zeichnen – im Effekt hätte ihn das Feld „Bezeichnung“ eines leeren
+  // ersten Schritts (autoFocus) schon abgelöst
+  const [vorher] = useState(() => (document.activeElement instanceof HTMLElement ? document.activeElement : null));
 
   // Solange der Editor offen ist, bleibt die Seite dahinter unbedienbar
   useEffect(() => {
-    const vorher = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const root = document.getElementById('root');
     root?.setAttribute('inert', '');
     (nameRef.current ?? dialogRef.current)?.focus();
@@ -235,7 +248,7 @@ export function WorkflowEditor({
       root?.removeAttribute('inert');
       vorher?.focus();
     };
-  }, []);
+  }, [vorher]);
 
   /** Übernimmt eine Änderung in den Verlauf; `feld` fasst Tippen zusammen. */
   const aendern = useCallback((f: (s: Stand) => Stand, feld: string | null = null) => {
@@ -301,6 +314,84 @@ export function WorkflowEditor({
   const bildFolge = useMemo(() => bildFolgeVon(gliederung, steps), [gliederung, steps]);
 
   /* ---------------------------------------------------------------- */
+  /* Bild und Fokus folgen der Auswahl                                 */
+  /* ---------------------------------------------------------------- */
+
+  /** Karte im Ablaufbild bzw. „Nr.“ in der Tabelle. */
+  const karteVon = (id: ID | null | undefined) =>
+    id ? flaecheRef.current?.querySelector<HTMLElement>(`[data-schritt="${CSS.escape(id)}"]`) : null;
+
+  // Die gewählte Karte ins Bild holen – nur beim Wechsel der Auswahl und nur, wenn sie nicht ganz zu sehen ist
+  const gewaehltId = gewaehlt?.id ?? null;
+  useEffect(() => {
+    const flaeche = flaecheRef.current;
+    const karte = ansicht === 'bild' ? karteVon(gewaehltId) : null;
+    if (!flaeche || !karte) return;
+    const f = flaeche.getBoundingClientRect();
+    const k = karte.getBoundingClientRect();
+    if (k.top >= f.top && k.bottom <= f.bottom && k.left >= f.left && k.right <= f.right) return;
+    const ruhig = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    karte.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: ruhig ? 'auto' : 'smooth' });
+    if (ruhig) return;
+    rolltZu.current = karte;
+    const fertig = () => {
+      rolltZu.current = null;
+    };
+    flaeche.addEventListener('scrollend', fertig, { once: true });
+    // Nicht jeder Browser meldet das Ende des Rollens
+    const spaetestens = setTimeout(fertig, 1000);
+    return () => {
+      flaeche.removeEventListener('scrollend', fertig);
+      clearTimeout(spaetestens);
+      fertig();
+    };
+  }, [gewaehltId, ansicht]);
+
+  /**
+   * Öffnet bzw. schließt „Schritt hinzufügen“. Das Menü schließt beim Rollen (AufklappMenue) – rollt das
+   * Bild noch zur gewählten Karte, springt es deshalb gleich dorthin, und das Menü öffnet danach.
+   */
+  const menuSchalten = () => {
+    const karte = rolltZu.current;
+    if (menuOffen || !karte) {
+      setMenuOffen(!menuOffen);
+      return;
+    }
+    rolltZu.current = null;
+    karte.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+    // Das Ereignis zum Sprung kommt mit dem nächsten Bild
+    requestAnimationFrame(() => requestAnimationFrame(() => setMenuOffen(true)));
+  };
+
+  // Zwischen Übersicht und Schrittdetails beginnt der Bereich oben – dort stehen die Hinweise
+  const mitDetails = gewaehltId !== null;
+  useLayoutEffect(() => {
+    if (panelRef.current) panelRef.current.scrollTop = 0;
+  }, [mitDetails]);
+
+  /**
+   * Verschwindet mit einer Änderung das fokussierte Element (Karte entfernt, Details geschlossen, Hinweis
+   * gewählt), geht der Fokus an `fokusDanach`, sonst an die offenen Details, sonst an die Karte des zuletzt
+   * gewählten Schritts – nie an `body`, dort begänne der nächste Tab am Seitenanfang.
+   */
+  useEffect(() => {
+    const wunsch = fokusDanach.current;
+    fokusDanach.current = null;
+    const zuletzt = zuletztGewaehlt.current;
+    if (gewaehltId) zuletztGewaehlt.current = gewaehltId;
+    const aktiv = document.activeElement;
+    if (aktiv && aktiv !== document.body && !aktiv.matches(':disabled') && !aktiv.closest('[inert]')) return;
+    const ziel =
+      wunsch?.() ?? (auswahl !== null ? panelRef.current : (karteVon(zuletzt) ?? uebersichtKnopf.current ?? panelRef.current));
+    (ziel ?? dialogRef.current)?.focus({ preventScroll: true });
+  }, [auswahl, gewaehltId, steps]);
+
+  /** Wunsch aus den Schrittdetails: das Element zu `selektor`, sofern es dort danach eines gibt. */
+  const fokusInDetails = (selektor: string) => {
+    fokusDanach.current = () => panelRef.current?.querySelector<HTMLElement>(selektor);
+  };
+
+  /* ---------------------------------------------------------------- */
   /* Bearbeitungen                                                     */
   /* ---------------------------------------------------------------- */
 
@@ -353,6 +444,10 @@ export function WorkflowEditor({
 
   const entfernenMitMeldung = (id: ID) => {
     const ergebnis = entfernenMitHinweis(steps, id);
+    // Breit steht danach die Übersicht mit den Hinweisen da, sonst liegt das Bild frei: Fokus an die Karte daneben
+    const pos = bildFolge.indexOf(id);
+    const nachbar = bildFolge[pos + 1] ?? bildFolge[pos - 1];
+    fokusDanach.current = () => (schmal || mittel ? karteVon(nachbar) : panelRef.current);
     aendernSchritte(() => ergebnis.steps);
     setAuswahl(null);
     toast(ergebnis.hinweis ? `Schritt entfernt. ${ergebnis.hinweis}` : 'Schritt entfernt – „Rückgängig“ holt ihn zurück.');
@@ -382,7 +477,11 @@ export function WorkflowEditor({
   const einenSchrittZurueck = useCallback(() => {
     if (verwerfenFrage) setVerwerfenFrage(false);
     else if (druckOffen) setDruckOffen(false);
-    else if (menuOffen) setMenuOffen(false);
+    else if (menuOffen) {
+      // Der Editor hört Escape vor dem Menü – den Fokus gibt deshalb er zurück
+      setMenuOffen(false);
+      hinzuKnopf.current?.focus();
+    }
     // Liegen die Schrittdetails als Blatt (schmal) oder Schublade (mittel) über der Fläche,
     // schließen sich zuerst sie – wie in der Baubetriebsplanung
     else if ((schmal || mittel) && auswahl) setAuswahl(null);
@@ -486,6 +585,7 @@ export function WorkflowEditor({
         onBearbeitung={bearbeitungUebernehmen}
         onEntfernen={entfernenMitMeldung}
         onSchliessen={() => setAuswahl(null)}
+        onFokusDanach={fokusInDetails}
         blockNameFokus={blockNameFokus}
         onBlockNameFokussiert={() => setBlockNameFokus(false)}
         schmal={schmal || mittel}
@@ -563,63 +663,93 @@ export function WorkflowEditor({
               <Icon name="drucken" size={13} /> Drucken / PDF …
             </button>
             {schmal || mittel ? (
-              <button type="button" className="btn btn-sm btn-outline" onClick={() => setAuswahl('uebersicht')}>
+              <button
+                ref={uebersichtKnopf}
+                type="button"
+                className="btn btn-sm btn-outline"
+                onClick={() => setAuswahl('uebersicht')}
+              >
                 <Icon name="info" size={13} /> Übersicht
               </button>
             ) : null}
-            <div className="wf-menu-anker">
-              <button
-                type="button"
-                className="btn btn-sm btn-outline"
-                onClick={() => setMenuOffen((o) => !o)}
-                aria-expanded={menuOffen}
-              >
-                <Icon name="plus" size={13} /> Schritt hinzufügen
-              </button>
-              {menuOffen ? (
-                <>
-                  <div className="wf-menu-schatten" onMouseDown={() => setMenuOffen(false)} />
-                  <div className="wf-menu" role="menu">
-                    <div className="wf-menu-hinweis">
-                      {gewaehlt
-                        ? `Hinter „${gewaehlt.name || 'Schritt ' + nr(steps.indexOf(gewaehlt))}“${gewaehlt.parallel ? ' (im selben Zweig)' : ''}`
-                        : 'Am Ende des Standardverlaufs'}
-                    </div>
-                    <button type="button" role="menuitem" onClick={() => hinzufuegen('aufgabe')}>
-                      <span className="wf-typ-zeichen aufgabe">
-                        <Icon name="aufgabe" size={15} />
+            <button
+              ref={hinzuKnopf}
+              type="button"
+              className="btn btn-sm btn-outline"
+              onClick={menuSchalten}
+              aria-haspopup="menu"
+              aria-expanded={menuOffen}
+            >
+              <Icon name="plus" size={13} /> Schritt hinzufügen
+            </button>
+            {menuOffen ? (
+              <AufklappMenue
+                anker={hinzuKnopf}
+                titel={
+                  gewaehlt
+                    ? `Hinter „${gewaehlt.name || 'Schritt ' + nr(steps.indexOf(gewaehlt))}“${
+                        parallelGesperrt ? ' – im selben Zweig, parallele Zweige sind hier nicht möglich' : ''
+                      }`
+                    : 'Am Ende des Standardverlaufs'
+                }
+                eintraege={[
+                  {
+                    key: 'aufgabe',
+                    inhalt: (
+                      <span className="wf-menu-eintrag">
+                        <span className="wf-typ-zeichen aufgabe">
+                          <Icon name="aufgabe" size={15} />
+                        </span>
+                        <span>
+                          <b>Aufgabe</b>
+                          <small>Ein Arbeitsschritt mit Frist und Zuständigkeit</small>
+                        </span>
                       </span>
-                      <span>
-                        <b>Aufgabe</b>
-                        <small>Ein Arbeitsschritt mit Frist und Zuständigkeit</small>
+                    ),
+                    onWaehle: () => hinzufuegen('aufgabe'),
+                  },
+                  {
+                    key: 'entscheidung',
+                    inhalt: (
+                      <span className="wf-menu-eintrag">
+                        <span className="wf-typ-zeichen entscheidung">
+                          <Icon name="raute" size={15} />
+                        </span>
+                        <span>
+                          <b>Entscheidung</b>
+                          <small>Verzweigt je nach Antwort, z. B. Ja / Nein</small>
+                        </span>
                       </span>
-                    </button>
-                    <button type="button" role="menuitem" onClick={() => hinzufuegen('entscheidung')}>
-                      <span className="wf-typ-zeichen entscheidung">
-                        <Icon name="raute" size={15} />
-                      </span>
-                      <span>
-                        <b>Entscheidung</b>
-                        <small>Verzweigt je nach Antwort, z. B. Ja / Nein</small>
-                      </span>
-                    </button>
-                    <button type="button" role="menuitem" onClick={parallelHinzufuegen} disabled={parallelGesperrt}>
-                      <span className="wf-typ-zeichen wf-parallel-typ">
-                        <span className="wf-parallel-zeichen">‖</span>
-                      </span>
-                      <span>
-                        <b>Parallele Zweige</b>
-                        <small>
-                          {parallelGesperrt
-                            ? 'Nicht innerhalb eines parallelen Blocks – Blöcke lassen sich nicht schachteln'
-                            : 'Zwei Aufgaben laufen gleichzeitig; weiter, wenn beide erledigt sind'}
-                        </small>
-                      </span>
-                    </button>
-                  </div>
-                </>
-              ) : null}
-            </div>
+                    ),
+                    onWaehle: () => hinzufuegen('entscheidung'),
+                  },
+                  // Blöcke lassen sich nicht schachteln – im Zweig entfällt der Eintrag, der Titel sagt es
+                  ...(parallelGesperrt
+                    ? []
+                    : [
+                        {
+                          key: 'parallel',
+                          inhalt: (
+                            <span className="wf-menu-eintrag">
+                              <span className="wf-typ-zeichen wf-parallel-typ">
+                                <span className="wf-parallel-zeichen">‖</span>
+                              </span>
+                              <span>
+                                <b>Parallele Zweige</b>
+                                <small>Zwei Aufgaben laufen gleichzeitig; weiter, wenn beide erledigt sind</small>
+                              </span>
+                            </span>
+                          ),
+                          onWaehle: parallelHinzufuegen,
+                        },
+                      ]),
+                ]}
+                onSchliessen={(fokusZurueck) => {
+                  setMenuOffen(false);
+                  if (fokusZurueck) hinzuKnopf.current?.focus();
+                }}
+              />
+            ) : null}
             <button type="button" className="btn-icon wf-zu" onClick={schliessen} aria-label="Schließen">
               <Icon name="schliessen" size={15} />
             </button>
@@ -628,6 +758,7 @@ export function WorkflowEditor({
 
         <div className={`wf-rumpf ${schmal ? 'schmal' : mittel ? 'mittel' : ''}`}>
           <div
+            ref={flaecheRef}
             className="wf-flaeche"
             inert={(schmal || mittel) && auswahl !== null}
             onMouseDown={(e) => e.target === e.currentTarget && setAuswahl(null)}
@@ -1259,6 +1390,7 @@ function KarteAnzeige({
     <button
       type="button"
       ref={refFn}
+      data-schritt={step.id}
       className={`wf-karte ${step.typ} ${ortKlasse} ${aktiv ? 'aktiv' : ''} ${hervor ? 'hervor' : ''} ${fehlt ? 'fehlt' : ''}`}
       onClick={(e) => onClick(e.detail === 0)}
       onMouseEnter={() => onHover(step.id)}
@@ -1501,6 +1633,7 @@ function SchrittDetails({
   onBearbeitung,
   onEntfernen,
   onSchliessen,
+  onFokusDanach,
   blockNameFokus,
   onBlockNameFokussiert,
   schmal,
@@ -1520,6 +1653,8 @@ function SchrittDetails({
   onBearbeitung: (e: Bearbeitung, neueAuswahl?: ID | null, meldung?: string) => void;
   onEntfernen: (id: ID) => void;
   onSchliessen: () => void;
+  /** Wohin der Fokus nach der folgenden Änderung geht, wenn der gedrückte Knopf verschwindet (CSS-Selektor in den Details). */
+  onFokusDanach: (selektor: string) => void;
   /** Das Feld „Name des Blocks“ fokussieren (nach einem Klick auf den Kopf der Containerkarte). */
   blockNameFokus: boolean;
   onBlockNameFokussiert: () => void;
@@ -1653,6 +1788,12 @@ function SchrittDetails({
     );
   };
 
+  /** Zur Karte davor bzw. danach – der Fokus bleibt auf demselben Knopf, auch wenn die Details neu entstehen. */
+  const blaettern = (um: -1 | 1, knopf: string) => {
+    onFokusDanach(`[aria-label="${knopf}"]:not(:disabled)`);
+    onAuswahl(bildFolge[pos + um]);
+  };
+
   /** Neue Schritte für die Bearbeitungen im Abschnitt „Parallel“ – IDs vor der Änderung erzeugen (StrictMode). */
   const parallelDazuAusfuehren = () => {
     const neu = neuerSchritt('aufgabe', newId);
@@ -1673,7 +1814,7 @@ function SchrittDetails({
             type="button"
             className="btn-icon"
             disabled={pos <= 0}
-            onClick={() => onAuswahl(bildFolge[pos - 1])}
+            onClick={() => blaettern(-1, 'Vorheriger Schritt')}
             aria-label="Vorheriger Schritt"
             title="Vorheriger Schritt"
           >
@@ -1687,7 +1828,7 @@ function SchrittDetails({
             type="button"
             className="btn-icon"
             disabled={pos < 0 || pos >= bildFolge.length - 1}
-            onClick={() => onAuswahl(bildFolge[pos + 1])}
+            onClick={() => blaettern(1, 'Nächster Schritt')}
             aria-label="Nächster Schritt"
             title="Nächster Schritt"
           >
@@ -1835,7 +1976,13 @@ function SchrittDetails({
             </p>
             <div className="wf-antworten">
               {step.antworten.map((a, n) => (
-                <div key={a.id} className={`wf-antwort-karte ${n === 0 ? 'standard' : ''}`}>
+                <div
+                  key={a.id}
+                  role="group"
+                  tabIndex={-1}
+                  aria-label={`Antwort „${antwortName(a, n)}“`}
+                  className={`wf-antwort-karte ${n === 0 ? 'standard' : ''}`}
+                >
                   <div className="wf-antwort-zeile">
                     <span className="wf-punkt" />
                     {/* Leer gilt beim Speichern die Vorgabe („Ja“, „Nein“, „Antwort …“) – sie steht als Vorschlag in Schriftfarbe */}
@@ -1858,9 +2005,11 @@ function SchrittDetails({
                       aria-label="Antwort entfernen"
                       title="Antwort entfernen"
                       disabled={step.antworten.length <= 1}
-                      onClick={() =>
-                        onSchrittAendern(step.id, (s) => ({ ...s, antworten: s.antworten.filter((x) => x.id !== a.id) }))
-                      }
+                      onClick={() => {
+                        // Danach steht die nächste Antwort an dieser Stelle, nach der letzten die davor
+                        onFokusDanach(`.wf-antwort-karte:nth-child(${Math.min(n + 1, step.antworten.length - 1)})`);
+                        onSchrittAendern(step.id, (s) => ({ ...s, antworten: s.antworten.filter((x) => x.id !== a.id) }));
+                      }}
                     >
                       <Icon name="schliessen" size={15} />
                     </button>
@@ -2267,6 +2416,7 @@ function SchrittTabelle({
           <button
             type="button"
             className="wf-tabelle-nr"
+            data-schritt={s.id}
             onClick={() => onAuswahl(s.id)}
             title="In den Schrittdetails öffnen"
             aria-label={`Schritt ${nr(i)} in den Schrittdetails öffnen`}

@@ -63,6 +63,7 @@ import { standardAntworten } from '../../domain/workflowGraph';
 import { versandSchrittVor } from '../../domain/email';
 import { wiederOeffnenArt, type Aenderung, type WiederOeffnenArt } from '../../domain/abschluss';
 import { ENTFAELLT_ABGEBROCHEN, sollNachAbbruch } from '../../domain/export';
+import { basisplanFestlegen } from '../../domain/simulation';
 import { freigabeVon, hatFreigabeschritt, terminnachweis } from '../../domain/nachweis';
 import {
   abweichungVomSoll,
@@ -131,7 +132,7 @@ import { AbbruchDialog } from '../../components/AbbruchDialog';
 import { NeuerIndexDialog, indexWorte } from '../../components/NeuerIndexDialog';
 import { IndexStaende } from '../../components/IndexStaende';
 import { LaufLoeschenDialog, VERZUG_NACH_NEUSTART } from '../../components/PlanlisteAktionen';
-import { mitZustaendigkeitsText, zustaendigkeitNeuerLaeufe } from '../../domain/zustaendigkeitsMeldung';
+import { mitZustaendigkeitsText, zustaendigkeitNachNeustart } from '../../domain/zustaendigkeitsMeldung';
 import { PlanDialog } from './Plaene';
 import { EmailDialog } from '../../components/EmailDialog';
 import { SammelErinnern } from '../../components/SammelErinnern';
@@ -1485,7 +1486,9 @@ function WiederOeffnenDialog({ run, stepId, onClose }: { run: PlanRun; stepId: I
  * Feld „Eingang Soll“ ist mit dem des Eintrags vorbelegt und ändert ihn nur,
  * wenn man es selbst ändert. Der bisherige Lauf endet als „neu gestartet“ und
  * bleibt zum Nachschlagen erhalten. Die Kurzmeldung nennt, wer im neuen Lauf
- * offene Schritte hat, wo sich das ändert (`zustaendigkeitNeuerLaeufe`).
+ * offene Schritte hat, wo sich das ändert, und wie viele noch niemand hat
+ * (`zustaendigkeitNachNeustart`). Vorab nennt der Dialog das bisherige und das
+ * neue geplante Ende – der Verzug zählt danach gegen den neuen Basisplan.
  * Funktionen, die im Projekt umbenannt sind, stehen in Schritten und Grundlage
  * unter ihrem heutigen Namen (`vorlageMitProjektnamen`) – so behalten die Schritte
  * ihre Person und gelten nicht als Abweichung.
@@ -1549,7 +1552,18 @@ function NeustartDialog({
     return uebernehmen ? erledigteUebernehmen(run.steps, neu) : neu;
   };
   // Vorschau: wie viele Schritte übernommen würden
-  const uebernommen = uebernehmen ? laufSchritte().filter(istErledigt).length : 0;
+  const probe = laufSchritte();
+  const uebernommen = uebernehmen ? probe.filter(istErledigt).length : 0;
+  // Geplantes Ende vorher und nachher: der Basisplan, den der Store beim Start festlegt (`planlaufNeuStarten`)
+  // Beim Tippen des Jahres steht im Feld kurz „0002“ oder „0020“ – bis es vollständig ist, gibt es kein neues Ende
+  const eingangUnfertig = eingangSoll.startsWith('0');
+  const endeBisher = run.basis?.planEnde ?? null;
+  const endeDanach = basisplanFestlegen(
+    { start: run.start, steps: probe },
+    project,
+    { eingangSoll: eingangSoll || null },
+    '',
+  ).planEnde;
 
   const starten = () => {
     if (steps.length === 0 || steps.some((s) => !s.name.trim())) {
@@ -1558,7 +1572,7 @@ function NeustartDialog({
     }
     const name = vorlage?.name ?? 'Individuelle Kette';
     const schritte = laufSchritte();
-    const zustaendigkeit = zustaendigkeitNeuerLaeufe(data, [{ bisher: run, steps: schritte }]);
+    const zustaendigkeit = zustaendigkeitNachNeustart(data, [{ bisher: run, steps: schritte }]);
     const id = planlaufNeuStarten(run.id, {
       templateId: vorlage?.id ?? null,
       templateName: name,
@@ -1598,6 +1612,11 @@ function NeustartDialog({
           Der bisherige Lauf mit Workflow „{laufWorkflowName(run, data.templates)}“ ({fertig} von {run.steps.length} Schritten
           abgeschlossen) bleibt zum Nachschlagen erhalten und ist über den neuen Planlauf erreichbar. {VERZUG_NACH_NEUSTART}
         </Callout>
+        {endeBisher && (endeDanach || eingangUnfertig) ? (
+          <p className="small">
+            Geplantes Ende bisher <b>{formatDate(endeBisher)}</b>, danach <b>{eingangUnfertig ? '–' : formatDate(endeDanach)}</b>
+          </p>
+        ) : null}
         <div className="form-grid">
           <Field label="Workflow" full hint={vorlage?.beschreibung}>
             <Select value={templateId} onChange={wechseln} options={workflowOptionen(vorlagen)} />

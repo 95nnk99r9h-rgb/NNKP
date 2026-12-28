@@ -10,10 +10,12 @@
  * den bisherigen aktuellen Lauf seines Eintrags über den Namen des Schritts.
  * Gezählt wird, was danach bei einer anderen Person liegt – auch ein Schritt,
  * der vorher niemanden hatte; ein Schritt eines neuen Laufs ohne Gegenstück
- * nur, wenn er eine Person hat.
+ * nur, wenn er eine Person hat. Nach einem Neustart nennt die Meldung dazu
+ * alle offenen Schritte ohne Person (`zustaendigkeitNachNeustart`).
  */
 import { istErledigt } from './ablauf';
 import { kontaktName, zustaendigkeitenNachziehen } from './engine';
+import { schritteOhnePerson } from './planlisteImport';
 import { istAktuellerLauf, type AppData, type Contact, type ID, type PlanRun, type RunStep } from './types';
 
 /** Schritte eines Laufs vorher und nachher; `neuerLauf`: nachher ist ein anderer Lauf (Abgleich über den Namen). */
@@ -80,12 +82,41 @@ export function zustaendigkeitNeuerLaeufe(
   daten: AppData,
   neu: readonly { bisher: PlanRun; steps: RunStep[] }[],
 ): string {
-  const vergleiche = neu.map(({ bisher, steps }) => ({
+  return zustaendigkeitsText(neueZustaendigkeiten(vergleicheNeuerLaeufe(daten, neu)), daten.contacts);
+}
+
+function vergleicheNeuerLaeufe(daten: AppData, neu: readonly { bisher: PlanRun; steps: RunStep[] }[]): LaufVergleich[] {
+  return neu.map(({ bisher, steps }) => ({
     vorher: bisher.steps,
     nachher: besetzteSchritte(daten, { ...bisher, status: 'laufend', ersetztDurch: undefined, steps }),
     neuerLauf: true,
   }));
-  return zustaendigkeitsText(neueZustaendigkeiten(vergleiche), daten.contacts);
+}
+
+/**
+ * Wie `zustaendigkeitNeuerLaeufe`, für „Workflow ändern …“: Der andere Workflow
+ * kann Funktionen nennen, die im Projekt niemand ausfüllt. Statt nur der
+ * Schritte, die ihre Person verlieren, zählt die Meldung deshalb alle offenen
+ * ohne Person – mit `schritteOhnePerson` wie beim neuen Eintrag, über alle Läufe:
+ * „2 offene Schritte jetzt bei Ali Sarikaya; 3 Schritte noch ohne Person“.
+ */
+export function zustaendigkeitNachNeustart(daten: AppData, neu: readonly { bisher: PlanRun; steps: RunStep[] }[]): string {
+  const vergleiche = vergleicheNeuerLaeufe(daten, neu);
+  const zaehlung = neueZustaendigkeiten(vergleiche);
+  zaehlung.delete(null);
+  const ohne = neu.reduce((summe, { bisher }, n) => {
+    const offen = vergleiche[n].nachher.filter((s) => !istErledigt(s) && !s.contactId);
+    const gewerk = daten.documents.find((d) => d.id === bisher.documentId)?.gewerk ?? '';
+    const kontakte = daten.contacts.filter((c) => c.projectId === bisher.projectId);
+    const rollen = daten.roles.filter((r) => r.projectId === bisher.projectId);
+    return summe + schritteOhnePerson(offen.map((s) => s.roleName), gewerk, kontakte, rollen).anzahl;
+  }, 0);
+  return [
+    zustaendigkeitsText(zaehlung, daten.contacts),
+    ohne > 0 ? `${ohne === 1 ? '1 Schritt' : `${ohne} Schritte`} noch ohne Person` : '',
+  ]
+    .filter(Boolean)
+    .join('; ');
 }
 
 /**
