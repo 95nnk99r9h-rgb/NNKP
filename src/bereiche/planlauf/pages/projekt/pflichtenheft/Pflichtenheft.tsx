@@ -316,19 +316,35 @@ export function PflichtenheftSeite({ project, gotoTab }: { project: Project; got
 const FOKUSSIERBAR = 'input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [contenteditable="true"], button:not([disabled])';
 
 /**
+ * Lage eines Elements ohne laufende Verschiebungen (`transform`): Klappt über
+ * dem Ziel ein Abschnitt zu, gleitet es noch an seinen Platz (`listenEintrag`)
+ * – `scrollIntoView` rollte dorthin, wo es gerade zu sehen ist.
+ */
+function lageOben(el: HTMLElement): number {
+  let y = 0;
+  for (let e: HTMLElement | null = el; e; e = e.offsetParent as HTMLElement | null) y += e.offsetTop;
+  return y;
+}
+
+/**
  * Sprungziel suchen, hinrollen und den Fokus setzen – erst im nächsten Bild
  * (ein Dialog gibt den Fokus beim Schließen noch an seinen Öffner zurück) und
- * bis zu 20 Bilder lang, solange sich die Ansicht noch aufbaut.
+ * bis zu 20 Bilder lang, solange sich die Ansicht noch aufbaut. Mit
+ * `markieren` ist der Text des Felds markiert: Lostippen ersetzt ihn.
  */
-function zuElement(selektor: string, fokus?: string, versuche = 20) {
+function zuElement(selektor: string, fokus?: string, markieren = false, versuche = 20) {
   requestAnimationFrame(() => {
     const el = document.querySelector<HTMLElement>(selektor);
     if (!el) {
-      if (versuche > 0) zuElement(selektor, fokus, versuche - 1);
+      if (versuche > 0) zuElement(selektor, fokus, markieren, versuche - 1);
       return;
     }
-    el.scrollIntoView({ block: 'start', behavior: 'smooth' });
-    (fokus ? el.querySelector<HTMLElement>(fokus) : el)?.focus({ preventScroll: true });
+    const rahmen = el.closest<HTMLElement>('.content');
+    if (rahmen) rahmen.scrollTo({ top: lageOben(el) - lageOben(rahmen), behavior: 'smooth' });
+    else el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    const ziel = fokus ? el.querySelector<HTMLElement>(fokus) : el;
+    ziel?.focus({ preventScroll: true });
+    if (markieren && ziel instanceof HTMLInputElement) ziel.select();
   });
 }
 
@@ -444,6 +460,7 @@ function KapitelKarte({
     const id = newId('phab');
     aendern((p) => ausVorlageEinfuegen(p, gb, schluessel, id));
     setOffen(id);
+    zuElement(`[data-phe-abschnitt="${id}"]`, '.phe-kapitel-titel');
     toast(`„${titel}“ aus der Vorlage eingefügt.`);
   };
 
@@ -481,8 +498,8 @@ function KapitelKarte({
       });
     }
     setOffen(id);
-    // Der neue Abschnitt steht meist weit unter dem Knopf – hinrollen, der Titel ist gleich einzugeben
-    zuElement(`[data-phe-abschnitt="${id}"]`, '.phe-abschnitt input');
+    // Der neue Abschnitt steht meist weit unter dem Knopf – hinrollen, Lostippen ersetzt den Vorgabetitel
+    zuElement(`[data-phe-abschnitt="${id}"]`, '.phe-abschnitt input', true);
   };
 
   return (
