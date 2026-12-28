@@ -329,11 +329,12 @@ export function fehlendeVorlageAbschnitte(ph: Pflichtenheft, gb: Geschaeftsberei
 
 /**
  * Fügt einen Abschnitt der Vorlage mit Kennung `id` wieder ein, an seiner
- * Stelle: hinter dem nächsten vorhandenen Vorgänger der Vorlage – gehört der zu
- * einem anderen Kapitel, hinter dessen Unterkapiteln, aber vor denen, die laut
- * Vorlage zum Kapitel des Abschnitts gehören (sie blieben stehen, als es
- * entfernt wurde) –, sonst vor dem nächsten vorhandenen Nachfolger, sonst vor
- * dem Anlagenverzeichnis. Mit dem Schlüssel der Vorlage – Verweise
+ * Stelle: ein Kapitel unmittelbar vor seinen Unterkapiteln, die beim Entfernen
+ * stehen blieben (`vorEigenenUnterkapiteln`), sonst hinter dem nächsten
+ * vorhandenen Vorgänger der Vorlage – gehört der zu einem anderen Kapitel,
+ * hinter dessen Unterkapiteln, ein Unterkapitel aber vor denen seines eigenen
+ * Kapitels –, sonst vor dem nächsten vorhandenen Nachfolger, sonst vor dem
+ * Anlagenverzeichnis. Mit dem Schlüssel der Vorlage – Verweise
  * auf das entfernte Kapitel gelten damit wieder. Steht der Abschnitt schon
  * im Pflichtenheft, bleibt es unverändert.
  */
@@ -342,6 +343,7 @@ export function ausVorlageEinfuegen(ph: Pflichtenheft, gb: GeschaeftsbereichId, 
   const i = vorlage.findIndex((a) => a.schluessel === schluessel);
   if (i < 0 || ph.abschnitte.some((a) => a.schluessel === schluessel)) return ph;
   const v = vorlage[i];
+  const istKapitel = v.ebene === 1;
   const neu: PflichtenheftAbschnitt = {
     ...v,
     id,
@@ -350,19 +352,27 @@ export function ausVorlageEinfuegen(ph: Pflichtenheft, gb: GeschaeftsbereichId, 
     kontaktIds: [],
   };
   // Das Kapitel der Vorlage, zu dem der Abschnitt gehört, mit allen seinen Unterkapiteln
-  const kapitel = v.ebene === 1 ? i : vorlage.findIndex((a, j) => a.ebene === 1 && unterkapitelVon(vorlage, j).includes(v));
-  const eigene = new Set([v, ...vorlage.slice(kapitel, kapitel + 1), ...unterkapitelVon(vorlage, kapitel)].map((a) => a.schluessel));
+  const kapitel = istKapitel ? i : vorlage.findIndex((a, j) => a.ebene === 1 && unterkapitelVon(vorlage, j).includes(v));
+  const mitUnterkapiteln = (k: number) => new Set([...vorlage.slice(k, k + 1), ...unterkapitelVon(vorlage, k)].map((a) => a.schluessel));
+  const eigene = mitUnterkapiteln(kapitel);
   const liste = [...ph.abschnitte];
   const stelleVon = (k: string) => liste.findIndex((a) => a.schluessel === k);
-  let pos = -1;
+  // Unterkapitel, deren Kapitel ebenfalls fehlt und erst danach käme: Davor steht dieses Kapitel an seiner Stelle
+  const verwaist = vorlage.flatMap((a, k) =>
+    istKapitel && k > i && a.ebene === 1 && stelleVon(a.schluessel) < 0 ? [vorEigenenUnterkapiteln(liste, vorlage, mitUnterkapiteln(k))] : [],
+  );
+  let pos = istKapitel ? vorEigenenUnterkapiteln(liste, vorlage, eigene) : -1;
   for (let j = i - 1; j >= 0 && pos < 0; j--) {
     const k = stelleVon(vorlage[j].schluessel);
     if (k < 0) continue;
     pos = k + 1;
     if (eigene.has(vorlage[j].schluessel)) continue;
-    while (pos < liste.length && liste[pos].ebene === 2 && !eigene.has(liste[pos].schluessel)) pos++;
+    while (pos < liste.length && liste[pos].ebene === 2 && !(istKapitel ? verwaist.includes(pos) : eigene.has(liste[pos].schluessel))) pos++;
   }
+  if (pos < 0 && verwaist.includes(0)) pos = 0;
   for (let j = i + 1; j < vorlage.length && pos < 0; j++) {
+    // Ein Kapitel nur vor ein anderes, nicht zwischen dessen Unterkapitel
+    if (istKapitel && vorlage[j].ebene === 2) continue;
     const k = stelleVon(vorlage[j].schluessel);
     if (k >= 0) pos = k;
   }
@@ -372,6 +382,28 @@ export function ausVorlageEinfuegen(ph: Pflichtenheft, gb: GeschaeftsbereichId, 
   }
   liste.splice(pos, 0, neu);
   return { ...ph, abschnitte: liste };
+}
+
+/**
+ * Stelle des ersten Unterkapitels aus `eigene`, vor dem ein zurückgeholtes
+ * Kapitel stehen kann; -1, wenn es keine gibt. Das Kapitel nimmt alles bis zum
+ * nächsten Kapitel mit – darunter darf nichts sein, was laut Vorlage zu einem
+ * anderen Kapitel gehört, und selbst Angelegtes nur, wenn mindestens zwei eigene
+ * Unterkapitel dort stehen. Ein einzelnes, das jemand mitten unter ein anderes
+ * Kapitel geschoben hat, bleibt so dort und zerreißt es nicht.
+ */
+function vorEigenenUnterkapiteln(
+  liste: readonly PflichtenheftAbschnitt[],
+  vorlage: readonly { schluessel: string }[],
+  eigene: ReadonlySet<string>,
+): number {
+  return liste.findIndex((a, i) => {
+    if (a.ebene !== 2 || !eigene.has(a.schluessel)) return false;
+    const ende = liste.findIndex((x, j) => j > i && x.ebene === 1);
+    const block = liste.slice(i, ende < 0 ? undefined : ende);
+    const fremde = block.filter((x) => !eigene.has(x.schluessel));
+    return fremde.length === 0 || (block.length - fremde.length > 1 && !fremde.some((x) => vorlage.some((y) => y.schluessel === x.schluessel)));
+  });
 }
 
 /* ------------------------------------------------------------------ */
@@ -455,6 +487,16 @@ export function ansprechpartnerEinfuegen(ph: Pflichtenheft, id: ID, titel: strin
 export function vorlageText(gb: GeschaeftsbereichId, abschnitt: PflichtenheftAbschnitt): string | null {
   const v = vorlageAbschnitt(gb, abschnitt.schluessel);
   return v && v.art === abschnitt.art ? (v.text ?? '') : null;
+}
+
+/** Weichen Funktionen, gewählte Personen oder Zeilenbezeichnungen von der Vorlage ab? „Aus der Vorlage einfügen …“ bringt sie nicht zurück. */
+export function auswahlAngepasst(gb: GeschaeftsbereichId, ph: Pflichtenheft, abschnitt: PflichtenheftAbschnitt): boolean {
+  const vorgabe = vorlageAbschnitt(gb, abschnitt.schluessel)?.funktionen ?? [];
+  return (
+    abschnitt.kontaktIds.length > 0 ||
+    abschnitt.funktionen.map(norm).join('|') !== vorgabe.map(norm).join('|') ||
+    Object.entries(ph.zeilenNamen).some(([k, name]) => k.startsWith(`${abschnitt.id}|`) && name.trim() !== '')
+  );
 }
 
 /* ------------------------------------------------------------------ */

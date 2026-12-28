@@ -51,6 +51,7 @@ import {
   ansprechpartnerZeilen,
   ausVorlageEinfuegen,
   ausgabeText,
+  auswahlAngepasst,
   eigenerKontakt,
   eigenerSchluessel,
   fehlendeVorlageAbschnitte,
@@ -91,6 +92,7 @@ import { bildAlsDatenUrl, htmlDokument, querformatImDruck } from '../../../../..
 import { Icon } from '../../../../../shared/icons';
 import { listenEintrag } from '../../../../../shared/bewegung';
 import { formatDate } from '../../../../../shared/dates';
+import { fokusInListeHalten } from '../../../../../shared/fokus';
 import { AufklappMenue } from '../../../../../shared/menue';
 import type { BausteinVerzeichnis } from '../../../../../shared/bausteinEditor';
 import { Badge, Callout, Card, CardHeader, ConfirmDialog, EmptyState, Field, Modal, Segmented } from '../../../../../shared/ui';
@@ -458,6 +460,7 @@ function KapitelKarte({
   const toast = useToast();
   const [loeschenId, setLoeschenId] = useState<string | null>(null);
   const vorlageKnopf = useRef<HTMLButtonElement>(null);
+  const kapitelListe = useRef<HTMLDivElement>(null);
   const [vorlageMenue, setVorlageMenue] = useState(false);
   const nummern = kapitelNummern(ph.abschnitte);
   const kapitel = kapitelZiele(ph);
@@ -481,7 +484,11 @@ function KapitelKarte({
     pfeilFokusHalten(pfeil);
   };
   const gesperrt = (id: string, richtung: -1 | 1) => abschnittVerschieben(ph.abschnitte, id, richtung) === ph.abschnitte;
-  const entfernen = (ids: string[]) => aendern((p) => ({ ...p, abschnitte: p.abschnitte.filter((x) => !ids.includes(x.id)) }));
+  const entfernen = (ids: string[]) => {
+    // Die Zeile verschwindet mit ihrem Knopf – der Fokus geht an den der nächsten, die bleibt
+    fokusInListeHalten(kapitelListe.current?.querySelector<HTMLElement>(`[data-phe-abschnitt="${loeschenId}"] [data-entfernen]`) ?? null, '[data-entfernen]');
+    aendern((p) => ({ ...p, abschnitte: p.abschnitte.filter((x) => !ids.includes(x.id)) }));
+  };
   const hinzufuegen = (art: 'text' | 'ansprechpartner') => {
     const id = newId('phab');
     if (art === 'ansprechpartner') aendern((p) => ansprechpartnerEinfuegen(p, id, 'Ansprechpartner', []));
@@ -556,7 +563,7 @@ function KapitelKarte({
           </div>
         }
       />
-      <div className="phe-kapitel-liste">
+      <div className="phe-kapitel-liste" ref={kapitelListe} data-fokus-liste>
         <AnimatePresence initial={false}>
           {ph.abschnitte.map((a) => {
             const ist = offen === a.id;
@@ -596,7 +603,14 @@ function KapitelKarte({
                     >
                       <Icon name="runter" size={14} />
                     </button>
-                    <button type="button" className="btn-icon" onClick={() => setLoeschenId(a.id)} aria-label={`„${a.titel}“ entfernen`} title="Entfernen">
+                    <button
+                      type="button"
+                      className="btn-icon"
+                      data-entfernen
+                      onClick={() => setLoeschenId(a.id)}
+                      aria-label={`„${a.titel}“ entfernen`}
+                      title="Entfernen"
+                    >
                       <Icon name="loeschen" size={14} />
                     </button>
                   </div>
@@ -662,6 +676,8 @@ function folgenText(ph: Pflichtenheft, entfallende: PflichtenheftAbschnitt[], gb
   const verweise = verweiseAuf(ph, entfallende);
   const ausVorlage = entfallende.filter((a) => vorlageText(gb, a) !== null);
   const eigenerText = ausVorlage.filter((a) => vorlageText(gb, a) !== a.text);
+  const eigeneAuswahl = ausVorlage.filter((a) => auswahlAngepasst(gb, ph, a));
+  const namen = (liste: PflichtenheftAbschnitt[]) => liste.map((a) => `„${a.titel.trim() || 'Ohne Titel'}“`).join(', ');
   const zurueck = !mehrere
     ? 'holt den Abschnitt bei Bedarf zurück; Verweise gelten dann wieder.'
     : ausVorlage.length === entfallende.length
@@ -675,8 +691,11 @@ function folgenText(ph: Pflichtenheft, entfallende: PflichtenheftAbschnitt[], gb
     eigenerText.length === 0
       ? ''
       : mehrere
-        ? `Zurück kommt der Text der Vorlage, Ihr eigener in ${eigenerText.map((a) => `„${a.titel.trim() || 'Ohne Titel'}“`).join(', ')} geht verloren.`
+        ? `Zurück kommt der Text der Vorlage, Ihr eigener in ${namen(eigenerText)} geht verloren.`
         : 'Zurück kommt der Text der Vorlage, Ihr eigener geht verloren.',
+    eigeneAuswahl.length === 0
+      ? ''
+      : `Funktionen, Personen und Bezeichnungen, die Sie ${mehrere ? `in ${namen(eigeneAuswahl)}` : 'hier'} angepasst haben, gehen verloren.`,
   ]
     .filter(Boolean)
     .join(' ');
