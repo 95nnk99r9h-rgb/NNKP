@@ -95,7 +95,9 @@ function fuehrtZurueck(steps: RunStep[], stepId: ID, antwort: Antwort): boolean 
   // dem Block führen und den eigenen Zweig abschneiden
   const block = steps.find((s) => s.id === stepId)?.parallel?.block;
   const steht = (s: RunStep) => davor.has(s.id) || (block !== undefined && s.parallel?.block === block && istErledigt(s));
-  const weg = verfolgen(steps, (s) =>
+  // Der eigene Schritt gilt als erledigt: Führen zwei Zweige aus dem Block, zählt der gegebene Ausstieg vor dem angenommenen
+  const probe = steps.map((s) => (s.id === stepId ? { ...s, status: 'erledigt' as const } : s));
+  const weg = verfolgen(probe, (s) =>
     s.id === stepId ? antwort : steht(s) ? massgeblicheAntwort(s) : (s.antworten.find((a) => !a.nacharbeit) ?? s.antworten[0]),
   );
   const neu = ortImVerlauf(weg, stepId);
