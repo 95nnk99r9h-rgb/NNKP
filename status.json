@@ -1,17 +1,35 @@
 {
- "at": "2026-12-28T04:04:24Z",
+ "at": "2026-12-28T04:16:52Z",
  "runde": 15,
- "phase": "Umsetzen",
- "stufe": 4,
+ "phase": "Abnehmen",
+ "stufe": 5,
  "aktiv": [
   {
-   "name": "Entwickler",
-   "mit": "Einstufer",
-   "tut": "baut 3 Pakete",
-   "seit": "2026-12-28T04:04:24Z"
+   "name": "Abnahme Code",
+   "mit": "Entwickler",
+   "tut": "liest die Änderungen",
+   "seit": "2026-12-28T04:16:52Z"
+  },
+  {
+   "name": "Abnahme Nutzer",
+   "mit": "Entwickler",
+   "tut": "prüft im Browser",
+   "seit": "2026-12-28T04:16:52Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-28T04:16:52Z",
+   "von": "Chef",
+   "an": "Abnahme",
+   "text": "3 Pakete"
+  },
+  {
+   "zeit": "2026-12-28T04:16:52Z",
+   "von": "Entwickler",
+   "an": "Chef",
+   "text": "4 Commits fertig"
+  },
   {
    "zeit": "2026-12-28T04:04:24Z",
    "von": "Chef",
@@ -71,19 +89,7 @@
    "von": "Chef",
    "an": "Abnahme Code",
    "text": "Nachbesserung"
-  },
-  {
-   "zeit": "2026-12-28T03:16:40Z",
-   "von": "Chef",
-   "an": "Entwickler",
-   "text": "Fortsetzen"
-  },
-  {
-   "zeit": "2026-12-27T23:53:59Z",
-   "von": "abnahme-code",
-   "an": "entwickler",
-   "text": "zwei Mängel"
   }
  ],
- "ergebnis": "3 Pakete in Arbeit"
+ "ergebnis": "3 Pakete fertig"
 }
