@@ -1,17 +1,29 @@
 {
- "at": "2026-12-28T03:50:01Z",
+ "at": "2026-12-28T03:59:26Z",
  "runde": 15,
- "phase": "Prüfen",
- "stufe": 2,
+ "phase": "Einstufen",
+ "stufe": 3,
  "aktiv": [
   {
-   "name": "Prüfer Befunde",
-   "mit": "Tester",
-   "tut": "stellt 25 Punkte nach",
-   "seit": "2026-12-28T03:50:01Z"
+   "name": "Einstufer",
+   "mit": "Prüfer Befunde",
+   "tut": "bewertet 24 Punkte",
+   "seit": "2026-12-28T03:59:26Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-28T03:59:26Z",
+   "von": "Chef",
+   "an": "Einstufer",
+   "text": "24 Punkte"
+  },
+  {
+   "zeit": "2026-12-28T03:59:26Z",
+   "von": "Prüfer Befunde",
+   "an": "Chef",
+   "text": "keiner verworfen"
+  },
   {
    "zeit": "2026-12-28T03:50:01Z",
    "von": "Chef",
@@ -71,19 +83,7 @@
    "von": "chef",
    "an": "entwickler",
    "text": "Auftrag: 3 Punkte"
-  },
-  {
-   "zeit": "2026-12-27T23:32:36Z",
-   "von": "abnahme-code",
-   "an": "chef",
-   "text": "Note 4: angenommen"
-  },
-  {
-   "zeit": "2026-12-27T23:29:43Z",
-   "von": "abnahme-nutzer",
-   "an": "chef",
-   "text": "Noten 4, 5 und 5"
   }
  ],
- "ergebnis": "30 Befunde gemeldet"
+ "ergebnis": "Alle Befunde bestätigt"
 }
