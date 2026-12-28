@@ -1,23 +1,23 @@
 {
- "at": "2026-12-27T23:53:59Z",
+ "at": "2026-12-28T03:16:40Z",
  "runde": 14,
  "phase": "Nachbessern",
- "stufe": 5,
+ "stufe": 3,
  "aktiv": [
   {
-   "name": "entwickler",
-   "mit": "abnahme-code",
-   "tut": "bessert 3 Stellen nach",
-   "seit": "2026-12-27T23:53:59Z"
-  },
-  {
-   "name": "abnahme-nutzer",
-   "mit": "entwickler",
-   "tut": "prüft im Browser",
-   "seit": "2026-12-27T23:47:29Z"
+   "name": "Entwickler",
+   "mit": "Chef",
+   "tut": "bessert W1–W3 nach",
+   "seit": "2026-12-28T03:16:40Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-28T03:16:40Z",
+   "von": "Chef",
+   "an": "Entwickler",
+   "text": "Fortsetzen"
+  },
   {
    "zeit": "2026-12-27T23:53:59Z",
    "von": "abnahme-code",
@@ -83,13 +83,7 @@
    "von": "pruefer-befunde",
    "an": "einstufer",
    "text": "alle Befunde geprüft"
-  },
-  {
-   "zeit": "2026-12-27T22:49:29Z",
-   "von": "chef",
-   "an": "pruefer-befunde",
-   "text": "alle Befunde übergeben"
   }
  ],
- "ergebnis": "Runde 13: 3 Punkte online"
+ "ergebnis": "Limit vorbei, läuft"
 }
