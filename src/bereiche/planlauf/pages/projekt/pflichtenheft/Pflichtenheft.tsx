@@ -7,11 +7,14 @@
  * Ansprechpartner kommen aus den Funktionen des Projekts (Reiter „Funktion“),
  * Projekt- und Stammdaten aus den Einstellungen des Projekts; im Text stehen
  * sie als farbige Platzhalter. „Vorschau“ zeigt das Dokument so, wie es
- * gedruckt wird; „Als PDF ausgeben“ öffnet den Druckdialog (domain/pflichtenheft.ts).
+ * gedruckt wird – nach Änderungen als „Entwurf“ statt mit der letzten Ausgabe;
+ * „Als PDF ausgeben“ öffnet den Druckdialog (domain/pflichtenheft.ts). Welche
+ * Ausgabe gilt und wie viele Änderungen es seither gab, steht oben neben
+ * „Bearbeiten/Vorschau“ (`ausgabeZeile`).
  *
  * Oben steht die Liste „Vor der Ausgabe prüfen“ (`PruefListe`, Punkte aus
  * `pflichtenheftPruefen`): zuerst Verweise auf entfallene Kapitel (gedruckt
- * „?“), dann leere Stammdaten im Text, Abschnitte ohne Person,
+ * „?“) und unbekannte Platzhalter, dann leere Stammdaten im Text, Abschnitte ohne Person,
  * Ansprechpartner ohne Telefon und E-Mail, entfallene Workflows, der Code des
  * Projekts in der Plancodierung und besetzte Funktionen ohne Abschnitt – jede
  * Zeile springt zur Stelle (`springen`).
@@ -40,8 +43,10 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   PFLICHTENHEFT_LOGO,
   PFLICHTENHEFT_STIL,
+  ansprechpartnerEinfuegen,
   ansprechpartnerZeilen,
   ausVorlageEinfuegen,
+  ausgabeText,
   eigenerKontakt,
   eigenerSchluessel,
   fehlendeVorlageAbschnitte,
@@ -70,7 +75,6 @@ import {
   type GeschaeftsbereichId,
   type Pflichtenheft,
   type PflichtenheftAbschnitt,
-  type PflichtenheftArt,
   type Project,
 } from '../../../domain/types';
 import type { ProjektTab } from '../../../lib/router';
@@ -128,6 +132,8 @@ export function PflichtenheftSeite({ project, gotoTab }: { project: Project; got
   const werte = useMemo(() => (ph ? platzhalterWerte(data, project, ph) : {}), [data, project, ph]);
   const bausteine = usePlatzhalterBausteine(werte, ph);
   const punkte = useMemo(() => (ph ? pflichtenheftPruefen(data, project, ph) : []), [data, project, ph]);
+  // Was sich seit der letzten Ausgabe geändert hat – für die Zeile oben, die Vorschau und die Karte der Ausgaben
+  const aenderungen = useMemo(() => (ph ? offeneAenderungen(data, project, ph) : []), [data, project, ph]);
   const gb = GESCHAEFTSBEREICHE.find((g) => g.id === geschaeftsbereichVon(project.stammdaten?.geschaeftsbereich ?? ''))!;
 
   if (!ph) {
@@ -213,23 +219,7 @@ export function PflichtenheftSeite({ project, gotoTab }: { project: Project; got
       return;
     }
     const id = newId('phab');
-    aendern((p) => {
-      const liste = [...p.abschnitte];
-      const letzter = liste.reduce((l, a, i) => (a.art === 'ansprechpartner' || a.art === 'plm' ? i : l), -1);
-      const anlagen = liste.findIndex((a) => a.art === 'anlagen');
-      const neu: PflichtenheftAbschnitt = {
-        id,
-        schluessel: eigenerSchluessel(id),
-        art: 'ansprechpartner',
-        ebene: letzter < 0 ? 1 : 2,
-        titel: name,
-        text: '',
-        funktionen: [name],
-        kontaktIds: [],
-      };
-      liste.splice(letzter >= 0 ? letzter + 1 : anlagen < 0 ? liste.length : anlagen, 0, neu);
-      return { ...p, abschnitte: liste };
-    });
+    aendern((p) => ansprechpartnerEinfuegen(p, id, name, [name]));
     toast(`Abschnitt „${name}“ angelegt.`);
   };
   const nummern = kapitelNummern(ph.abschnitte);
@@ -240,14 +230,17 @@ export function PflichtenheftSeite({ project, gotoTab }: { project: Project; got
   return (
     <div className="stack">
       <div className="row-between wrap" style={{ gap: 10 }}>
-        <Segmented<Ansicht>
-          value={ansicht}
-          onChange={setAnsicht}
-          options={[
-            { value: 'bearbeiten', label: 'Bearbeiten' },
-            { value: 'vorschau', label: 'Vorschau' },
-          ]}
-        />
+        <div className="row wrap max-sm:w-full" style={{ gap: '6px 12px' }}>
+          <Segmented<Ansicht>
+            value={ansicht}
+            onChange={setAnsicht}
+            options={[
+              { value: 'bearbeiten', label: 'Bearbeiten' },
+              { value: 'vorschau', label: 'Vorschau' },
+            ]}
+          />
+          <span className="small muted">{ausgabeZeile(ph, aenderungen.length)}</span>
+        </div>
         <div className="row wrap" style={{ gap: 8 }}>
           <button type="button" className="btn btn-primary" onClick={() => setAusgabe(true)}>
             <Icon name="drucken" size={14} /> Als PDF ausgeben
@@ -269,7 +262,7 @@ export function PflichtenheftSeite({ project, gotoTab }: { project: Project; got
           <iframe
             className="phe-vorschau"
             title="Vorschau des Pflichtenhefts"
-            srcDoc={htmlDokument('Pflichtenheft', pflichtenheftHtml(data, project, ph, { logo }), PFLICHTENHEFT_STIL)}
+            srcDoc={htmlDokument('Pflichtenheft', pflichtenheftHtml(data, project, ph, { logo, entwurf: aenderungen.length > 0 }), PFLICHTENHEFT_STIL)}
           />
         </Card>
       ) : (
@@ -287,7 +280,7 @@ export function PflichtenheftSeite({ project, gotoTab }: { project: Project; got
           />
           <AnlagenKarte project={project} ph={ph} aendern={aendern} bausteine={bausteine} />
           <PlancodierungKarte project={project} ph={ph} aendern={aendern} />
-          <AusgabenKarte project={project} ph={ph} aendern={aendern} />
+          <AusgabenKarte project={project} ph={ph} aendern={aendern} offen={aenderungen} />
           <Card>
             <CardHeader
               titel="Pflichtenheft löschen"
@@ -323,20 +316,45 @@ export function PflichtenheftSeite({ project, gotoTab }: { project: Project; got
 const FOKUSSIERBAR = 'input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [contenteditable="true"], button:not([disabled])';
 
 /**
+ * Lage eines Elements ohne laufende Verschiebungen (`transform`): Klappt über
+ * dem Ziel ein Abschnitt zu, gleitet es noch an seinen Platz (`listenEintrag`)
+ * – `scrollIntoView` rollte dorthin, wo es gerade zu sehen ist.
+ */
+function lageOben(el: HTMLElement): number {
+  let y = 0;
+  for (let e: HTMLElement | null = el; e; e = e.offsetParent as HTMLElement | null) y += e.offsetTop;
+  return y;
+}
+
+/**
  * Sprungziel suchen, hinrollen und den Fokus setzen – erst im nächsten Bild
  * (ein Dialog gibt den Fokus beim Schließen noch an seinen Öffner zurück) und
- * bis zu 20 Bilder lang, solange sich die Ansicht noch aufbaut.
+ * bis zu 20 Bilder lang, solange sich die Ansicht noch aufbaut. Mit
+ * `markieren` ist der Text des Felds markiert: Lostippen ersetzt ihn.
  */
-function zuElement(selektor: string, fokus?: string, versuche = 20) {
+function zuElement(selektor: string, fokus?: string, markieren = false, versuche = 20) {
   requestAnimationFrame(() => {
     const el = document.querySelector<HTMLElement>(selektor);
     if (!el) {
-      if (versuche > 0) zuElement(selektor, fokus, versuche - 1);
+      if (versuche > 0) zuElement(selektor, fokus, markieren, versuche - 1);
       return;
     }
-    el.scrollIntoView({ block: 'start', behavior: 'smooth' });
-    (fokus ? el.querySelector<HTMLElement>(fokus) : el)?.focus({ preventScroll: true });
+    const rahmen = el.closest<HTMLElement>('.content');
+    if (rahmen) rahmen.scrollTo({ top: lageOben(el) - lageOben(rahmen), behavior: 'smooth' });
+    else el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    const ziel = fokus ? el.querySelector<HTMLElement>(fokus) : el;
+    ziel?.focus({ preventScroll: true });
+    if (markieren && ziel instanceof HTMLInputElement) ziel.select();
   });
+}
+
+/** Zeile oben im Reiter: welche Ausgabe gilt und ob sich seither etwas geändert hat. */
+function ausgabeZeile(ph: Pflichtenheft, aenderungen: number): string {
+  if (ph.ausgaben.length === 0) return 'Noch nicht ausgegeben';
+  // Ältere Bestände ohne festgehaltenen Stand: Änderungen sind nicht bekannt
+  if (!ph.stand) return ausgabeText(ph);
+  const seither = aenderungen === 0 ? 'keine Änderungen' : aenderungen === 1 ? '1 Änderung' : `${aenderungen} Änderungen`;
+  return `${ausgabeText(ph)} · ${seither} seither`;
 }
 
 /** Was „Pflichtenheft löschen“ mitnimmt – mit der Zahl der vermerkten Ausgaben, die verloren gehen. */
@@ -442,6 +460,7 @@ function KapitelKarte({
     const id = newId('phab');
     aendern((p) => ausVorlageEinfuegen(p, gb, schluessel, id));
     setOffen(id);
+    zuElement(`[data-phe-abschnitt="${id}"]`, '.phe-kapitel-titel');
     toast(`„${titel}“ aus der Vorlage eingefügt.`);
   };
 
@@ -456,26 +475,31 @@ function KapitelKarte({
       [liste[i], liste[j]] = [liste[j], liste[i]];
       return { ...p, abschnitte: liste };
     });
-  const hinzufuegen = (art: PflichtenheftArt) => {
+  const hinzufuegen = (art: 'text' | 'ansprechpartner') => {
     const id = newId('phab');
-    const neu: PflichtenheftAbschnitt = {
-      id,
-      art,
-      ebene: art === 'text' ? 1 : 2,
-      schluessel: eigenerSchluessel(id),
-      titel: art === 'text' ? 'Neues Kapitel' : 'Ansprechpartner',
-      text: '',
-      funktionen: [],
-      kontaktIds: [],
-    };
-    // Vor das Anlagenverzeichnis, das am Ende bleibt
-    aendern((p) => {
-      const anlagen = p.abschnitte.findIndex((a) => a.art === 'anlagen');
-      const liste = [...p.abschnitte];
-      liste.splice(anlagen < 0 ? liste.length : anlagen, 0, neu);
-      return { ...p, abschnitte: liste };
-    });
+    if (art === 'ansprechpartner') aendern((p) => ansprechpartnerEinfuegen(p, id, 'Ansprechpartner', []));
+    else {
+      const neu: PflichtenheftAbschnitt = {
+        id,
+        art,
+        ebene: 1,
+        schluessel: eigenerSchluessel(id),
+        titel: 'Neues Kapitel',
+        text: '',
+        funktionen: [],
+        kontaktIds: [],
+      };
+      // Vor das Anlagenverzeichnis, das am Ende bleibt
+      aendern((p) => {
+        const anlagen = p.abschnitte.findIndex((a) => a.art === 'anlagen');
+        const liste = [...p.abschnitte];
+        liste.splice(anlagen < 0 ? liste.length : anlagen, 0, neu);
+        return { ...p, abschnitte: liste };
+      });
+    }
     setOffen(id);
+    // Der neue Abschnitt steht meist weit unter dem Knopf – hinrollen, Lostippen ersetzt den Vorgabetitel
+    zuElement(`[data-phe-abschnitt="${id}"]`, '.phe-abschnitt input', true);
   };
 
   return (
@@ -1003,15 +1027,17 @@ function AusgabenKarte({
   project,
   ph,
   aendern,
+  offen,
 }: {
   project: Project;
   ph: Pflichtenheft;
   aendern: (fn: (p: Pflichtenheft) => Pflichtenheft) => void;
+  /** Änderungen seit der letzten Ausgabe (`offeneAenderungen`). */
+  offen: { stelle: string; text: string }[];
 }) {
-  const { data, pflichtenheftAusgabeZuruecknehmen } = useStore();
+  const { pflichtenheftAusgabeZuruecknehmen } = useStore();
   const toast = useToast();
   const [zuruecknehmen, setZuruecknehmen] = useState(false);
-  const offen = offeneAenderungen(data, project, ph);
   const eintragAendern = (ausgabeId: string, id: string, text: string | null) =>
     aendern((p) => ({
       ...p,

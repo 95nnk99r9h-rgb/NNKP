@@ -3,6 +3,25 @@
 Neueste Runde oben. Je Runde: Datum, Schwerpunkt, Befunde (gemeldet / bestätigt), umgesetzte Punkte
 mit den Noten der beiden Abnahmen, Zurückgenommenes mit Grund, Pull Request.
 
+## Runde 15 – 28.12.2026
+
+**Schwerpunkt:** Pflichtenheft und Plancodierung.
+
+**Befunde:** 30 gemeldet, zusammengefasst 25 Punkte; keiner ganz verworfen, vier nur teilweise bestätigt, drei
+verhalten sich wie dokumentiert oder gewollt.
+
+| Umgesetzt | Code | Nutzer |
+| --- | --- | --- |
+| Pflichtenheft: Sprünge aus der Prüfliste treffen ihr Ziel und schieben die Oberfläche nicht mehr weg; neue Kapitel und Ansprechpartner erscheinen im Bild und an der richtigen Stelle | 5 | 5 |
+| Änderungsindex: Ist ein Kapitel umbenannt und sein Text geändert, stehen beide Änderungen darin; ein Klick neben den Dialog der Ausgabe verwirft nichts mehr | 5 | 5 |
+| Vorschau nach Änderungen als „Entwurf“, oben die geltende Ausgabe mit der Zahl der Änderungen; „Aufgestellt“ nennt den Ersteller | 5 | 5 |
+| Druckbild: Tabellenköpfe auf jeder Seite, Fettdruck über mehrere Zeilen, alle Strecken im Kopf der Anlagen; die Prüfliste meldet unbekannte Platzhalter | 5 | 5 |
+
+**Nachgebessert:** Einmal, die Sprünge (zuerst Code 3): Mit einem offenen Kapitel darüber lag das Ziel weit außerhalb
+des Bilds. Dazu Kleinigkeiten am Fettdruck.
+
+**Zurückgenommen:** nichts. **Offen:** Backlog Nr. 126 bis 139 neu, Fragen 17 bis 21 neu, Frage 6 ergänzt.
+
 ## Runde 14 – 28.12.2026
 
 **Schwerpunkt:** Workflow-Editor, Workflow eines laufenden Planlaufs ändern (aus dem Backlog, ohne neue Tests).

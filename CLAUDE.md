@@ -823,7 +823,7 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     (mit neuer `DATEN_VERSION`). Was einer Ausgabe fehlt, sagt allein `pflichtenheftPruefen`
     (Prüfliste „Vor der Ausgabe prüfen“ oben im Reiter und im `AusgabeDialog`, Baustein
     `Pruefliste.tsx`, Sprungziele `PruefZiel` – für die Kontaktdaten der eigenen Person
-    `angemeldet`, der Dialog „Angemeldet als“; zuerst die Verweise auf entfallene Kapitel;
+    `angemeldet`, der Dialog „Angemeldet als“; zuerst die Verweise auf entfallene Kapitel und unbekannte Platzhalter;
     besetzte Funktionen ohne Abschnitt
     `besetztOhneAbschnitt` – ohne die Funktion Planlaufmanagement und ohne Personen im Abschnitt
     Planlaufmanagement). Ansprechpartner allein aus den Funktionen des Projekts
@@ -833,7 +833,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     der Kapitel noch im Text die der Anlagen (`ANLAGEN_OHNE_NUMMER`) und der Kapitelverweise; die
     Reihenfolge zählt über Stelle bzw. Rang, `PflichtenheftStandEintrag.rang`, als „… verschoben“;
     Stände früherer Fassungen vergleicht `offeneAenderungen` mit den damaligen Nummern,
-    `FruehereRechnung` –, `aenderungenErmitteln`, Store `pflichtenheftAusgeben` –
+    `FruehereRechnung`; ob an einem umbenannten Kapitel auch der Text anders ist, zeigt dieselbe Rechnung
+    mit dem damaligen Titel, die Prüfsummen im Stand bleiben, wie sie sind –, `aenderungenErmitteln`, Store `pflichtenheftAusgeben` –
     „Zuletzt geändert“ und Änderungsindex entstehen allein daraus, nicht von Hand; nach der ersten
     Ausgabe braucht jede neue mindestens einen Eintrag im Änderungsindex – ohne Änderung druckt KaPlan
     die bisherige Ausgabe und vermerkt nichts, mit Änderungen, aber ohne gewählten Eintrag ist der
@@ -842,8 +843,11 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     druckt nur, gekennzeichnet, und vermerkt nichts; die jüngste Ausgabe trägt den Stand davor,
     `standVorher`, mit dem `pflichtenheftAusgabeZuruecknehmen` sie zurücknimmt – nur die letzte,
     nur eine ab Fassung 20; jede Umschlüsselung des Stands – Umstellung, Kopie eines
-    Standard-Workflows – erfasst auch `standVorher`; „Ausgabe … vom …“ auf Deckblatt und Seitenfuß liefert `ausgabeText`), Druckfassung
-    (`pflichtenheftHtml`, eigene helle Gestaltung; Anlage „Planläufe“ je Workflow das Ablaufdiagramm
+    Standard-Workflows – erfasst auch `standVorher`; „Ausgabe … vom …“ auf Deckblatt und Seitenfuß liefert `ausgabeText`, nur in der Vorschau nach Änderungen steht dort „Entwurf – geändert seit …“), Druckfassung
+    (`pflichtenheftHtml`, eigene helle Gestaltung; der Kopf der Anlagen bleibt einzeilig, `streckenKopf` – die
+    Höhe des A3-Diagramms rechnet damit; Tabellenköpfe im `thead`; Texte mit Platzhaltern gehen im Druck über `druckText` – Fettes um leere
+    Werte entfällt –, im Stand der Ausgabe über `textEinsetzen`; Sprünge im Reiter rollt `zuElement` nach der Lage
+    ohne `transform`, `scrollIntoView` träfe gleitende Abschnitte daneben; Anlage „Planläufe“ je Workflow das Ablaufdiagramm
     auf A3 quer – `@page a3-quer` mit den Maßen aus `SEITE`, immer A3, das übrige Pflichtenheft A4 –,
     danach auf A4 quer die Tabelle der Schritte aus `schrittTabelle` mit `SCHRITT_TABELLE_STIL`
     (`domain/workflowDruck.ts`, dieselbe wie im Workflow-Druck); das Logo oben rechts auf jeder Seite steht als

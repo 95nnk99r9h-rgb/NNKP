@@ -14,7 +14,8 @@
  *
  * Oben steht dieselbe Liste „Vor der Ausgabe prüfen“ wie im Reiter
  * (`PruefListe`); eine Zeile schließt den Dialog und springt zur Stelle.
- * Ausgeben bleibt trotzdem möglich.
+ * Ausgeben bleibt trotzdem möglich. Ein Klick daneben schließt den Dialog
+ * nicht – die angepassten Texte gingen sonst verloren.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -123,6 +124,7 @@ export function AusgabeDialog({
       sub={erst ? 'Erste Ausgabe' : `Seit der Ausgabe vom ${formatDate(letzte.datum)}`}
       onClose={onClose}
       wide={!erst}
+      klickDanebenSchliesst={false}
       footer={
         <>
           <button type="button" className="btn" onClick={onClose}>
