@@ -676,7 +676,7 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     den Planläufen des Projekts, für die die Besetzung genau dieser Funktion gilt (`zustaendigeRolle`; führt das
     Gewerk eines Laufs die neue Bezeichnung schon, gehen seine Schritte an dessen Funktion), und – trägt
     im Projekt keine Funktion mehr den alten Namen – in den Projekt-Workflows, nicht in den
-    übergreifenden (`workflowsMitAlterBezeichnung` nennt die Workflows, aus denen ein neuer
+    übergreifenden, dazu im Pflichtenheft (`funktionenNachziehen`; `workflowsMitAlterBezeichnung` nennt die Workflows, aus denen ein neuer
     Planlauf danach keine Funktion mehr fände; `updateRole` liefert ihre Zahl für die Kurzmeldung);
     `standardFunktionAendern` (hinter `updateStandardRolle`, liefert die Zahl der Workflows und
     Projekte) zieht ebenso die übergreifenden Workflows mit und – über `funktionAendern` – die
@@ -812,7 +812,15 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     (`PflichtenheftAbschnitt.schluessel`: der der Vorlage, sonst `eigenerSchluessel`); Verweise im
     Text sind Platzhalter `{{kapitel.<schluessel>}}` (`KAPITEL_PRAEFIX`, `kapitelVerweise`) –
     `platzhalterWerte` setzt die aktuelle Nummer ein, ein Verweis auf ein entferntes Kapitel druckt
-    „?“ (`KAPITEL_ENTFALLEN`); vor dem Entfernen fragt die Ansicht `verweiseAuf`. Alle Texte mit
+    „?“ (`KAPITEL_ENTFALLEN`); vor dem Entfernen fragt die Ansicht `verweiseAuf`
+    (mit allen Abschnitten, die entfallen). Welche Unterkapitel zu einem Kapitel gehören, sagt allein
+    `unterkapitelVon`, was ein Pfeil verschiebt, `abschnittVerschieben` (ein Kapitel mit seinen Unterkapiteln).
+    Funktionen nennt das Pflichtenheft beim Namen (`funktionen`, `zeilenNamen`, `stand`, `standVorher`): Eine
+    Umbenennung zieht `pflichtenheftUmstellen` (`domain/pflichtenheftFunktionen.ts`) mit – für das Umbenennen von
+    Hand und die Katalogumstellung, die Unterschiede stehen in `UmstellRegel`
+    (von Hand kommt eine schon vergebene Bezeichnung in kein weiteres Kapitel, `vergeben` – sie brächte fremde Personen mit); **ein neues Feld mit
+    Funktionsnamen dort nachtragen**. Wer die Projektleitung ist (Platzhalter, „Freigegeben“, Prüfliste), sagt
+    allein `projektleitung`. Alle Texte mit
     Platzhaltern liefert allein `textStellen` (Verweise, Prüfliste) – ein neues Textfeld mit
     Platzhaltern gehört dorthin. „Aus der Vorlage einfügen …“ (`fehlendeVorlageAbschnitte`,
     `ausVorlageEinfuegen`) und „Text der Vorlage wiederherstellen“ (`vorlageText`) gehen allein über
@@ -823,7 +831,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     (mit neuer `DATEN_VERSION`). Was einer Ausgabe fehlt, sagt allein `pflichtenheftPruefen`
     (Prüfliste „Vor der Ausgabe prüfen“ oben im Reiter und im `AusgabeDialog`, Baustein
     `Pruefliste.tsx`, Sprungziele `PruefZiel` – für die Kontaktdaten der eigenen Person
-    `angemeldet`, der Dialog „Angemeldet als“; zuerst die Verweise auf entfallene Kapitel und unbekannte Platzhalter;
+    `angemeldet`, der Dialog „Angemeldet als“; zuerst die Verweise auf entfallene Kapitel und unbekannte Platzhalter, dann leere Kapitel und Workflows
+    aktueller Planläufe ohne Anlage;
     besetzte Funktionen ohne Abschnitt
     `besetztOhneAbschnitt` – ohne die Funktion Planlaufmanagement und ohne Personen im Abschnitt
     Planlaufmanagement). Ansprechpartner allein aus den Funktionen des Projekts
@@ -897,7 +906,7 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     `store/katalogUmstellung.ts` die Umstellung eines Bestands auf den Funktionskatalog
     (`funktionenAufKatalogUmstellen`, aus `stammdatenAktualisieren`): benennt Funktionen und alle
     Stellen um, die eine Funktion nur beim Namen nennen (Schritte, E-Mail-Regeln und
-    Momentaufnahmen der Workflows und Planläufe, Pflichtenhefte und ihre Vorlagen – **eine neue
+    Momentaufnahmen der Workflows und Planläufe, Pflichtenhefte über `domain/pflichtenheftFunktionen.ts` – **eine neue
     Stelle, die einen Funktionsnamen speichert, dort nachtragen**), setzt die Art, ersetzt die
     Vorlagen durch Katalog + selbst Angelegtes und ergänzt in jedem Projekt die fehlenden
     Funktionen des Katalogs; nur beim Umstieg von einem Stand vor Stammdaten 7 entfallen dabei
@@ -1019,7 +1028,7 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     (`workflowOptionen`: Projektvarianten zuerst und gekennzeichnet; `zuletztVerwendeterWorkflow`:
     der des jüngsten Planlaufs im Projekt) – Eintragsdialog, „Neuer Index“, „Workflow ändern …“ und
     Import nutzen sie. Eine Variante darf heißen wie der übergreifende Workflow: Den Namen für die Anzeige
-    liefern allein `workflowName` und `laufWorkflowName` („… (Projektvariante)“, nie so gespeichert);
+    liefern allein `workflowName` (`domain/types.ts`) und `laufWorkflowName` („… (Projektvariante)“, nie so gespeichert);
     welchen Workflow ein Name in einer Excel-Liste meint, sagen `nenntWorkflowDesLaufs` (bei neuem
     Index und nach ersatzlosem Abbruch gilt der des bisherigen Laufs) und `workflowZurBezeichnung`
     (Variante vor übergreifendem) – nicht selbst über `name` suchen,

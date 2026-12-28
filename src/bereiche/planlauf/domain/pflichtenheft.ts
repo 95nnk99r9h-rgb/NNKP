@@ -12,7 +12,8 @@
  * gemeldet von `entfalleneVerweise`). Ansprechpartner
  * entstehen aus den Funktionen des Projekts und den Kontakten, die sie
  * ausfüllen (`ansprechpartnerZeilen`) – sie sind also stets auf dem Stand der
- * Funktionsliste. Was vor einer Ausgabe noch fehlt (unbekannte Platzhalter, leere Stammdaten im Text,
+ * Funktionsliste. Was vor einer Ausgabe noch fehlt (unbekannte Platzhalter, Kapitel ohne Text, verwendete
+ * Workflows ohne Anlage, leere Stammdaten im Text,
  * Abschnitte ohne Person, Ansprechpartner ohne Telefon und E-Mail, entfallene
  * Workflows, Code des Projekts, besetzte Funktionen ohne Abschnitt), sagt
  * allein `pflichtenheftPruefen`. Was im Projekt nicht gepflegt wird (Texte, Unterschriften,
@@ -27,6 +28,7 @@ import { formatDate } from '../../../shared/dates';
 import { DRUCK_LOGO, DRUCK_SCHRIFT, html, logoImSeitenrand } from '../../../shared/print';
 import { MASSSTAB_MAX, ablaufDiagrammSvg } from './ablaufDiagramm';
 import { MUSTER_PROJEKTCODE, plancodierungHtml, projektCodeFehlt } from './plancodierung';
+import { pflichtenheftUmstellen } from './pflichtenheftFunktionen';
 import {
   VORLAGE_BERICHTIGUNGEN,
   standardVorlage,
@@ -41,7 +43,9 @@ import {
   GESCHAEFTSBEREICHE,
   STANDARD_BEARBEITER,
   geschaeftsbereichVon,
+  istAktuellerLauf,
   leereStammdaten,
+  workflowName,
   type AppData,
   type GeschaeftsbereichId,
   type Contact,
@@ -325,9 +329,12 @@ export function fehlendeVorlageAbschnitte(ph: Pflichtenheft, gb: Geschaeftsberei
 
 /**
  * Fügt einen Abschnitt der Vorlage mit Kennung `id` wieder ein, an seiner
- * Stelle: hinter dem nächsten vorhandenen Vorgänger der Vorlage (ein Kapitel
- * hinter dessen Unterkapiteln), sonst vor dem nächsten vorhandenen Nachfolger,
- * sonst vor dem Anlagenverzeichnis. Mit dem Schlüssel der Vorlage – Verweise
+ * Stelle: ein Kapitel unmittelbar vor seinen Unterkapiteln, die beim Entfernen
+ * stehen blieben (`vorEigenenUnterkapiteln`), sonst hinter dem nächsten
+ * vorhandenen Vorgänger der Vorlage – gehört der zu einem anderen Kapitel,
+ * hinter dessen Unterkapiteln, ein Unterkapitel aber vor denen seines eigenen
+ * Kapitels –, sonst vor dem nächsten vorhandenen Nachfolger, sonst vor dem
+ * Anlagenverzeichnis. Mit dem Schlüssel der Vorlage – Verweise
  * auf das entfernte Kapitel gelten damit wieder. Steht der Abschnitt schon
  * im Pflichtenheft, bleibt es unverändert.
  */
@@ -336,6 +343,7 @@ export function ausVorlageEinfuegen(ph: Pflichtenheft, gb: GeschaeftsbereichId, 
   const i = vorlage.findIndex((a) => a.schluessel === schluessel);
   if (i < 0 || ph.abschnitte.some((a) => a.schluessel === schluessel)) return ph;
   const v = vorlage[i];
+  const istKapitel = v.ebene === 1;
   const neu: PflichtenheftAbschnitt = {
     ...v,
     id,
@@ -343,16 +351,28 @@ export function ausVorlageEinfuegen(ph: Pflichtenheft, gb: GeschaeftsbereichId, 
     funktionen: [...(v.funktionen ?? [])],
     kontaktIds: [],
   };
+  // Das Kapitel der Vorlage, zu dem der Abschnitt gehört, mit allen seinen Unterkapiteln
+  const kapitel = istKapitel ? i : vorlage.findIndex((a, j) => a.ebene === 1 && unterkapitelVon(vorlage, j).includes(v));
+  const mitUnterkapiteln = (k: number) => new Set([...vorlage.slice(k, k + 1), ...unterkapitelVon(vorlage, k)].map((a) => a.schluessel));
+  const eigene = mitUnterkapiteln(kapitel);
   const liste = [...ph.abschnitte];
   const stelleVon = (k: string) => liste.findIndex((a) => a.schluessel === k);
-  let pos = -1;
+  // Unterkapitel, deren Kapitel ebenfalls fehlt und erst danach käme: Davor steht dieses Kapitel an seiner Stelle
+  const verwaist = vorlage.flatMap((a, k) =>
+    istKapitel && k > i && a.ebene === 1 && stelleVon(a.schluessel) < 0 ? [vorEigenenUnterkapiteln(liste, vorlage, mitUnterkapiteln(k))] : [],
+  );
+  let pos = istKapitel ? vorEigenenUnterkapiteln(liste, vorlage, eigene) : -1;
   for (let j = i - 1; j >= 0 && pos < 0; j--) {
     const k = stelleVon(vorlage[j].schluessel);
     if (k < 0) continue;
     pos = k + 1;
-    if (neu.ebene === 1) while (pos < liste.length && liste[pos].ebene === 2) pos++;
+    if (eigene.has(vorlage[j].schluessel)) continue;
+    while (pos < liste.length && liste[pos].ebene === 2 && !(istKapitel ? verwaist.includes(pos) : eigene.has(liste[pos].schluessel))) pos++;
   }
+  if (pos < 0 && verwaist.includes(0)) pos = 0;
   for (let j = i + 1; j < vorlage.length && pos < 0; j++) {
+    // Ein Kapitel nur vor ein anderes, nicht zwischen dessen Unterkapitel
+    if (istKapitel && vorlage[j].ebene === 2) continue;
     const k = stelleVon(vorlage[j].schluessel);
     if (k >= 0) pos = k;
   }
@@ -362,6 +382,82 @@ export function ausVorlageEinfuegen(ph: Pflichtenheft, gb: GeschaeftsbereichId, 
   }
   liste.splice(pos, 0, neu);
   return { ...ph, abschnitte: liste };
+}
+
+/**
+ * Stelle des ersten Unterkapitels aus `eigene`, vor dem ein zurückgeholtes
+ * Kapitel stehen kann; -1, wenn es keine gibt. Das Kapitel nimmt alles bis zum
+ * nächsten Kapitel mit – darunter darf nichts sein, was laut Vorlage zu einem
+ * anderen Kapitel gehört, und selbst Angelegtes nur, wenn mindestens zwei eigene
+ * Unterkapitel dort stehen. Ein einzelnes, das jemand mitten unter ein anderes
+ * Kapitel geschoben hat, bleibt so dort und zerreißt es nicht.
+ */
+function vorEigenenUnterkapiteln(
+  liste: readonly PflichtenheftAbschnitt[],
+  vorlage: readonly { schluessel: string }[],
+  eigene: ReadonlySet<string>,
+): number {
+  return liste.findIndex((a, i) => {
+    if (a.ebene !== 2 || !eigene.has(a.schluessel)) return false;
+    const ende = liste.findIndex((x, j) => j > i && x.ebene === 1);
+    const block = liste.slice(i, ende < 0 ? undefined : ende);
+    const fremde = block.filter((x) => !eigene.has(x.schluessel));
+    return fremde.length === 0 || (block.length - fremde.length > 1 && !fremde.some((x) => vorlage.some((y) => y.schluessel === x.schluessel)));
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Kapitel mit Unterkapiteln                                           */
+/* ------------------------------------------------------------------ */
+
+/** Unterkapitel des Kapitels an Stelle `i`; an der Stelle eines Unterkapitels keine. */
+export function unterkapitelVon<A extends Pick<PflichtenheftAbschnitt, 'ebene'>>(abschnitte: readonly A[], i: number): A[] {
+  if (abschnitte[i]?.ebene !== 1) return [];
+  const ende = abschnitte.findIndex((a, j) => j > i && a.ebene === 1);
+  return abschnitte.slice(i + 1, ende < 0 ? undefined : ende);
+}
+
+/** Kapitel vor der Stelle `i`; undefined, wenn dort keines steht. */
+export function kapitelVor(abschnitte: readonly PflichtenheftAbschnitt[], i: number): PflichtenheftAbschnitt | undefined {
+  return abschnitte
+    .slice(0, Math.max(0, i))
+    .reverse()
+    .find((a) => a.ebene === 1);
+}
+
+/**
+ * Verschiebt einen Abschnitt um einen Platz. Ein Kapitel geht mit seinen
+ * Unterkapiteln und tauscht mit dem ganzen Nachbarkapitel. Ein Unterkapitel
+ * tauscht mit seinem Nachbarn, auch über die Grenze ins Nachbarkapitel – aber
+ * nie vor das erste Kapitel (dort hieße es „0.1“). Unterkapitel, die in einem
+ * vorhandenen Pflichtenheft schon vor dem ersten Kapitel stehen, gelten als
+ * eigener Block: Sie lassen sich hinter das erste Kapitel schieben, und das
+ * erste Kapitel vor sie. Geht es nicht weiter, kommt dieselbe Liste zurück –
+ * danach sperrt die Oberfläche den Pfeil.
+ */
+export function abschnittVerschieben(abschnitte: PflichtenheftAbschnitt[], id: ID, richtung: -1 | 1): PflichtenheftAbschnitt[] {
+  const i = abschnitte.findIndex((a) => a.id === id);
+  if (i < 0) return abschnitte;
+  const eigene = 1 + unterkapitelVon(abschnitte, i).length;
+  // Oberer und unterer der beiden Blöcke, die tauschen: [von, mitte) und [mitte, bis)
+  let von = i;
+  let mitte = i + eigene;
+  let bis = mitte;
+  if (richtung === 1) {
+    if (mitte >= abschnitte.length) return abschnitte;
+    bis = mitte + 1 + (abschnitte[i].ebene === 1 ? unterkapitelVon(abschnitte, mitte).length : 0);
+  } else {
+    if (i === 0) return abschnitte;
+    mitte = i;
+    if (abschnitte[i].ebene === 1) {
+      const nachbar = kapitelVor(abschnitte, i);
+      von = nachbar ? abschnitte.indexOf(nachbar) : 0;
+    } else {
+      von = i - 1;
+      if (abschnitte[von].ebene === 1 && !kapitelVor(abschnitte, von)) return abschnitte;
+    }
+  }
+  return [...abschnitte.slice(0, von), ...abschnitte.slice(mitte, bis), ...abschnitte.slice(von, mitte), ...abschnitte.slice(bis)];
 }
 
 /**
@@ -391,6 +487,16 @@ export function ansprechpartnerEinfuegen(ph: Pflichtenheft, id: ID, titel: strin
 export function vorlageText(gb: GeschaeftsbereichId, abschnitt: PflichtenheftAbschnitt): string | null {
   const v = vorlageAbschnitt(gb, abschnitt.schluessel);
   return v && v.art === abschnitt.art ? (v.text ?? '') : null;
+}
+
+/** Weichen Funktionen, gewählte Personen oder Zeilenbezeichnungen von der Vorlage ab? „Aus der Vorlage einfügen …“ bringt sie nicht zurück. */
+export function auswahlAngepasst(gb: GeschaeftsbereichId, ph: Pflichtenheft, abschnitt: PflichtenheftAbschnitt): boolean {
+  const vorgabe = vorlageAbschnitt(gb, abschnitt.schluessel)?.funktionen ?? [];
+  return (
+    abschnitt.kontaktIds.length > 0 ||
+    abschnitt.funktionen.map(norm).join('|') !== vorgabe.map(norm).join('|') ||
+    Object.entries(ph.zeilenNamen).some(([k, name]) => k.startsWith(`${abschnitt.id}|`) && name.trim() !== '')
+  );
 }
 
 /* ------------------------------------------------------------------ */
@@ -443,11 +549,29 @@ export function eigenerKontakt(data: AppData, project: Project): Contact | undef
   return data.contacts.find((c) => c.projectId === project.id && c.eigen);
 }
 
+/**
+ * Projektleitung für den Platzhalter `{{projektleitung}}`, „Freigegeben“ auf
+ * dem Deckblatt und den Punkt der Prüfliste: wer die mitgelieferte Funktion
+ * `ROLLE_PL` ausfüllt, sonst – im Projekt heißt sie anders – die erste besetzte
+ * Funktion des Kapitels „Projektleitung“ (Schlüssel `projektleitung` beider
+ * Vorlagen). `funktion` nennt, welche gemeint ist, auch wenn sie niemand ausfüllt.
+ */
+function projektleitung(data: AppData, project: Project, ph: Pflichtenheft): { funktion: string; person: Contact | undefined } {
+  const kapitel = ph.abschnitte.find((a) => a.schluessel === 'projektleitung' && a.art === 'ansprechpartner');
+  const funktionen = [ROLLE_PL, ...(kapitel?.funktionen ?? [])].filter((f) => f.trim());
+  for (const funktion of funktionen) {
+    const person = inhaber(data, project, funktion)[0];
+    if (person) return { funktion, person };
+  }
+  const imProjekt = (f: string) => data.roles.some((r) => r.projectId === project.id && norm(r.name) === norm(f));
+  return { funktion: funktionen.find(imProjekt) ?? ROLLE_PL, person: undefined };
+}
+
 export function platzhalterWerte(data: AppData, project: Project, ph: Pflichtenheft): Record<string, string> {
   const s = { ...leereStammdaten(), ...project.stammdaten };
   const anlage = anlagenNummer(ph.abschnitte);
   const nummern = kapitelNummern(ph.abschnitte);
-  const pl = inhaber(data, project, ROLLE_PL)[0];
+  const pl = projektleitung(data, project, ph).person;
   return {
     gNummer: project.gNummer,
     projektnummer: project.nummer,
@@ -537,10 +661,11 @@ function textStellen(ph: Pflichtenheft): TextStelle[] {
   ];
 }
 
-/** Stellen, die auf das Kapitel mit diesem Schlüssel verweisen (ohne das Kapitel selbst) – die Warnung beim Entfernen. */
-export function verweiseAuf(ph: Pflichtenheft, schluessel: string): TextStelle[] {
-  const selbst = ph.abschnitte.find((a) => a.schluessel === schluessel)?.id;
-  return textStellen(ph).filter((t) => (selbst === undefined || t.abschnittId !== selbst) && kapitelVerweise(t.text).includes(schluessel));
+/** Stellen, die auf einen der entfallenden Abschnitte verweisen und selbst bleiben – die Warnung beim Entfernen. */
+export function verweiseAuf(ph: Pflichtenheft, entfallende: readonly PflichtenheftAbschnitt[]): TextStelle[] {
+  const ids = new Set<ID | null>(entfallende.map((a) => a.id));
+  const schluessel = new Set(entfallende.map((a) => a.schluessel));
+  return textStellen(ph).filter((t) => !ids.has(t.abschnittId) && kapitelVerweise(t.text).some((k) => schluessel.has(k)));
 }
 
 /** Stellen mit einem Verweis auf ein Kapitel, das es nicht mehr gibt – je Stelle einmal; gedruckt steht dort „?“. */
@@ -607,6 +732,79 @@ export function ansprechpartnerZeilen(
   // unbesetzte Gewerke einer sonst besetzten Funktion sind der Regelfall und bleiben ungenannt
   const offen = abschnitt.funktionen.map((f) => f.trim()).filter((f) => f && !besetzt.has(norm(f)));
   return { zeilen, offen, mitKopf: gesucht.length > 1 || rollen.some((r) => r.gewerk !== null) };
+}
+
+/**
+ * Pflichtenheft nach dem Umbenennen von Funktionen des Projekts
+ * (`funktionAendern` und `standardFunktionAendern` in bestand.ts;
+ * `vorher`/`nachher`: der Bestand davor und danach, `project` mit dem
+ * Pflichtenheft davor): Abschnitte, eigene Zeilenbezeichnungen und die Stände
+ * der Ausgaben nennen sie unter dem neuen Namen (`pflichtenheftUmstellen`).
+ * Führen andere Gewerke die bisherige Bezeichnung weiter, bleibt sie vorn, und
+ * deren Zeilen heißen wie zuvor. Führte schon vorher eine andere Funktion oder
+ * ein Abschnitt die neue Bezeichnung, kommt sie nirgends hinzu: Die Person steht
+ * danach dort, wo diese Bezeichnung steht – sonst nennt die Prüfliste sie.
+ *
+ * Eine Zeile mit mehreren Funktionen („LST / OLA“) hängt am Schlüssel ihrer
+ * ersten. Steht nach dem Umbenennen eine andere vorn, gehen eigene
+ * Bezeichnung und Stand an deren Schlüssel mit – sonst gälte dieselbe Zeile als
+ * entfallen und neu eingetragen. Ist er schon vergeben, bleiben sie an ihrer Funktion.
+ */
+export function funktionenNachziehen(vorher: AppData, nachher: AppData, project: Project): Pflichtenheft | undefined {
+  const ph = project.pflichtenheft;
+  if (!ph) return ph;
+  const rollenVon = (d: AppData) => d.roles.filter((r) => r.projectId === project.id);
+  const vergeben = new Set(
+    [...rollenVon(vorher).map((r) => r.name), ...(ph.abschnitte ?? []).flatMap((a) => a.funktionen ?? [])].map(norm),
+  );
+  const neu = pflichtenheftUmstellen(ph, rollenVon(vorher), rollenVon(nachher), {
+    nennungOhneFunktion: (name) => name,
+    schluesselOhneFunktion: (name) => name,
+    neueZuerst: false,
+    vergeben: (name) => vergeben.has(norm(name)),
+  });
+
+  const heute = new Map(rollenVon(nachher).map((r) => [r.id, funktionsSchluessel(r)]));
+  const nachgezogen = new Map(rollenVon(vorher).map((r) => [funktionsSchluessel(r), heute.get(r.id) ?? funktionsSchluessel(r)]));
+  const altLesbar = pflichtenheftAufbereiten(ph);
+  const neuLesbar = pflichtenheftAufbereiten(neu);
+  /** Schlüssel, die der Zeile an ihre jetzt erste Funktion folgen – in `zeilenNamen` und im Stand. */
+  const namen: [string, string][] = [];
+  const staende: [string, string][] = [];
+  altLesbar.abschnitte.forEach((a, i) => {
+    if (a.art !== 'ansprechpartner') return;
+    const danach = ansprechpartnerZeilen(nachher, project, neuLesbar.abschnitte[i], neuLesbar).zeilen;
+    for (const z of ansprechpartnerZeilen(vorher, project, a, altLesbar).zeilen) {
+      const bisher = z.schluessel.slice(a.id.length + 1);
+      // Ohne die neue Bezeichnung im Abschnitt blieb der Schlüssel, wie er war
+      const umbenannt = nachgezogen.get(bisher) ?? bisher;
+      const genannt = neuLesbar.abschnitte[i].funktionen.some((f) => norm(f) === umbenannt.slice(0, umbenannt.lastIndexOf('|')));
+      const von = genannt ? umbenannt : bisher;
+      // Dieselbe Zeile: dieselben Personen (je Abschnitt stehen sie nur in einer)
+      const zeile = danach.find((x) => x.kontakte.length === z.kontakte.length && x.kontakte.every((c) => z.kontakte.some((y) => y.id === c.id)));
+      const nach = zeile?.schluessel.slice(a.id.length + 1);
+      if (nach === undefined || nach === von) continue;
+      namen.push([`${a.id}|${von}`, `${a.id}|${nach}`]);
+      staende.push([`ap:${a.schluessel}|${von}`, `ap:${a.schluessel}|${nach}`]);
+    }
+  });
+  if (namen.length === 0) return neu;
+  const umhaengen = <V extends Record<string, unknown> | null | undefined>(verzeichnis: V, paare: [string, string][]): V => {
+    if (!verzeichnis) return verzeichnis;
+    const ziel = new Map(paare.filter(([von, nach]) => von in verzeichnis && !(nach in verzeichnis)));
+    return ziel.size === 0 ? verzeichnis : (Object.fromEntries(Object.entries(verzeichnis).map(([k, w]) => [ziel.get(k) ?? k, w])) as V);
+  };
+  const letzte = Array.isArray(neu.ausgaben) ? neu.ausgaben.at(-1) : undefined;
+  const zeilenNamen = umhaengen(neu.zeilenNamen, namen);
+  const stand = umhaengen(neu.stand, staende);
+  const standVorher = umhaengen(letzte?.standVorher, staende);
+  if (zeilenNamen === neu.zeilenNamen && stand === neu.stand && standVorher === letzte?.standVorher) return neu;
+  return {
+    ...neu,
+    zeilenNamen,
+    stand,
+    ...(letzte && standVorher ? { ausgaben: [...neu.ausgaben.slice(0, -1), { ...letzte, standVorher }] } : {}),
+  };
 }
 
 /** Personen des Abschnitts „Planlaufmanagement“: die angemeldete Person und die gewählten Kontakte. */
@@ -716,8 +914,9 @@ function platzhalterIn(text: string): string[] {
  * Ausgabe) – die einzige Stelle, die sagt, was einer Ausgabe noch fehlt. Zuerst
  * steht, was den Druck verfälscht: Verweise auf entfallene Kapitel, gedruckt
  * „?“ (`entfalleneVerweise`), und Platzhalter, die es nicht gibt, gedruckt
- * wörtlich (`unbekanntePlatzhalter`); danach leere Projekt- und Stammdaten, die ein
- * Text verwendet; Abschnitte, in denen niemand benannt ist (gedruckt „Noch
+ * wörtlich (`unbekanntePlatzhalter`); danach, was ganz fehlt: Kapitel ohne Text und
+ * Unterkapitel, Workflows mit einem aktuellen Planlauf, die nicht in der Anlage stehen;
+ * leere Projekt- und Stammdaten, die ein Text verwendet; Abschnitte, in denen niemand benannt ist (gedruckt „Noch
  * nicht benannt.“); Ansprechpartner ohne Telefon und E-Mail; Workflows der
  * Anlage, die es nicht mehr gibt; ein fehlender Code des Projekts in der
  * Plancodierung (`projektCodeFehlt`) und besetzte Funktionen ohne Abschnitt
@@ -750,6 +949,25 @@ export function pflichtenheftPruefen(data: AppData, project: Project, ph: Pflich
     }
   }
 
+  // Kapitel ohne Text – eines mit Unterkapiteln ist nur deren Überschrift
+  ph.abschnitte.forEach((a, i) => {
+    if (a.art !== 'text' || a.text.trim() || unterkapitelVon(ph.abschnitte, i).length > 0) return;
+    punkte.push({ schluessel: `leeresKapitel:${a.id}`, text: `${stelleVon(a)}: ohne Text.`, ziel: { art: 'abschnitt', id: a.id } });
+  });
+
+  // Workflows aktueller Planläufe, die nicht in der Anlage stehen (nicht `verwendeteWorkflows` – die
+  // Vorbelegung des Assistenten zählt auch Varianten ohne Planlauf und abgebrochene Läufe)
+  const anlage = anlagenNummer(ph.abschnitte);
+  const mitLauf = new Set(data.runs.filter((r) => r.projectId === project.id && istAktuellerLauf(r)).map((r) => r.templateId));
+  for (const t of waehlbareWorkflows(data, project)) {
+    if (!mitLauf.has(t.id) || ph.workflows.some((w) => w.workflowId === t.id)) continue;
+    punkte.push({
+      schluessel: `ohneAnlage:${t.id}`,
+      text: `Anlage ${anlage}.1: Der Workflow „${workflowName(t)}“ wird im Projekt verwendet, steht aber nicht in der Anlage.`,
+      ziel: { art: 'anlagen' },
+    });
+  }
+
   // Leere Werte, die ein Text verwendet – je Feld eine Zeile mit allen Stellen
   const leer = new Map<string, { ziel: PruefZiel; stellen: string[] }>();
   for (const t of textStellen(ph)) {
@@ -767,7 +985,7 @@ export function pflichtenheftPruefen(data: AppData, project: Project, ph: Pflich
       schluessel: `leer:${feld}`,
       text:
         e.ziel.art === 'funktionen'
-          ? `Projektleitung: Niemand füllt die Funktion „${ROLLE_PL}“ aus, verwendet wird sie in ${wo}.`
+          ? `Projektleitung: Niemand füllt die Funktion „${projektleitung(data, project, ph).funktion}“ aus, verwendet wird sie in ${wo}.`
           : `${e.ziel.art === 'projektdaten' ? 'Projektdaten' : 'Stammdaten'}: „${feld}“ ist leer, wird aber verwendet – ${wo}.`,
       ziel: e.ziel,
     });
@@ -817,7 +1035,6 @@ export function pflichtenheftPruefen(data: AppData, project: Project, ph: Pflich
   }
 
   // Workflows der Anlage, die es nicht mehr gibt
-  const anlage = anlagenNummer(ph.abschnitte);
   for (const w of ph.workflows) {
     if (data.templates.some((t) => t.id === w.workflowId)) continue;
     punkte.push({
@@ -869,7 +1086,7 @@ export const UNTERSCHRIFT_LABEL: Record<UnterschriftArt, string> = {
  * leerer Name und der Vorgabename zählen bei „Aufgestellt“ nicht.
  */
 export function unterschriftVorgabe(data: AppData, project: Project, ph: Pflichtenheft, art: UnterschriftArt): Unterschrift {
-  const person = art === 'freigegeben' ? inhaber(data, project, ROLLE_PL)[0] : eigenerKontakt(data, project);
+  const person = art === 'freigegeben' ? projektleitung(data, project, ph).person : eigenerKontakt(data, project);
   const firma = person?.firma.trim() ?? '';
   const funktion =
     art === 'freigegeben'

@@ -20,6 +20,7 @@ import {
   type AbschlussKontext,
 } from './engine';
 import { FUNKTIONSWECHSEL_ANFANG, funktionswechselText, protokollNachziehen } from './protokoll';
+import { funktionenNachziehen } from './pflichtenheft';
 import { basisVerlegen, eingangSollDesBasisplans } from './simulation';
 import {
   funktionsName,
@@ -389,7 +390,8 @@ function funktionInSchrittenUmbenennen<T extends { roleName: string; mails: Mail
  *   Workflows des Projekts ziehen mit, wenn im Projekt keine Funktion mehr die
  *   alte Bezeichnung trägt; führt sie ein anderes Gewerk weiter, bleibt sie
  *   dort stehen (Workflows unterscheiden keine Gewerke). Übergreifende
- *   Workflows bleiben unberührt.
+ *   Workflows bleiben unberührt. Auch das Pflichtenheft des Projekts zieht mit
+ *   (`funktionenNachziehen` in pflichtenheft.ts).
  */
 export function funktionAendern(daten: AppData, id: ID, patch: Partial<Role>): AppData {
   const alt = daten.roles.find((r) => r.id === id);
@@ -437,6 +439,11 @@ export function funktionAendern(daten: AppData, id: ID, patch: Partial<Role>): A
         });
     if (runs.some((r, i) => r !== d.runs[i])) d = { ...d, runs };
     if (templates.some((t, i) => t !== d.templates[i])) d = { ...d, templates };
+    const projekt = d.projects.find((p) => p.id === alt.projectId);
+    const pflichtenheft = projekt && funktionenNachziehen(daten, d, projekt);
+    if (projekt && pflichtenheft !== projekt.pflichtenheft) {
+      d = { ...d, projects: d.projects.map((p) => (p === projekt ? { ...p, pflichtenheft } : p)) };
+    }
   }
   return d;
 }
@@ -673,7 +680,7 @@ export function umbenennungsTexteFuerLaeufe(
  *
  * Mit den Workflows ziehen die Funktionen dieser Bezeichnung in den Projekten
  * mit – in jedem Gewerk (über `funktionAendern`, also samt den Schritten ihrer
- * Planläufe und Projekt-Workflows): Projekte starten Planläufe auch aus den
+ * Planläufe, Projekt-Workflows und dem Pflichtenheft): Projekte starten Planläufe auch aus den
  * übergreifenden Workflows, und Workflows unterscheiden keine Gewerke – hieße
  * die Funktion dort anders als im Projekt, fänden die Schritte neuer Planläufe
  * keine zuständige Person, oder (bliebe nur die Fassung eines Gewerks beim
@@ -705,7 +712,13 @@ export function standardFunktionAendern(daten: AppData, id: ID, patch: Partial<S
     );
     if (!belegt) d = funktionAendern(d, r.id, { name: neu.name.trim() });
   }
-  return d;
+  // Das Pflichtenheft in einem Zug vom Stand davor aus: Nacheinander wäre die neue Bezeichnung ab dem zweiten
+  // Gewerk schon vergeben und käme nicht mehr wie beim ersten in die Kapitel
+  const projects = d.projects.map((p, i) => {
+    if (p === daten.projects[i]) return p;
+    return { ...p, pflichtenheft: funktionenNachziehen(daten, d, daten.projects[i]) };
+  });
+  return { ...d, projects };
 }
 
 /**

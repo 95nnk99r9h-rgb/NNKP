@@ -14,7 +14,8 @@
  *
  * Oben steht die Liste „Vor der Ausgabe prüfen“ (`PruefListe`, Punkte aus
  * `pflichtenheftPruefen`): zuerst Verweise auf entfallene Kapitel (gedruckt
- * „?“) und unbekannte Platzhalter, dann leere Stammdaten im Text, Abschnitte ohne Person,
+ * „?“) und unbekannte Platzhalter, dann Kapitel ohne Text und verwendete
+ * Workflows ohne Anlage, leere Stammdaten im Text, Abschnitte ohne Person,
  * Ansprechpartner ohne Telefon und E-Mail, entfallene Workflows, der Code des
  * Projekts in der Plancodierung und besetzte Funktionen ohne Abschnitt – jede
  * Zeile springt zur Stelle (`springen`).
@@ -23,7 +24,9 @@
  *
  * Kapitel tragen feste Schlüssel; Verweise auf sie stehen als Platzhalter im
  * Text („Kapitel …“ in der Leiste) und folgen ihrer Nummer. Wer ein Kapitel
- * entfernt, auf das verwiesen wird, erfährt es in der Rückfrage. „Aus der
+ * entfernt, auf das verwiesen wird, erfährt es in der Rückfrage. Ein Kapitel
+ * verschiebt sich mit seinen Unterkapiteln (`abschnittVerschieben`); beim
+ * Entfernen fragt `KapitelEntfernen`, ob sie mitgehen. „Aus der
  * Vorlage einfügen …“ holt einen entfernten Abschnitt der Vorlage zurück,
  * „Text der Vorlage wiederherstellen“ setzt einen überschriebenen Text zurück.
  *
@@ -43,20 +46,24 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   PFLICHTENHEFT_LOGO,
   PFLICHTENHEFT_STIL,
+  abschnittVerschieben,
   ansprechpartnerEinfuegen,
   ansprechpartnerZeilen,
   ausVorlageEinfuegen,
   ausgabeText,
+  auswahlAngepasst,
   eigenerKontakt,
   eigenerSchluessel,
   fehlendeVorlageAbschnitte,
   kapitelNummern,
+  kapitelVor,
   letzteAenderung,
   offeneAenderungen,
   pflichtenheftAufbereiten,
   pflichtenheftHtml,
   pflichtenheftPruefen,
   platzhalterWerte,
+  unterkapitelVon,
   unterschriftVorgabe,
   unterschriftWert,
   UNTERSCHRIFT_LABEL,
@@ -85,9 +92,10 @@ import { bildAlsDatenUrl, htmlDokument, querformatImDruck } from '../../../../..
 import { Icon } from '../../../../../shared/icons';
 import { listenEintrag } from '../../../../../shared/bewegung';
 import { formatDate } from '../../../../../shared/dates';
+import { fokusInListeHalten } from '../../../../../shared/fokus';
 import { AufklappMenue } from '../../../../../shared/menue';
 import type { BausteinVerzeichnis } from '../../../../../shared/bausteinEditor';
-import { Badge, Callout, Card, CardHeader, ConfirmDialog, EmptyState, Field, Segmented } from '../../../../../shared/ui';
+import { Badge, Callout, Card, CardHeader, ConfirmDialog, EmptyState, Field, Modal, Segmented } from '../../../../../shared/ui';
 import { useToast } from '../../../../../shared/toast';
 import { PlancodierungKarte } from './PlancodierungKarte';
 import { PflichtenheftAssistent } from './Assistent';
@@ -450,8 +458,9 @@ function KapitelKarte({
   setOffen: (id: string | null) => void;
 }) {
   const toast = useToast();
-  const [loeschen, setLoeschen] = useState<PflichtenheftAbschnitt | null>(null);
+  const [loeschenId, setLoeschenId] = useState<string | null>(null);
   const vorlageKnopf = useRef<HTMLButtonElement>(null);
+  const kapitelListe = useRef<HTMLDivElement>(null);
   const [vorlageMenue, setVorlageMenue] = useState(false);
   const nummern = kapitelNummern(ph.abschnitte);
   const kapitel = kapitelZiele(ph);
@@ -464,17 +473,22 @@ function KapitelKarte({
     toast(`„${titel}“ aus der Vorlage eingefügt.`);
   };
 
+  /** Der zu entfernende Abschnitt, ein Kapitel mit seinen Unterkapiteln. */
+  const loeschen = ph.abschnitte.find((a) => a.id === loeschenId);
+  const zuLoeschen = loeschen ? [loeschen, ...unterkapitelVon(ph.abschnitte, ph.abschnitte.indexOf(loeschen))] : [];
+
   const abschnittAendern = (id: string, patch: Partial<PflichtenheftAbschnitt>) =>
     aendern((p) => ({ ...p, abschnitte: p.abschnitte.map((a) => (a.id === id ? { ...a, ...patch } : a)) }));
-  const verschieben = (id: string, richtung: -1 | 1) =>
-    aendern((p) => {
-      const i = p.abschnitte.findIndex((a) => a.id === id);
-      const j = i + richtung;
-      if (i < 0 || j < 0 || j >= p.abschnitte.length) return p;
-      const liste = [...p.abschnitte];
-      [liste[i], liste[j]] = [liste[j], liste[i]];
-      return { ...p, abschnitte: liste };
-    });
+  const verschieben = (id: string, richtung: -1 | 1, pfeil: HTMLButtonElement) => {
+    aendern((p) => ({ ...p, abschnitte: abschnittVerschieben(p.abschnitte, id, richtung) }));
+    pfeilFokusHalten(pfeil);
+  };
+  const gesperrt = (id: string, richtung: -1 | 1) => abschnittVerschieben(ph.abschnitte, id, richtung) === ph.abschnitte;
+  const entfernen = (ids: string[]) => {
+    // Die Zeile verschwindet mit ihrem Knopf – der Fokus geht an den der nächsten, die bleibt
+    fokusInListeHalten(kapitelListe.current?.querySelector<HTMLElement>(`[data-phe-abschnitt="${loeschenId}"] [data-entfernen]`) ?? null, '[data-entfernen]');
+    aendern((p) => ({ ...p, abschnitte: p.abschnitte.filter((x) => !ids.includes(x.id)) }));
+  };
   const hinzufuegen = (art: 'text' | 'ansprechpartner') => {
     const id = newId('phab');
     if (art === 'ansprechpartner') aendern((p) => ansprechpartnerEinfuegen(p, id, 'Ansprechpartner', []));
@@ -549,9 +563,9 @@ function KapitelKarte({
           </div>
         }
       />
-      <div className="phe-kapitel-liste">
+      <div className="phe-kapitel-liste" ref={kapitelListe} data-fokus-liste>
         <AnimatePresence initial={false}>
-          {ph.abschnitte.map((a, i) => {
+          {ph.abschnitte.map((a) => {
             const ist = offen === a.id;
             return (
               <motion.div key={a.id} {...listenEintrag} className={`phe-kapitel ${ist ? 'offen' : ''} ebene${a.ebene}`} data-phe-abschnitt={a.id}>
@@ -567,20 +581,36 @@ function KapitelKarte({
                     {a.art !== 'text' ? <Badge ton="blue">{ART_LABEL[a.art]}</Badge> : null}
                   </button>
                   <div className="row" style={{ gap: 2 }}>
-                    <button type="button" className="btn-icon" disabled={i === 0} onClick={() => verschieben(a.id, -1)} aria-label={`„${a.titel}“ nach oben`} title="Nach oben">
+                    <button
+                      type="button"
+                      className="btn-icon"
+                      data-pfeil
+                      disabled={gesperrt(a.id, -1)}
+                      onClick={(e) => verschieben(a.id, -1, e.currentTarget)}
+                      aria-label={`„${a.titel}“ nach oben`}
+                      title="Nach oben"
+                    >
                       <Icon name="hoch" size={14} />
                     </button>
                     <button
                       type="button"
                       className="btn-icon"
-                      disabled={i === ph.abschnitte.length - 1}
-                      onClick={() => verschieben(a.id, 1)}
+                      data-pfeil
+                      disabled={gesperrt(a.id, 1)}
+                      onClick={(e) => verschieben(a.id, 1, e.currentTarget)}
                       aria-label={`„${a.titel}“ nach unten`}
                       title="Nach unten"
                     >
                       <Icon name="runter" size={14} />
                     </button>
-                    <button type="button" className="btn-icon" onClick={() => setLoeschen(a)} aria-label={`„${a.titel}“ entfernen`} title="Entfernen">
+                    <button
+                      type="button"
+                      className="btn-icon"
+                      data-entfernen
+                      onClick={() => setLoeschenId(a.id)}
+                      aria-label={`„${a.titel}“ entfernen`}
+                      title="Entfernen"
+                    >
                       <Icon name="loeschen" size={14} />
                     </button>
                   </div>
@@ -604,13 +634,15 @@ function KapitelKarte({
         </AnimatePresence>
       </div>
       <GewerkNamen ph={ph} aendern={aendern} />
-      {loeschen ? (
+      {loeschen && zuLoeschen.length > 1 ? (
+        <KapitelEntfernen ph={ph} abschnitte={zuLoeschen} gb={gb} onEntfernen={entfernen} onClose={() => setLoeschenId(null)} />
+      ) : loeschen ? (
         <ConfirmDialog
           titel="Abschnitt entfernen?"
-          text={entfernenText(ph, loeschen, gb)}
+          text={`„${loeschen.titel.trim() || 'Ohne Titel'}“ wird aus dem Pflichtenheft entfernt; die Nummern der folgenden Kapitel rücken auf. ${folgenText(ph, [loeschen], gb)}`.trim()}
           bestaetigenLabel="Entfernen"
-          onConfirm={() => aendern((p) => ({ ...p, abschnitte: p.abschnitte.filter((x) => x.id !== loeschen.id) }))}
-          onClose={() => setLoeschen(null)}
+          onConfirm={() => entfernen([loeschen.id])}
+          onClose={() => setLoeschenId(null)}
         />
       ) : null}
     </Card>
@@ -618,22 +650,144 @@ function KapitelKarte({
 }
 
 /**
- * Rückfrage beim Entfernen eines Abschnitts: nennt die Stellen, die auf ihn
- * verweisen – dort stünde danach „Kapitel ?“ –, und wie er zurückkommt.
+ * Hält den Tastaturfokus nach dem Verschieben am Pfeil. Ist er danach gesperrt
+ * (der Abschnitt steht am Rand), geht der Fokus an den anderen Pfeil der Zeile,
+ * sonst an ihren Titel – nicht an die Seite.
  */
-function entfernenText(ph: Pflichtenheft, a: PflichtenheftAbschnitt, gb: GeschaeftsbereichId): string {
-  const titel = a.titel.trim() || 'Ohne Titel';
-  const verweise = verweiseAuf(ph, a.schluessel);
-  const ausVorlage = vorlageText(gb, a) !== null;
+function pfeilFokusHalten(pfeil: HTMLButtonElement) {
+  requestAnimationFrame(() => {
+    const aktiv = document.activeElement;
+    if (aktiv && aktiv !== document.body && aktiv !== pfeil) return;
+    const ziel = pfeil.disabled
+      ? (pfeil.parentElement?.querySelector<HTMLElement>('[data-pfeil]:not(:disabled)') ??
+        pfeil.closest('.phe-kapitel-kopf')?.querySelector<HTMLElement>('.phe-kapitel-titel'))
+      : pfeil;
+    ziel?.focus({ preventScroll: true });
+  });
+}
+
+/**
+ * Was das Entfernen sonst nach sich zieht: Stellen, die auf Entfallendes
+ * verweisen – dort stünde danach „Kapitel ?“ –, und was „Aus der Vorlage
+ * einfügen …“ zurückbringt und was nicht.
+ */
+function folgenText(ph: Pflichtenheft, entfallende: PflichtenheftAbschnitt[], gb: GeschaeftsbereichId): string {
+  const mehrere = entfallende.length > 1;
+  const verweise = verweiseAuf(ph, entfallende);
+  const ausVorlage = entfallende.filter((a) => vorlageText(gb, a) !== null);
+  const eigenerText = ausVorlage.filter((a) => vorlageText(gb, a) !== a.text);
+  const eigeneAuswahl = ausVorlage.filter((a) => auswahlAngepasst(gb, ph, a));
+  const namen = (liste: PflichtenheftAbschnitt[]) => liste.map((a) => `„${a.titel.trim() || 'Ohne Titel'}“`).join(', ');
+  const zurueck = !mehrere
+    ? 'holt den Abschnitt bei Bedarf zurück; Verweise gelten dann wieder.'
+    : ausVorlage.length === entfallende.length
+      ? 'holt die Abschnitte bei Bedarf einzeln zurück; Verweise gelten dann wieder.'
+      : 'holt die Abschnitte der Vorlage bei Bedarf einzeln zurück, selbst angelegte nicht; Verweise gelten dann wieder.';
   return [
-    `„${titel}“ wird aus dem Pflichtenheft entfernt; die Nummern der folgenden Kapitel rücken auf.`,
     verweise.length > 0
       ? `Darauf verweisen noch: ${verweise.map((v) => v.stelle).join(', ')}. Dort stünde danach „Kapitel ?“ – bitte die Verweise anpassen.`
       : '',
-    ausVorlage ? '„Aus der Vorlage einfügen …“ holt den Abschnitt bei Bedarf zurück; Verweise gelten dann wieder.' : '',
+    ausVorlage.length > 0 ? `„Aus der Vorlage einfügen …“ ${zurueck}` : '',
+    eigenerText.length === 0
+      ? ''
+      : mehrere
+        ? `Zurück kommt der Text der Vorlage, Ihr eigener in ${namen(eigenerText)} geht verloren.`
+        : 'Zurück kommt der Text der Vorlage, Ihr eigener geht verloren.',
+    eigeneAuswahl.length === 0
+      ? ''
+      : `Funktionen, Personen und Bezeichnungen, die Sie ${mehrere ? `in ${namen(eigeneAuswahl)}` : 'hier'} angepasst haben, gehen verloren.`,
   ]
     .filter(Boolean)
     .join(' ');
+}
+
+/**
+ * Rückfrage beim Entfernen eines Kapitels mit Unterkapiteln (`abschnitte`: das
+ * Kapitel und seine Unterkapitel): alles zusammen oder nur das Kapitel – dann
+ * stehen die Unterkapitel unter dem Kapitel davor. Vor dem ersten Kapitel steht
+ * keines, dort bleibt nur die erste Wahl.
+ */
+function KapitelEntfernen({
+  ph,
+  abschnitte,
+  gb,
+  onEntfernen,
+  onClose,
+}: {
+  ph: Pflichtenheft;
+  abschnitte: PflichtenheftAbschnitt[];
+  gb: GeschaeftsbereichId;
+  onEntfernen: (ids: string[]) => void;
+  onClose: () => void;
+}) {
+  const [nurKapitel, setNurKapitel] = useState(false);
+  const [kapitel, ...unter] = abschnitte;
+  const nummern = kapitelNummern(ph.abschnitte);
+  const davor = kapitelVor(ph.abschnitte, ph.abschnitte.indexOf(kapitel));
+  const nr = (a: PflichtenheftAbschnitt) => nummern.get(a.id)!;
+  const titel = (a: PflichtenheftAbschnitt) => `„${a.titel.trim() || 'Ohne Titel'}“`;
+  const spanne = unter.length === 1 ? nr(unter[0]) : `${nr(unter[0])} bis ${nr(unter[unter.length - 1])}`;
+  const beide = `Kapitel und ${unter.length} Unterkapitel`;
+  const folgen = folgenText(ph, nurKapitel ? [kapitel] : abschnitte, gb);
+  return (
+    <Modal
+      titel="Kapitel entfernen?"
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="btn" onClick={onClose}>
+            Abbrechen
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary btn-rot"
+            onClick={() => {
+              onEntfernen((nurKapitel ? [kapitel] : abschnitte).map((a) => a.id));
+              onClose();
+            }}
+          >
+            {nurKapitel ? 'Nur das Kapitel entfernen' : `${beide} entfernen`}
+          </button>
+        </>
+      }
+    >
+      <div className="stack" style={{ gap: 14 }}>
+        <p className="muted">
+          Kapitel {nr(kapitel)} {titel(kapitel)} hat {unter.length} Unterkapitel: {unter.map((a) => `${nr(a)} ${titel(a)}`).join(', ')}.
+          {davor ? ' Was soll entfernt werden?' : unter.length === 1 ? ' Es wird mit entfernt.' : ' Sie werden mit entfernt.'} Die Nummern der folgenden Kapitel rücken auf.
+        </p>
+        {davor ? (
+          <div className="stack" style={{ gap: 10 }} role="radiogroup" aria-label="Was entfernt wird">
+            {(
+              [
+                [false, beide, ''],
+                [
+                  true,
+                  'Nur das Kapitel',
+                  `${spanne} ${unter.length === 1 ? 'steht' : 'stehen'} danach unter Kapitel ${nr(davor)} ${titel(davor)}.`,
+                ],
+              ] as const
+            ).map(([wert, text, folge]) => (
+              <label key={text} className="checkbox" style={{ alignItems: 'flex-start' }}>
+                <input
+                  type="radio"
+                  name="kapitel-entfernen"
+                  className="mt-0.5 shrink-0"
+                  checked={nurKapitel === wert}
+                  onChange={() => setNurKapitel(wert)}
+                />
+                <span className="min-w-0">
+                  {text}
+                  {folge ? <span className="muted"> – {folge}</span> : null}
+                </span>
+              </label>
+            ))}
+          </div>
+        ) : null}
+        {folgen ? <p className="muted">{folgen}</p> : null}
+      </div>
+    </Modal>
+  );
 }
 
 function AbschnittEditor({
@@ -936,10 +1090,12 @@ function AnlagenKarte({ project, ph, aendern, bausteine }: KartenProps) {
     [liste[i], liste[i + r]] = [liste[i + r], liste[i]];
     setzen(liste);
   };
-  const herkunft = (id: string) => {
+  /** Unter dem Titel; weicht er vom Namen des Workflows ab (eigener Titel, umbenannter Workflow), steht der Name dabei. */
+  const herkunft = (id: string, titel?: string) => {
     const t = data.templates.find((x) => x.id === id);
     if (!t) return 'Workflow nicht mehr vorhanden – erscheint nicht im Pflichtenheft';
-    return [t.projectId ? 'Projektvariante' : 'projektübergreifend', verwendet.has(t.id) ? 'im Projekt verwendet' : '', `${t.steps.length} Schritte`]
+    const name = titel !== undefined && titel.trim() !== t.name.trim() ? `Workflow „${t.name}“` : '';
+    return [name, t.projectId ? 'Projektvariante' : 'projektübergreifend', verwendet.has(t.id) ? 'im Projekt verwendet' : '', `${t.steps.length} Schritte`]
       .filter(Boolean)
       .join(' · ');
   };
@@ -969,7 +1125,7 @@ function AnlagenKarte({ project, ph, aendern, bausteine }: KartenProps) {
                     onChange={(v) => setzen(ph.workflows.map((x) => (x.workflowId === w.workflowId ? { ...x, titel: v } : x)))}
                     aria-label={`Titel der Anlage ${i + 1}`}
                   />
-                  <div className="small tertiary">{herkunft(w.workflowId)}</div>
+                  <div className="small tertiary">{herkunft(w.workflowId, w.titel)}</div>
                 </div>
                 <div className="row" style={{ gap: 2 }}>
                   <button type="button" className="btn-icon" disabled={i === 0} onClick={() => verschieben(i, -1)} aria-label="Nach oben" title="Nach oben">

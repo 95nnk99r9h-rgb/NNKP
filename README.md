@@ -398,7 +398,7 @@ Bezeichnung ohne Leerzeichen am Rand. Wird eine projektübergreifende Funktion *
 auch die projektübergreifenden Workflows – Schritte und E-Mail-Regeln „an Funktion“ – die neue
 Bezeichnung, sobald keine übergreifende Funktion mehr die alte trägt. Mit ihnen ziehen die Funktionen
 dieser Bezeichnung in den bereits angelegten Projekten mit – in jedem Gewerk, das sie führt –, samt
-den Schritten ihrer Planläufe und Projekt-Workflows: Projekte starten Planläufe auch aus den
+den Schritten ihrer Planläufe, den Projekt-Workflows und dem Pflichtenheft: Projekte starten Planläufe auch aus den
 übergreifenden Workflows und fänden sonst für diese Schritte keine zuständige Person. Führt ein
 Projekt die neue Bezeichnung im selben Gewerk schon, bleibt seine Funktion, wie sie ist. Die
 Kurzmeldung nennt, wo die Funktion jetzt so heißt („Funktion gespeichert – sie heißt jetzt auch in
@@ -524,7 +524,10 @@ Bezeichnung mit: die Schritte, für die die Besetzung genau dieser Funktion gilt
 Gewerks ihres Eintrags, sonst die besetzte übergreifende – siehe
 [Zuständigkeiten](#zuständigkeiten)), samt ihren E-Mail-Regeln „an Funktion“ – sie blieben sonst
 ohne zuständige Person. Die Workflows des Projekts ziehen mit, wenn im Projekt keine Funktion mehr die
-alte Bezeichnung trägt. Führt das Projekt die neue Bezeichnung im Gewerk eines Laufs schon, gilt
+alte Bezeichnung trägt. Das Pflichtenheft nennt die Funktion ebenfalls unter dem neuen Namen – Person,
+eigene Zeilenbezeichnung und Vergleich mit der letzten Ausgabe bleiben an ihrer Zeile. Trägt schon eine andere
+Funktion des Projekts oder ein Kapitel die neue Bezeichnung, kommt sie in kein weiteres Kapitel: Die Person steht
+dann dort, wo diese Bezeichnung steht, sonst nennt die Prüfliste sie. Führt das Projekt die neue Bezeichnung im Gewerk eines Laufs schon, gilt
 dort danach die Funktion des Gewerks: Die Schritte ziehen trotzdem mit und gehen an deren Person –
 dieselbe, die ein neuer Planlauf dieses Gewerks bekommt. Wechselt die Funktion zugleich das Gewerk,
 behalten die Läufe, für die sie nicht mehr gilt, die alte Bezeichnung. Das Änderungsprotokoll fasst das je Lauf zusammen
@@ -2072,10 +2075,13 @@ vom …“; auf Ausgabe und Vorabzug steht das nie.
 der Ausgabe noch fehlt (`pflichtenheftPruefen`); ausgeben lässt sie sich trotzdem („Ausgeben lässt
 sich trotzdem.“). Sie nennt zuerst Verweise auf Kapitel, die es nicht mehr gibt („…: Verweis auf
 ein Kapitel, das es nicht mehr gibt – gedruckt steht „?“ statt der Nummer.“) und Platzhalter, die es
-nicht gibt („…: Den Platzhalter „{{gnummer}}“ gibt es nicht – gedruckt steht er wörtlich so.“), dann Projekt- und
+nicht gibt („…: Den Platzhalter „{{gnummer}}“ gibt es nicht – gedruckt steht er wörtlich so.“), dann Kapitel ohne Text
+und Unterkapitel („Kapitel 12 „Neues Kapitel“: ohne Text.“), Workflows mit einem aktuellen Planlauf, die nicht in
+der Anlage stehen („Der Workflow „…“ wird im Projekt verwendet, steht aber nicht in der Anlage.“), Projekt- und
 Stammdaten, die ein Text verwendet, die aber leer sind
 („Stammdaten: „Auftraggeber“ ist leer, wird aber verwendet – Kapitel 1 „Einleitung“, …“; für die
-Projektleitung, wenn niemand die Funktion ausfüllt), Abschnitte, in denen noch niemand benannt ist
+Projektleitung, wenn niemand die Funktion ausfüllt – heißt sie im Projekt anders, gilt die besetzte Funktion
+des Kapitels *Projektleitung*, auch für „Freigegeben“), Abschnitte, in denen noch niemand benannt ist
 („… Noch niemand benannt – gedruckt steht „Noch nicht benannt.““), Ansprechpartner ohne Telefon,
 Mobil und E-Mail, Workflows der Anlage, die es nicht mehr gibt, einen fehlenden Code des Projekts
 in der Plancodierung (`projektCodeFehlt` in `domain/plancodierung.ts`; bei Pflichtenheften aus
@@ -2107,7 +2113,10 @@ Liste auf sechs („Alle … Punkte zeigen“).
   Person, die sie ausgegeben hat – auch wenn diese Ausgabe keinen Eintrag im Änderungsindex hat.
 * **Kapitel** – Kapitel und Unterkapitel; die Nummern entstehen aus der Reihenfolge (nach oben,
   nach unten, entfernen, **+ Kapitel**, **+ Ansprechpartner** – hinter den letzten Ansprechpartnern; die
-  Ansicht rollt zum neuen Abschnitt, sein Vorgabetitel ist markiert – Lostippen ersetzt ihn). Ein Klick öffnet den Abschnitt: Titel,
+  Ansicht rollt zum neuen Abschnitt, sein Vorgabetitel ist markiert – Lostippen ersetzt ihn). Ein Kapitel
+  verschiebt sich mit seinen Unterkapiteln, ein Unterkapitel einzeln, auch ins Nachbarkapitel. Beim Entfernen eines
+  Kapitels mit Unterkapiteln wählt man „Kapitel und 5 Unterkapitel“ oder „Nur das Kapitel“ – die Unterkapitel stehen
+  dann unter dem Kapitel davor. Ein Klick öffnet den Abschnitt: Titel,
   Gliederung (Kapitel/Unterkapitel) und Text. Projekt- und Stammdaten stehen im Text als farbige
   Platzhalter – Projekt blau (Projektnummer DB, Projektnummer, Projektname, Planungsphase), Station
   und Strecke grün (Station, Kürzel, Bahnhofsnummer, Stations-km, Streckennummern, Streckenliste,
@@ -2120,7 +2129,9 @@ Liste auf sechs („Alle … Punkte zeigen“).
   verwiesen wird, nennt die Rückfrage die Stellen („Darauf verweisen noch: … Dort stünde danach
   „Kapitel ?“ – bitte die Verweise anpassen.“). **Aus der Vorlage einfügen …** (im Kopf der Karte,
   solange ein Abschnitt der Vorlage fehlt) holt einen entfernten Abschnitt der mitgelieferten
-  Vorlage an seiner Stelle zurück – mit ihrem Schlüssel, Verweise auf ihn gelten damit wieder;
+  Vorlage an seiner Stelle zurück – mit ihrem Schlüssel, Verweise auf ihn gelten damit wieder, ein Kapitel
+  steht wieder vor seinen Unterkapiteln; eigener Text und angepasste Funktionen, Personen und Bezeichnungen
+  sind dann verloren, die Rückfrage beim Entfernen sagt es;
   **Text der Vorlage wiederherstellen** (im geöffneten Abschnitt, solange sein Text von dem der
   Vorlage abweicht) setzt den Text nach Rückfrage auf den der Vorlage zurück, Titel, Gliederung und
   Funktionen bleiben. Absätze trennt eine
@@ -2137,7 +2148,7 @@ Liste auf sechs („Alle … Punkte zeigen“).
 * **Planläufe und Ablaufdiagramme** – alle Workflows des Projekts und die projektübergreifenden mit
   einem Haken: gewählte oben mit Titel der Anlage und Reihenfolge, die übrigen darunter (Klick
   nimmt sie auf); je Workflow „Projektvariante“ bzw. „projektübergreifend“, „im Projekt verwendet“
-  und die Zahl der Schritte. Dazu der Hinweis unter jedem Ablaufdiagramm. Das **Ablaufdiagramm**
+  und die Zahl der Schritte – weicht der Titel vom Namen des Workflows ab, auch dieser. Dazu der Hinweis unter jedem Ablaufdiagramm. Das **Ablaufdiagramm**
   entsteht aus dem Workflow: links die Frist je Zeile, in der Mitte die Schritte der
   Projektbeteiligten („Funktion: Schritt“), rechts im blauen Band die des Planlaufmanagements,
   parallele Blöcke mit ihren Zweigen nebeneinander, Entscheidungen mit den Antworten an den
@@ -3318,6 +3329,8 @@ src/
                      Änderungen), Druckfassung, Umstellung auf Fassung 20
         pflichtenheftVorlagen.ts  Mitgelieferte Vorlagen je Geschäftsbereich (mit Schlüsseln der
                      Abschnitte) und die Berichtigungen früherer Vorlagentexte
+        pflichtenheftFunktionen.ts  Umbenannte Funktionen im Pflichtenheft nachziehen (Umbenennen von
+                     Hand und Umstellung auf den Funktionskatalog)
         ablaufDiagramm.ts  Ablaufdiagramm eines Workflows als SVG (Anlage „Planläufe“, Workflow drucken)
         workflowDruck.ts   Druckfassung eines Workflows: Papierformat (Vorwahl des kleinsten gut
                      lesbaren, papierVorwahl), Kopf, Ablaufdiagramm, Tabelle der Schritte
