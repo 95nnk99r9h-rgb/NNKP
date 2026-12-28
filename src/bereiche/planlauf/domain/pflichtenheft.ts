@@ -1063,7 +1063,9 @@ export function pflichtenheftStand(
  * gespeicherte Stand in seinen Stellen fest – „Kap. <Nummer>“ je Kapitel,
  * „Anl. <Nummer>.1“ beim Hinweis zu den Ablaufdiagrammen. Gleicht der
  * gespeicherte Wert einem so gerechneten (`FruehereRechnung`), ist die Stelle
- * unverändert (die nächste Ausgabe speichert den Stand neu).
+ * unverändert (die nächste Ausgabe speichert den Stand neu). Die Prüfsumme
+ * eines Kapitels umfasst Titel und Text: Ob an einem umbenannten auch der Text
+ * anders ist, zeigt dieselbe Rechnung mit dem damaligen Titel.
  */
 export function offeneAenderungen(data: AppData, project: Project, ph: Pflichtenheft): { stelle: string; text: string }[] {
   const alt = ph.stand;
@@ -1087,7 +1089,21 @@ export function offeneAenderungen(data: AppData, project: Project, ph: Pflichten
       break;
     }
   }
-  return aenderungenErmitteln(alt, neu);
+  // Umbenannte Kapitel, deren Text sich ebenfalls geändert hat
+  const umbenannt = Object.keys(neu).filter((k) => k.startsWith('ab:') && alt[k] && alt[k].titel !== neu[k].titel);
+  const auchText = new Set(umbenannt);
+  if (umbenannt.length > 0) {
+    const mitAltemTitel: Pflichtenheft = {
+      ...ph,
+      abschnitte: ph.abschnitte.map((a) => ({ ...a, titel: alt[`ab:${a.schluessel}`]?.titel ?? a.titel })),
+    };
+    for (const rechnung of [undefined, ...rechnungen]) {
+      const probe = pflichtenheftStand(data, project, mitAltemTitel, rechnung);
+      for (const k of auchText) if (probe[k].wert === alt[k].wert) auchText.delete(k);
+      if (auchText.size === 0) break;
+    }
+  }
+  return aenderungenErmitteln(alt, neu, auchText);
 }
 
 /**
@@ -1145,11 +1161,13 @@ function verschobene(
  * Einträge für den Änderungsindex – in der Reihenfolge des Dokuments, danach
  * Entfallenes. Ein Kapitel, ein Workflow der Anlage oder eine Kategorie der
  * Plancodierung an anderer Stelle gilt als Änderung („… verschoben“,
- * `verschobene`).
+ * `verschobene`). Ein umbenanntes Kapitel, dessen Text ebenfalls anders ist
+ * (`auchText`), ergibt zwei Einträge.
  */
 export function aenderungenErmitteln(
   alt: Record<string, PflichtenheftStandEintrag>,
   neu: Record<string, PflichtenheftStandEintrag>,
+  auchText: ReadonlySet<string> = new Set(),
 ): { stelle: string; text: string }[] {
   const art = (k: string) => k.split(':')[0];
   const text = (
@@ -1199,6 +1217,7 @@ export function aenderungenErmitteln(
     }
     if (verschoben.has(k)) ergebnis.push({ stelle: e.stelle, text: text(k, e, 'verschoben') });
     if (a.wert !== e.wert) ergebnis.push({ stelle: e.stelle, text: text(k, e, 'geaendert', a) });
+    if (auchText.has(k)) ergebnis.push({ stelle: e.stelle, text: text(k, e, 'geaendert') });
   }
   for (const [k, a] of Object.entries(alt)) {
     if (!(k in neu)) ergebnis.push({ stelle: a.stelle, text: text(k, a, 'entfallen') });
