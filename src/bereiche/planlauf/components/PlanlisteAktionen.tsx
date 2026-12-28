@@ -91,7 +91,7 @@ const LISTE_GRENZE = 6;
  * KaPlan einer anderen Seite zuschreibt, ordnet man im Terminnachweis um.
  */
 export const VERZUG_NACH_NEUSTART =
-  'Das geplante Ende wird mit den Fristen des neuen Ablaufs neu festgelegt; der Verzug zählt danach dagegen und kann kleiner oder größer sein als bisher. Verbleibender Verzug steht an übernommenen Schritten, sonst am ersten offenen Schritt; im Terminnachweis ordnen Sie ihn mit „Zuordnen …“ der richtigen Seite zu.';
+  'Das geplante Ende wird mit den Fristen des neuen Ablaufs neu festgelegt; der Verzug zählt danach dagegen und kann kleiner oder größer sein als bisher. Verbleibender Verzug steht an übernommenen und offenen Schritten; im Terminnachweis ordnen Sie ihn mit „Zuordnen …“ der richtigen Seite zu.';
 
 /** Gewählte Einträge in der Reihenfolge der Auswahl (gelöschte fallen weg). */
 function eintraegeVon(data: AppData, ids: ID[]): PlanDocument[] {

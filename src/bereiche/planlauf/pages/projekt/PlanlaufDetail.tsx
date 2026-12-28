@@ -75,7 +75,7 @@ import {
   zeitrahmenDesLaufs,
   type Zeitrahmen,
 } from '../../domain/zaehlweise';
-import { formatDate, jahrhundertErgaenzen, today } from '../../../../shared/dates';
+import { formatDate, today } from '../../../../shared/dates';
 import {
   INDEX_LABEL,
   NACHWEIS_LABEL,
@@ -1555,11 +1555,13 @@ function NeustartDialog({
   const probe = laufSchritte();
   const uebernommen = uebernehmen ? probe.filter(istErledigt).length : 0;
   // Geplantes Ende vorher und nachher: der Basisplan, den der Store beim Start festlegt (`planlaufNeuStarten`)
+  // Beim Tippen des Jahres steht im Feld kurz „0002“ oder „0020“ – bis es vollständig ist, gibt es kein neues Ende
+  const eingangUnfertig = eingangSoll.startsWith('0');
   const endeBisher = run.basis?.planEnde ?? null;
   const endeDanach = basisplanFestlegen(
     { start: run.start, steps: probe },
     project,
-    { eingangSoll: jahrhundertErgaenzen(eingangSoll) || null },
+    { eingangSoll: eingangSoll || null },
     '',
   ).planEnde;
 
@@ -1610,6 +1612,11 @@ function NeustartDialog({
           Der bisherige Lauf mit Workflow „{laufWorkflowName(run, data.templates)}“ ({fertig} von {run.steps.length} Schritten
           abgeschlossen) bleibt zum Nachschlagen erhalten und ist über den neuen Planlauf erreichbar. {VERZUG_NACH_NEUSTART}
         </Callout>
+        {endeBisher && (endeDanach || eingangUnfertig) ? (
+          <p className="small">
+            Geplantes Ende bisher <b>{formatDate(endeBisher)}</b>, danach <b>{eingangUnfertig ? '–' : formatDate(endeDanach)}</b>
+          </p>
+        ) : null}
         <div className="form-grid">
           <Field label="Workflow" full hint={vorlage?.beschreibung}>
             <Select value={templateId} onChange={wechseln} options={workflowOptionen(vorlagen)} />
@@ -1641,11 +1648,6 @@ function NeustartDialog({
             <TextInput value={grund} onChange={setGrund} placeholder="z.B. Prüfstatik erforderlich" />
           </Field>
         </div>
-        {endeBisher && endeDanach ? (
-          <p className="small">
-            Geplantes Ende bisher <b>{formatDate(endeBisher)}</b>, danach <b>{formatDate(endeDanach)}</b>
-          </p>
-        ) : null}
         {umbenennungen.map((satz) => (
           <p key={satz} className="small muted">
             {satz}
