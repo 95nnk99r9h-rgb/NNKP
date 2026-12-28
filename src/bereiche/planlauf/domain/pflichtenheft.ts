@@ -1236,21 +1236,24 @@ export function aenderungenErmitteln(
 /* ------------------------------------------------------------------ */
 
 /**
- * **Fett** innerhalb eines Absatzes, auch über mehrere Zeilen. Innen an den
- * Sternchen steht kein Leerraum – so verschiebt ein einzelnes „**“ im Text den
- * Fettdruck dahinter nicht.
+ * **Fett** innerhalb eines Absatzes, auch über mehrere Zeilen. Nach den
+ * öffnenden Sternchen steht kein Leerraum – so verschiebt ein einzelnes „**“
+ * im Text den Fettdruck dahinter nicht. Vor den schließenden ist er erlaubt
+ * („**Hinweis: **Text“).
  */
-const FETT_MUSTER = /\*\*(?![\s*])((?:(?!\n\s*\n)[\s\S])*?[^\s])\*\*/g;
+const FETT_MUSTER = /\*\*(?![\s*])((?:(?!\n\s*\n)[\s\S])*?)\*\*/g;
 
 /**
  * Text mit eingesetzten Werten für den Druck (`textHtml`). Fettes ohne Inhalt
- * (leerer Platzhalter) entfällt samt Sternchen, Leerraum am Rand – ein leerer
- * oder unsauber eingetragener Wert – ebenso: Sonst gälte es nicht als fett.
+ * (leerer Platzhalter) entfällt samt Sternchen; Leerraum am Rand – ein leerer
+ * oder unsauber eingetragener Wert – rückt vor bzw. hinter die Sternchen: Sonst
+ * gälte es nicht als fett.
  */
 function druckText(text: string, werte: Record<string, string>): string {
   const fett = text.replace(FETT_MUSTER, (_, inhalt: string) => {
-    const x = textEinsetzen(inhalt, werte).trim();
-    return x ? `**${x}**` : '';
+    const wert = textEinsetzen(inhalt, werte);
+    const x = wert.trim();
+    return x ? wert.replace(x, () => `**${x}**`) : '';
   });
   return textEinsetzen(fett, werte);
 }
