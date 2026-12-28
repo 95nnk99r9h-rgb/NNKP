@@ -23,7 +23,7 @@ Wer die Runden anhalten will, legt eine leere Datei `docs/verbesserung/PAUSE` an
    *Empfehlung: ja; solange der Schritt offen ist, wie heute.*
 6. **Verschiebung durch einen neuen Index.** Der neue Lauf beginnt „im Plan“; dass das geplante Ende
    gegenüber dem Vorindex später liegt, nennt keine Stelle. Dasselbe bei „Workflow ändern …“, wenn sich die
-   Fristen ändern. Soll der neue Planlauf es nennen? *Empfehlung: ja, als reine Angabe ohne Zurechnung.*
+   Fristen oder die freien Tage geändert haben. Soll der neue Planlauf es nennen? *Empfehlung: ja, als reine Angabe ohne Zurechnung.*
 7. **Eingefügte und künftige Schritte.** Einen irrtümlich eingefügten Schritt entfernen, künftige vorab
    überspringen? *Empfehlung: nur das Entfernen eines eingefügten, noch nicht begonnenen Schritts.*
 8. **Plan kam vor dem Tag, an dem er angelegt wurde.** Der erste Schritt bekommt das frühere Ist, die Frist
@@ -55,10 +55,23 @@ Wer die Runden anhalten will, legt eine leere Datei `docs/verbesserung/PAUSE` an
 16. **E-Mail an neuen Schritten im Workflow-Editor.** „Schritt einfügen“ im Planlauf belegt eine E-Mail an die
     nächsten Zuständigen vor, der Workflow-Editor nicht („ohne Regel keine E-Mail“). Soll er es auch tun?
     *Empfehlung: ja, nur an neu eingefügten Schritten.*
+17. **Index in der Codierung.** Im Pflichtenheft ist der Index die letzte Stelle der Plancodierung („…_0001_a“). Kommt ein Plan mit neuem Index,
+    legt KaPlan ihn deshalb als zweiten Plan mit eigenem Planlauf an. Soll KaPlan die Indexstelle beim Wiedererkennen weglassen und stattdessen
+    „neuer Index“ vorschlagen? *Empfehlung: ja, sichtbar in der Vorschau und nur, wenn die letzte Stelle laut Schema der Index ist; vorhandene Einträge bleiben.*
+18. **Freie Tage im Pflichtenheft.** Betriebsruhe und Feiertage verlängern die Fristen, im Pflichtenheft stehen sie nicht. Soll man sie dort nennen
+    können? *Empfehlung: ja, als Platzhalter „Freie Tage“ zum Einfügen; eine spätere Änderung steht dann von selbst im Änderungsindex.*
+19. **Firma des Planlaufmanagements.** Deckblatt und Ansprechpartner nennen bei der eigenen Person keine Firma. Soll dort immer
+    „Mailänder Consult GmbH“ stehen, oder soll die Firma unter „Angemeldet als“ einzutragen sein? *Empfehlung: fest „Mailänder Consult GmbH“ – die Texte
+    der Vorlage nennen die Firma auch fest. Bereits ausgegebene Pflichtenhefte melden die Zeile dann einmal als geändert.*
+20. **Wortlaut der Vorlage „Personenbahnhöfe“.** Sie spricht von mehreren Projekten („dieser Projekte“), nennt für STE „Ausgabe Nr. 1“, während der Katalog nur
+    „-“ und a, b, c kennt, und beschreibt Anhänge („_BVB1/_PSV/_BVB2“), die nur zu „VVBau mit Prüfstatik“ passen. Wie soll es richtig heißen?
+    *Empfehlung: Einzahl; im Katalog „1, 2, 3 (STE)“ ergänzen; Anhänge je Workflow nennen. Den Text bitte bestätigen, er gilt nur für neue Pflichtenhefte.*
+21. **Beispielfirmen im Katalog.** Jedes neue Pflichtenheft führt unter „Planersteller“ sechs Firmen aus dem Muster, auch wenn sie nicht beteiligt sind.
+    Soll die Liste leer beginnen? *Empfehlung: ja, nur mit der Zeile „weitere Firmen nach Abstimmung mit PLM“; vorhandene Pflichtenhefte bleiben.*
 
 ## Offen
 
-Schwierigkeit und Risiko nach der Einstufung in Runde 1 (Nr. 1 bis 15), Runde 2 (Nr. 16 bis 34), Runde 3 (ab Nr. 39), Runde 5 (ab Nr. 62) Runde 9 (ab Nr. 88) und Runde 13 (ab Nr. 111). Pfade ab `src/bereiche/planlauf/`.
+Schwierigkeit und Risiko nach der Einstufung in Runde 1 (Nr. 1 bis 15), Runde 2 (Nr. 16 bis 34), Runde 3 (ab Nr. 39), Runde 5 (ab Nr. 62) Runde 9 (ab Nr. 88), Runde 13 (ab Nr. 111) und Runde 15 (ab Nr. 126). Pfade ab `src/bereiche/planlauf/`.
 
 | Nr. | Punkt | Nutzen | Schwierigkeit | Risiko | Stand |
 | --- | --- | --- | --- | --- | --- |
@@ -161,6 +174,20 @@ Schwierigkeit und Risiko nach der Einstufung in Runde 1 (Nr. 1 bis 15), Runde 2 
 | 123 | Workflow-Druck: „Stand“ nennt kurz nach Mitternacht den Vortag (Datum nach UTC statt Ortszeit); andere Stellen prüfen, die ein Datum aus einem Zeitpunkt abschneiden | 2 | leicht | niedrig | Abnahme Runde 13, Ursache nicht geprüft |
 | 124 | Paralleler Block: Eine Nacharbeit kann still verloren gehen. Zeigt in einem Zweig eine Antwort ausdrücklich auf den Schritt nach dem Block („Ja“ → „PLM an BVB zur Freigabe“ statt „Zweig beendet“), gilt sie vor dem „Nein“ des anderen Zweigs, wenn sie im ersten Zweig steht (`verfolgen` in `domain/ablauf.ts`: bei mehreren Ausstiegen gewinnt der erste Zweig). Erst als Hinweis der Ablaufprüfung (`wegeHinweise`), mit Nr. 121; den Vorrang selbst nur nach eigener Prüfung ändern | 4 | mittel | mittel | Abnahme Runde 14 |
 | 125 | Workflow-Editor, Kleinigkeiten: „Schritt hinzufügen“ schließt gleich wieder, wenn man die Details schließt, während das Bild noch rollt (`rolltZu` wird dabei geleert; ein zweiter Druck hilft); beim Blättern mit der Tastatur springt der Fokus an einem Schritt ohne Bezeichnung ins Feld; bei 400 px verdeckt die Kurzmeldung nach „Entfernen“ kurz „Speichern“. „Workflow ändern …“: Hinweis bei 400 px zwölf Zeilen lang; „noch ohne Person“ zählt auch Schritte außerhalb des Verlaufs | 2 | leicht | niedrig | Abnahme Runde 14 |
+| 126 | Pflichtenheft: Eine im Projekt umbenannte Funktion fällt aus den Kapiteln; „Freigegeben“ und der Platzhalter „Projektleitung“ werden leer, der Änderungsindex sagt „entfallen“ (`funktionAendern` in `domain/bestand.ts` zieht das Pflichtenheft nicht mit). Umschlüsselung aus `store/katalogUmstellung.ts` nach `domain/` holen, alte Bezeichnung vorn lassen, `stand`, `standVorher` und `zeilenNamen` mitziehen | 4 | mittel | mittel | bestätigt, Runde 16 |
+| 127 | Pflichtenheft: Verschieben, Entfernen und Zurückholen eines Kapitels hängt seine Unterkapitel an ein fremdes Kapitel (`verschieben` in `pages/projekt/pflichtenheft/Pflichtenheft.tsx`, `ausVorlageEinfuegen`); die Rückfrage beim Entfernen sagt nicht, dass eigener Text verloren geht | 4 | mittel | mittel | bestätigt, Runde 16 |
+| 128 | Pflichtenheft, Prüfliste: verwendeter Workflow oder Projektvariante fehlt in der Anlage ohne Hinweis; leeres Kapitel ohne Hinweis; heutiger Name eines umbenannten Workflows unter dem Titel der Anlage | 3 | leicht | niedrig | bestätigt, Runde 16 |
+| 129 | Pflichtenheft: Eine eigene Zeilenbezeichnung bei den Ansprechpartnern bleibt stehen, wenn danach andere Gewerke in der Zeile stehen – das PDF nennt eine falsche Zuständigkeit. Zusammensetzung merken (`zeilenFuer`, auch in `pflichtenheftAufbereiten`), Prüfpunkt. Nach Nr. 126 | 3 | mittel | niedrig | bestätigt |
+| 130 | Codierung mit Index als letzter Stelle: Folgestand wird als neuer Plan angelegt. Nur Hinweis in Import, Eintragsdialog und „Neues Planverzeichnis“ – nach Frage 17 | 4 | mittel | niedrig | bestätigt, wartet auf Frage 17 |
+| 131 | Pflichtenheft, Assistent: Escape und „Abbrechen“ verwerfen alle Eingaben ohne Rückfrage. Mit Nr. 74 und 116 in einem Baustein | 3 | leicht | niedrig | bestätigt |
+| 132 | Texteditor mit Bausteinen (`src/shared/bausteinEditor.tsx`): Nach einem Klick auf einen Baustein verschluckt das Feld jede Eingabe; „Kapitel …“ kurz nach dem Tippen setzt den Verweis an den Textanfang. E-Mail-Vorlagen mitprüfen | 3 | mittel (gemeinsam) | mittel | bestätigt |
+| 133 | Listen mit Pfeilen: Nach dem Verschieben trifft der nächste Klick den Nachbarn und macht es rückgängig (Kapitel, Workflows); Zeile unter dem Zeiger halten | 2 | mittel | niedrig | bestätigt |
+| 134 | Reiter bei 400 px: Der gewählte Reiter steht nach dem Laden außerhalb des Bildes, nichts zeigt, dass die Leiste rollt (`Reiter` in `src/shared/ui.tsx`, alle Bereiche) | 2 | leicht (gemeinsam) | niedrig | bestätigt |
+| 135 | Plancodierung: doppelter Code mit verschiedener Bezeichnung und unzulässige Zeichen ohne Hinweis („PLV“ je Gruppe ist richtig); einzelne mitgelieferte Kategorie nicht zurückzuholen | 2 | leicht bis mittel | niedrig | teilweise bestätigt |
+| 136 | Pflichtenheft, Prüfliste: unbesetztes Gewerk mit laufendem Planlauf nennen (`zustaendigkeitsLuecken`); sonst bleiben unbesetzte wie bisher ungenannt | 2 | mittel | niedrig | Hürde, sonst gewollt |
+| 137 | Pflichtenheft: Anlagen und Sprungmarken im Inhaltsverzeichnis; Seitenzahlen nur, wenn der Browser es kann. Ort und Funktion unter „Aufgestellt“ kommen nach einem Personenwechsel vom heutigen Kontakt | 2 | leicht | niedrig | Wunsch |
+| 138 | Änderungsindex nennt nicht, was sich an Planlauf oder Ansprechpartner geändert hat (Frist 15 → 12, Person alt → neu); alte Werte müssten im Stand stehen | 2 | schwer | mittel | Wunsch, wie dokumentiert |
+| 139 | Pflichtenheft, Kleinigkeiten: Der Ort unter „Aufgestellt“ ist der des heutigen Kontakts, der Name der des Erstellers – auf dem unterschriebenen Blatt fällt das auf (mit Nr. 137); „Neuer Abschnitt …“ aus der Prüfliste rollt nicht zum Abschnitt, weil der Fokus in der Liste bleibt; Ausgaben der ältesten Fassungen mit dem Anlagenverzeichnis als Unterkapitel melden Kapitel mit Anlagenverweis als geändert | 2 | leicht | niedrig | aus der Abnahme in Runde 15 |
 
 Weitere Ideen aus einer früheren Durchsicht stehen in `docs/OPTIMIERUNG.md` (nicht neu geprüft).
 
@@ -179,6 +206,6 @@ Reihum, der am längsten zurückliegende zuerst. „Zuletzt“ nennt die Runde.
 | Übersicht, Fristen und Erinnerungen, E-Mails | 5 |
 | Projekt anlegen, Funktionen und Beteiligte | 1 |
 | Terminnachweis, Terminrechner, Prognose | 9 |
-| Workflows und Workflow-Editor | 13 |
-| Pflichtenheft und Plancodierung | – |
+| Workflows und Workflow-Editor | 14 |
+| Pflichtenheft und Plancodierung | 15 |
 | Export, Druck, Prüfbericht, Sicherung und Abgleich | – |

@@ -2063,12 +2063,16 @@ festen Verweise der Vorlagen werden Platzhalter (nur, wenn es das Kapitel gibt),
 den Ablaufschemen verspricht nicht mehr die „Anzahl der benötigten Fertigungen“. Was sich dadurch
 im gedruckten Text ändert, schlägt die nächste Ausgabe für den Änderungsindex vor; ein
 umgestellter Verweis mit derselben Nummer ändert nichts. Oben wechselt **Bearbeiten** /
-**Vorschau**; daneben steht **Als PDF ausgeben**.
+**Vorschau**; daneben steht, welche Ausgabe gilt und ob sich seither etwas geändert hat („Ausgabe 1
+vom 28.12.2026 · 3 Änderungen seither“, vor der ersten „Noch nicht ausgegeben“), und rechts **Als PDF
+ausgeben**. Nach Änderungen trägt die Vorschau statt der Ausgabe „Entwurf – geändert seit Ausgabe 1
+vom …“; auf Ausgabe und Vorabzug steht das nie.
 
 **Vor der Ausgabe prüfen** – oben im Reiter und im Dialog der Ausgabe steht eine Liste dessen, was
 der Ausgabe noch fehlt (`pflichtenheftPruefen`); ausgeben lässt sie sich trotzdem („Ausgeben lässt
 sich trotzdem.“). Sie nennt zuerst Verweise auf Kapitel, die es nicht mehr gibt („…: Verweis auf
-ein Kapitel, das es nicht mehr gibt – gedruckt steht „?“ statt der Nummer.“), dann Projekt- und
+ein Kapitel, das es nicht mehr gibt – gedruckt steht „?“ statt der Nummer.“) und Platzhalter, die es
+nicht gibt („…: Den Platzhalter „{{gnummer}}“ gibt es nicht – gedruckt steht er wörtlich so.“), dann Projekt- und
 Stammdaten, die ein Text verwendet, die aber leer sind
 („Stammdaten: „Auftraggeber“ ist leer, wird aber verwendet – Kapitel 1 „Einleitung“, …“; für die
 Projektleitung, wenn niemand die Funktion ausfüllt), Abschnitte, in denen noch niemand benannt ist
@@ -2096,12 +2100,14 @@ Liste auf sechs („Alle … Punkte zeigen“).
   verkleinert) und die Zeilen **Aufgestellt** und **Freigegeben** mit Ort, Datum, Funktion (OE) und
   Name. Leere Felder füllt KaPlan vor (als Vorschlag in Schriftfarbe im leeren Feld – wer etwas
   einträgt, ersetzt ihn): aufgestellt vom Planlaufmanagement (eigener
-  Kontakt, „PLM, Firma“, Datum der ersten Ausgabe), freigegeben von der Projektleitung („OE,
+  Kontakt, „PLM, Firma“, Datum der ersten Ausgabe; ab dieser Ausgabe mit dem Namen der Person, die sie
+  vermerkt hat – auch wenn später jemand anderes angemeldet ist, ausgenommen der Vorgabename), freigegeben von der Projektleitung („OE,
   Firma“); der Ort kommt aus der letzten Zeile der Anschrift. **Zuletzt geändert** wird nicht
   eingetragen: Die Zeile erscheint ab der zweiten Ausgabe mit dem Datum der jüngsten und der
   Person, die sie ausgegeben hat – auch wenn diese Ausgabe keinen Eintrag im Änderungsindex hat.
 * **Kapitel** – Kapitel und Unterkapitel; die Nummern entstehen aus der Reihenfolge (nach oben,
-  nach unten, entfernen, **+ Kapitel**, **+ Ansprechpartner**). Ein Klick öffnet den Abschnitt: Titel,
+  nach unten, entfernen, **+ Kapitel**, **+ Ansprechpartner** – hinter den letzten Ansprechpartnern; die
+  Ansicht rollt zum neuen Abschnitt, sein Vorgabetitel ist markiert – Lostippen ersetzt ihn). Ein Klick öffnet den Abschnitt: Titel,
   Gliederung (Kapitel/Unterkapitel) und Text. Projekt- und Stammdaten stehen im Text als farbige
   Platzhalter – Projekt blau (Projektnummer DB, Projektnummer, Projektname, Planungsphase), Station
   und Strecke grün (Station, Kürzel, Bahnhofsnummer, Stations-km, Streckennummern, Streckenliste,
@@ -2118,7 +2124,8 @@ Liste auf sechs („Alle … Punkte zeigen“).
   **Text der Vorlage wiederherstellen** (im geöffneten Abschnitt, solange sein Text von dem der
   Vorlage abweicht) setzt den Text nach Rückfrage auf den der Vorlage zurück, Titel, Gliederung und
   Funktionen bleiben. Absätze trennt eine
-  Leerzeile, `**fett**` setzt Fettschrift. Ein Abschnitt **Ansprechpartner** nennt Funktionen (in
+  Leerzeile, `**fett**` setzt Fettschrift, auch über mehrere Zeilen (nach den öffnenden
+  Sternchen kein Leerzeichen). Ein Abschnitt **Ansprechpartner** nennt Funktionen (in
   allen Gewerken, Auswahl aus den Funktionen des Projekts, gegliedert nach ihrer Art; besetzte
   Funktionen nennen ihre Personen, im Projekt nicht besetzte sind gestrichelt); die Tabelle „Gewerk | Zuständig“ zeigt
   je Funktion die Personen, die sie ausfüllen – mit Name, Firma, OE, Anschrift, Telefon, Mobil und
@@ -2175,14 +2182,16 @@ Liste auf sechs („Alle … Punkte zeigen“).
   Workflow der Anlage oder eine Kategorie der Plancodierung an anderer Stelle schlägt „Kapitel „…“
   verschoben“, „Planlauf „…“ verschoben“ bzw. „Plancodierung: … verschoben“ vor – eingefügte oder
   entfallene Einträge verschieben die übrigen nicht; ein bloßer Wechsel zwischen Kapitel und
-  Unterkapitel zählt nicht. Seit Fassung 20 gehört zu jedem Workflow auch die Tabelle der Schritte –
+  Unterkapitel zählt nicht. Ist ein Kapitel umbenannt und auch sein Text geändert, entstehen zwei
+  Einträge („… umbenannt in …“ und „… Text geändert“). Seit Fassung 20 gehört zu jedem Workflow auch die Tabelle der Schritte –
   nach dem Umstieg schlägt die nächste Ausgabe deshalb jeden Workflow einmal als geändert vor. Der
   Dialog der Ausgabe zeigt oben die Liste *Vor der Ausgabe prüfen*; eine Zeile schließt ihn und
   springt an die Stelle. KaPlan schlägt im
   Dialog „Änderungen vermerken“ die Einträge vor, etwa
   „Kap. 5.4 · Prüfstatiker OLA eingetragen“, „Anl. 11.1.2 · Planlauf „…“ geändert“ (änderbar,
   abwählbar). **Vermerken und ausgeben** hält die Ausgabe fest und druckt; abgewählte Änderungen
-  gelten damit als ausgegeben und werden nicht wieder vorgeschlagen. Nach der ersten braucht eine
+  gelten damit als ausgegeben und werden nicht wieder vorgeschlagen. Ein Klick neben den Dialog
+  schließt ihn nicht. Nach der ersten braucht eine
   neue Ausgabe **mindestens einen Eintrag** im Änderungsindex: Sind alle abgewählt, ist der
   Hauptknopf gesperrt, und darunter steht „Wählen Sie für eine neue Ausgabe mindestens eine
   Änderung – oder drucken Sie einen Vorabzug.“ **Als Vorabzug drucken**
@@ -2211,12 +2220,13 @@ Kapitel im Hochformat mit „Seite x von y“ (in der Schrift des Dokuments), di
 auf A3 quer, die Tabellen der Schritte und die Plancodierung auf A4 quer, zuletzt der
 Änderungsindex mit den Spalten *Ausgabe*, *Kapitel / Anlage*, *Änderung* und *Datum* (die Einträge
 aller Ausgaben nach der ersten, jüngste Ausgabe zuerst, innerhalb einer Ausgabe in der Reihenfolge
-des Dokuments). Ab der ersten Ausgabe nennen das Deckblatt und der Fuß jeder Seite (links, außer
+des Dokuments). Der Kopf dieser Tabelle und der der Ansprechpartner steht auf jeder Folgeseite. Ab der ersten Ausgabe nennen das Deckblatt und der Fuß jeder Seite (links, außer
 auf dem Deckblatt) die Ausgabe – „Ausgabe 2 vom 30.11.2026“ (`ausgabeText`); ein Vorabzug trägt
 stattdessen seinen Vermerk. Oben rechts steht auf jeder Seite, auch auf dem Deckblatt, das
 Logo von Mailänder Consult (dasselbe wie im Kopf der Protokolle der Projektsteuerung). Als
 Dateinamen schlägt der Druckdialog „Pflichtenheft_<Projektname>“ vor (Leerzeichen als „_“, ein
-Vorabzug mit „_Vorabzug“ am Ende). Der Kopf der Anlagen nennt das Projekt, bei Fahrweg darunter den Streckenabschnitt; die
+Vorabzug mit „_Vorabzug“ am Ende). Der Kopf der Anlagen nennt das Projekt, bei Fahrweg darunter den Streckenabschnitt –
+bei mehreren Strecken ihre Nummern („Strecken 4000, 4280, 4312“, ab etwa 14 gekürzt); die
 Station steht bei Personenbahnhöfen in der Regel schon im Projektnamen (auch im Titel der
 Plancodierung: „Plancodierungsschema für das Projekt …“). Den Wechsel zwischen Hoch- und Querformat setzen benannte Druckseiten
 (CSS `page`) – Microsoft Edge und Google Chrome drucken so; kann ein Browser es nicht
