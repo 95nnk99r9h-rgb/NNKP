@@ -27,6 +27,7 @@ import { formatDate } from '../../../shared/dates';
 import { DRUCK_LOGO, DRUCK_SCHRIFT, html, logoImSeitenrand } from '../../../shared/print';
 import { MASSSTAB_MAX, ablaufDiagrammSvg } from './ablaufDiagramm';
 import { MUSTER_PROJEKTCODE, plancodierungHtml, projektCodeFehlt } from './plancodierung';
+import { pflichtenheftUmstellen } from './pflichtenheftFunktionen';
 import {
   VORLAGE_BERICHTIGUNGEN,
   standardVorlage,
@@ -443,11 +444,29 @@ export function eigenerKontakt(data: AppData, project: Project): Contact | undef
   return data.contacts.find((c) => c.projectId === project.id && c.eigen);
 }
 
+/**
+ * Projektleitung für den Platzhalter `{{projektleitung}}`, „Freigegeben“ auf
+ * dem Deckblatt und den Punkt der Prüfliste: wer die mitgelieferte Funktion
+ * `ROLLE_PL` ausfüllt, sonst – im Projekt heißt sie anders – die erste besetzte
+ * Funktion des Kapitels „Projektleitung“ (Schlüssel `projektleitung` beider
+ * Vorlagen). `funktion` nennt, welche gemeint ist, auch wenn sie niemand ausfüllt.
+ */
+function projektleitung(data: AppData, project: Project, ph: Pflichtenheft): { funktion: string; person: Contact | undefined } {
+  const kapitel = ph.abschnitte.find((a) => a.schluessel === 'projektleitung' && a.art === 'ansprechpartner');
+  const funktionen = [ROLLE_PL, ...(kapitel?.funktionen ?? [])].filter((f) => f.trim());
+  for (const funktion of funktionen) {
+    const person = inhaber(data, project, funktion)[0];
+    if (person) return { funktion, person };
+  }
+  const imProjekt = (f: string) => data.roles.some((r) => r.projectId === project.id && norm(r.name) === norm(f));
+  return { funktion: funktionen.find(imProjekt) ?? ROLLE_PL, person: undefined };
+}
+
 export function platzhalterWerte(data: AppData, project: Project, ph: Pflichtenheft): Record<string, string> {
   const s = { ...leereStammdaten(), ...project.stammdaten };
   const anlage = anlagenNummer(ph.abschnitte);
   const nummern = kapitelNummern(ph.abschnitte);
-  const pl = inhaber(data, project, ROLLE_PL)[0];
+  const pl = projektleitung(data, project, ph).person;
   return {
     gNummer: project.gNummer,
     projektnummer: project.nummer,
@@ -609,6 +628,68 @@ export function ansprechpartnerZeilen(
   return { zeilen, offen, mitKopf: gesucht.length > 1 || rollen.some((r) => r.gewerk !== null) };
 }
 
+/**
+ * Pflichtenheft nach dem Umbenennen einer Funktion des Projekts
+ * (`funktionAendern` in bestand.ts; `vorher`/`nachher`: der Bestand davor und
+ * danach): Abschnitte, eigene Zeilenbezeichnungen und die Stände der Ausgaben
+ * nennen sie unter dem neuen Namen (`pflichtenheftUmstellen`). Es ändert sich
+ * nur diese eine Funktion – führen andere Gewerke die bisherige Bezeichnung
+ * weiter, bleibt sie vorn, und deren Zeilen heißen wie zuvor.
+ *
+ * Eine Zeile mit mehreren Funktionen („LST / OLA“) hängt am Schlüssel ihrer
+ * ersten. Steht nach dem Umbenennen eine andere vorn, gehen eigene
+ * Bezeichnung und Stand an deren Schlüssel mit – sonst gälte dieselbe Zeile als
+ * entfallen und neu eingetragen. Ist er schon vergeben, bleiben sie an ihrer Funktion.
+ */
+export function funktionenNachziehen(vorher: AppData, nachher: AppData, project: Project): Pflichtenheft | undefined {
+  const ph = project.pflichtenheft;
+  if (!ph) return ph;
+  const rollenVon = (d: AppData) => d.roles.filter((r) => r.projectId === project.id);
+  const neu = pflichtenheftUmstellen(ph, rollenVon(vorher), rollenVon(nachher), {
+    nennungOhneFunktion: (name) => name,
+    schluesselOhneFunktion: (name) => name,
+    neueZuerst: false,
+  });
+  if (neu === ph) return ph;
+
+  const heute = new Map(rollenVon(nachher).map((r) => [r.id, funktionsSchluessel(r)]));
+  const nachgezogen = new Map(rollenVon(vorher).map((r) => [funktionsSchluessel(r), heute.get(r.id) ?? funktionsSchluessel(r)]));
+  const altLesbar = pflichtenheftAufbereiten(ph);
+  const neuLesbar = pflichtenheftAufbereiten(neu);
+  /** Schlüssel, die der Zeile an ihre jetzt erste Funktion folgen – in `zeilenNamen` und im Stand. */
+  const namen: [string, string][] = [];
+  const staende: [string, string][] = [];
+  altLesbar.abschnitte.forEach((a, i) => {
+    if (a.art !== 'ansprechpartner') return;
+    const danach = ansprechpartnerZeilen(nachher, project, neuLesbar.abschnitte[i], neuLesbar).zeilen;
+    for (const z of ansprechpartnerZeilen(vorher, project, a, altLesbar).zeilen) {
+      const bisher = z.schluessel.slice(a.id.length + 1);
+      const von = nachgezogen.get(bisher) ?? bisher;
+      // Dieselbe Zeile: dieselben Personen (je Abschnitt stehen sie nur in einer)
+      const zeile = danach.find((x) => x.kontakte.length === z.kontakte.length && x.kontakte.every((c) => z.kontakte.some((y) => y.id === c.id)));
+      const nach = zeile?.schluessel.slice(a.id.length + 1);
+      if (nach === undefined || nach === von) continue;
+      namen.push([`${a.id}|${von}`, `${a.id}|${nach}`]);
+      staende.push([`ap:${a.schluessel}|${von}`, `ap:${a.schluessel}|${nach}`]);
+    }
+  });
+  if (namen.length === 0) return neu;
+  const umhaengen = <V extends Record<string, unknown> | null | undefined>(verzeichnis: V, paare: [string, string][]): V => {
+    if (!verzeichnis) return verzeichnis;
+    const ziel = new Map(paare.filter(([von, nach]) => von in verzeichnis && !(nach in verzeichnis)));
+    return ziel.size === 0 ? verzeichnis : (Object.fromEntries(Object.entries(verzeichnis).map(([k, w]) => [ziel.get(k) ?? k, w])) as V);
+  };
+  const letzte = Array.isArray(neu.ausgaben) ? neu.ausgaben.at(-1) : undefined;
+  return {
+    ...neu,
+    zeilenNamen: umhaengen(neu.zeilenNamen, namen),
+    stand: umhaengen(neu.stand, staende),
+    ...(letzte?.standVorher
+      ? { ausgaben: [...neu.ausgaben.slice(0, -1), { ...letzte, standVorher: umhaengen(letzte.standVorher, staende) }] }
+      : {}),
+  };
+}
+
 /** Personen des Abschnitts „Planlaufmanagement“: die angemeldete Person und die gewählten Kontakte. */
 export function plmKontakte(data: AppData, project: Project, abschnitt: PflichtenheftAbschnitt): Contact[] {
   const eigen = eigenerKontakt(data, project);
@@ -767,7 +848,7 @@ export function pflichtenheftPruefen(data: AppData, project: Project, ph: Pflich
       schluessel: `leer:${feld}`,
       text:
         e.ziel.art === 'funktionen'
-          ? `Projektleitung: Niemand füllt die Funktion „${ROLLE_PL}“ aus, verwendet wird sie in ${wo}.`
+          ? `Projektleitung: Niemand füllt die Funktion „${projektleitung(data, project, ph).funktion}“ aus, verwendet wird sie in ${wo}.`
           : `${e.ziel.art === 'projektdaten' ? 'Projektdaten' : 'Stammdaten'}: „${feld}“ ist leer, wird aber verwendet – ${wo}.`,
       ziel: e.ziel,
     });
@@ -869,7 +950,7 @@ export const UNTERSCHRIFT_LABEL: Record<UnterschriftArt, string> = {
  * leerer Name und der Vorgabename zählen bei „Aufgestellt“ nicht.
  */
 export function unterschriftVorgabe(data: AppData, project: Project, ph: Pflichtenheft, art: UnterschriftArt): Unterschrift {
-  const person = art === 'freigegeben' ? inhaber(data, project, ROLLE_PL)[0] : eigenerKontakt(data, project);
+  const person = art === 'freigegeben' ? projektleitung(data, project, ph).person : eigenerKontakt(data, project);
   const firma = person?.firma.trim() ?? '';
   const funktion =
     art === 'freigegeben'

@@ -54,13 +54,13 @@ import {
 } from '../../../gemeinsam/funktionskatalog';
 import { funktionsSchluessel } from '../../../gemeinsam/register';
 import { kontaktFuerRolleUndGewerk, rolleFuerSchritt, zustaendigeRolle } from '../domain/engine';
+import { ohneDoppelte, pflichtenheftUmstellen } from '../domain/pflichtenheftFunktionen';
 import { STANDARD_ROLLEN } from '../domain/seed';
 import type {
   Antwort,
   AppData,
   ID,
   MailRegel,
-  Pflichtenheft,
   ProcessTemplate,
   Role,
   RunStep,
@@ -243,134 +243,6 @@ function momentaufnahmenUmbenennen(s: RunStep, verweis: (name: string) => string
   };
 }
 
-/** Entfernt Doppelte (ohne Groß-/Kleinschreibung), die erste Nennung bleibt. */
-function ohneDoppelte(namen: string[]): string[] {
-  const gesehen = new Set<string>();
-  return namen.filter((n) => {
-    const k = norm(n);
-    if (gesehen.has(k)) return false;
-    gesehen.add(k);
-    return true;
-  });
-}
-
-/* ------------------------------------------------------------------ */
-/* Pflichtenheft                                                       */
-/* ------------------------------------------------------------------ */
-
-/**
- * Stellt die Schlüssel `<Präfix><Abschnitt>|<bezeichnung>|<gewerk>` eines
- * Verzeichnisses um (abweichende Zeilennamen, Stand der letzten Ausgabe).
- * `umstellen` liefert zum Schlüssel der Funktion (`bezeichnung|gewerk`) den
- * neuen und ob er einem schon vorhandenen Eintrag vorgeht. Schlüssel anderen
- * Aufbaus (etwa `ap:<Abschnitt>|<Kontakt>`, `ab:…`) bleiben.
- */
-function schluesselUmstellen<W>(
-  verzeichnis: Record<string, W>,
-  praefix: string,
-  umstellen: (funktion: string) => { schluessel: string; vorrang: boolean } | null,
-): Record<string, W> {
-  const bleibt: [string, W][] = [];
-  const nachrangig: [string, W][] = [];
-  const vorrangig: [string, W][] = [];
-  for (const [k, wert] of Object.entries(verzeichnis)) {
-    const rest = k.startsWith(praefix) ? k.slice(praefix.length) : null;
-    const trenner = rest === null ? -1 : rest.indexOf('|');
-    const funktion = trenner === -1 ? '' : rest!.slice(trenner + 1);
-    // Nur Zeilen der Ansprechpartner tragen Bezeichnung und Gewerk
-    const neu = funktion.includes('|') ? umstellen(funktion) : null;
-    if (!neu) bleibt.push([k, wert]);
-    else (neu.vorrang ? vorrangig : nachrangig).push([`${praefix}${rest!.slice(0, trenner)}|${neu.schluessel}`, wert]);
-  }
-  if (nachrangig.length === 0 && vorrangig.length === 0) return verzeichnis;
-  const ergebnis: Record<string, W> = Object.fromEntries(bleibt);
-  for (const [k, wert] of nachrangig) if (!(k in ergebnis)) ergebnis[k] = wert;
-  for (const [k, wert] of vorrangig) ergebnis[k] = wert;
-  return ergebnis;
-}
-
-/**
- * Pflichtenheft eines Projekts: Die Abschnitte „Ansprechpartner“ nennen
- * Funktionen beim Namen (in allen Gewerken), abweichende Zeilennamen und der
- * Stand der letzten Ausgabe hängen am Schlüssel der Funktion.
- *
- * * `funktionen`: Jede Nennung deckt danach dieselben Funktionen des Projekts
- *   wie vorher – in der Regel ist das die neue Bezeichnung. Behält eine der
- *   Funktionen ihre Bezeichnung (die übergreifende „Bauüberwachung“ neben
- *   „Bauüberwacher KIB“; eine besetzte Funktion, deren neue Bezeichnung schon
- *   vergeben ist), steht sie zusätzlich dahinter.
- * * `zeilenNamen`, `stand` (auch `standVorher` der letzten Ausgabe): Der
- *   Schlüssel folgt der Funktion, die umbenannt wurde – so bleibt die
- *   abweichende Bezeichnung an ihrer Zeile, und die nächste Ausgabe (bzw.
- *   „Letzte Ausgabe zurücknehmen“) meldet die Zeile nicht als entfallen und neu.
- *
- * `vorher`/`nachher`: die Funktionen des Projekts vor und nach dem Umbenennen.
- */
-function pflichtenheftUmstellen(ph: Pflichtenheft, vorher: readonly Role[], nachher: readonly Role[]): Pflichtenheft {
-  const mitGewerk = gabEsMitGewerk(vorher);
-  const nachId = new Map(nachher.map((r) => [r.id, r]));
-  const funktionenNeu = (funktionen: string[]): string[] => {
-    const liste = funktionen.flatMap((nennung) => {
-      // Heutige Bezeichnungen der Funktionen, die die Nennung bisher deckte (entfallene zählen nicht)
-      const heute = vorher
-        .filter((r) => norm(r.name) === norm(nennung))
-        .map((r) => nachId.get(r.id)?.name)
-        .filter((n): n is string => n !== undefined);
-      // Keine Funktion dieses Namens im Projekt (mehr): Die Nennung folgt der Tabelle der Umbenennungen
-      if (heute.length === 0) return [umbenannterVerweis(nennung, mitGewerk)];
-      // Die neue Bezeichnung zuerst – die Zeilen ihrer Funktionen behalten so ihre Beschriftung;
-      // dahinter die bisherige, wenn eine der Funktionen sie behalten hat
-      const neue = heute.filter((n) => norm(n) !== norm(nennung));
-      return heute.length > neue.length ? [...neue, nennung] : neue;
-    });
-    const ergebnis = ohneDoppelte(liste);
-    return ergebnis.length === funktionen.length && ergebnis.every((n, i) => n === funktionen[i]) ? funktionen : ergebnis;
-  };
-
-  /** Schlüssel der Funktionen, die umbenannt wurden: früher → heute. */
-  const umbenannteSchluessel = new Map<string, string>();
-  for (const r of vorher) {
-    const n = nachId.get(r.id);
-    if (n && schluesselVon(n) !== schluesselVon(r)) umbenannteSchluessel.set(schluesselVon(r), schluesselVon(n));
-  }
-  const vorhanden = new Set(nachher.map(schluesselVon));
-  const umstellen = (funktion: string): { schluessel: string; vorrang: boolean } | null => {
-    const heute = umbenannteSchluessel.get(funktion);
-    if (heute) return { schluessel: heute, vorrang: true };
-    // Die Funktion gibt es unter diesem Schlüssel weiter (nicht umbenannt oder Bezeichnung behalten)
-    if (vorhanden.has(funktion)) return null;
-    // Keine Funktion dazu (entfallen oder nie vorhanden): der Schlüssel folgt der Tabelle der Umbenennungen
-    const trenner = funktion.lastIndexOf('|');
-    const name = funktion.slice(0, trenner);
-    const gewerk = funktion.slice(trenner + 1);
-    const neu = norm(umbenannt(name, gewerk ? gewerk : null));
-    return neu === name ? null : { schluessel: `${neu}|${gewerk}`, vorrang: false };
-  };
-
-  let geaendert = false;
-  const abschnitte = (ph.abschnitte ?? []).map((a) => {
-    if (!Array.isArray(a.funktionen) || a.funktionen.length === 0) return a;
-    const funktionen = funktionenNeu(a.funktionen);
-    if (funktionen === a.funktionen) return a;
-    geaendert = true;
-    return { ...a, funktionen };
-  });
-  const zeilenNamen = ph.zeilenNamen ? schluesselUmstellen(ph.zeilenNamen, '', umstellen) : ph.zeilenNamen;
-  const stand = ph.stand ? schluesselUmstellen(ph.stand, 'ap:', umstellen) : ph.stand;
-  const letzte = Array.isArray(ph.ausgaben) ? ph.ausgaben.at(-1) : undefined;
-  const standVorher = letzte?.standVorher ? schluesselUmstellen(letzte.standVorher, 'ap:', umstellen) : letzte?.standVorher;
-  const ausgaben =
-    letzte && standVorher !== letzte.standVorher ? [...ph.ausgaben.slice(0, -1), { ...letzte, standVorher }] : ph.ausgaben;
-  if (!geaendert && zeilenNamen === ph.zeilenNamen && stand === ph.stand && ausgaben === ph.ausgaben) return ph;
-  return {
-    ...ph,
-    ...(geaendert ? { abschnitte } : {}),
-    ...(zeilenNamen !== ph.zeilenNamen ? { zeilenNamen } : {}),
-    ...(stand !== ph.stand ? { stand } : {}),
-    ...(ausgaben !== ph.ausgaben ? { ausgaben } : {}),
-  };
-}
-
 /* ------------------------------------------------------------------ */
 /* Die Umstellung                                                      */
 /* ------------------------------------------------------------------ */
@@ -459,7 +331,14 @@ export function funktionenAufKatalogUmstellen(
   // Pflichtenhefte der Projekte
   const projects = (daten.projects ?? []).map((p) => {
     if (!p.pflichtenheft) return p;
-    const pflichtenheft = pflichtenheftUmstellen(p.pflichtenheft, vorherIn(p.id), nachherIn(p.id));
+    const mitGewerk = mitGewerkIn(p.id);
+    const pflichtenheft = pflichtenheftUmstellen(p.pflichtenheft, vorherIn(p.id), nachherIn(p.id), {
+      // Keine Funktion dieses Namens im Projekt (mehr): Die Nennung folgt der Tabelle der Umbenennungen
+      nennungOhneFunktion: (name) => umbenannterVerweis(name, mitGewerk),
+      schluesselOhneFunktion: umbenannt,
+      // Die neue Bezeichnung zuerst – die Zeilen ihrer Funktionen behalten so ihre Beschriftung
+      neueZuerst: true,
+    });
     return pflichtenheft === p.pflichtenheft ? p : { ...p, pflichtenheft };
   });
 
