@@ -230,6 +230,8 @@ export function WorkflowEditor({
   const uebersichtKnopf = useRef<HTMLButtonElement>(null);
   /** Zuletzt gewählter Schritt – seine Karte bekommt den Fokus, wenn die Details schließen. */
   const zuletztGewaehlt = useRef<ID | null>(null);
+  /** Karte, zu der das Ablaufbild gerade weich rollt. */
+  const rolltZu = useRef<HTMLElement | null>(null);
   /** Wohin der Fokus nach der nächsten Änderung geht, falls sein Element dabei verschwindet. */
   const fokusDanach = useRef<(() => HTMLElement | null | undefined) | null>(null);
 
@@ -330,7 +332,36 @@ export function WorkflowEditor({
     if (k.top >= f.top && k.bottom <= f.bottom && k.left >= f.left && k.right <= f.right) return;
     const ruhig = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     karte.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: ruhig ? 'auto' : 'smooth' });
+    if (ruhig) return;
+    rolltZu.current = karte;
+    const fertig = () => {
+      rolltZu.current = null;
+    };
+    flaeche.addEventListener('scrollend', fertig, { once: true });
+    // Nicht jeder Browser meldet das Ende des Rollens
+    const spaetestens = setTimeout(fertig, 1000);
+    return () => {
+      flaeche.removeEventListener('scrollend', fertig);
+      clearTimeout(spaetestens);
+      fertig();
+    };
   }, [gewaehltId, ansicht]);
+
+  /**
+   * Öffnet bzw. schließt „Schritt hinzufügen“. Das Menü schließt beim Rollen (AufklappMenue) – rollt das
+   * Bild noch zur gewählten Karte, springt es deshalb gleich dorthin, und das Menü öffnet danach.
+   */
+  const menuSchalten = () => {
+    const karte = rolltZu.current;
+    if (menuOffen || !karte) {
+      setMenuOffen(!menuOffen);
+      return;
+    }
+    rolltZu.current = null;
+    karte.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+    // Das Ereignis zum Sprung kommt mit dem nächsten Bild
+    requestAnimationFrame(() => requestAnimationFrame(() => setMenuOffen(true)));
+  };
 
   // Zwischen Übersicht und Schrittdetails beginnt der Bereich oben – dort stehen die Hinweise
   const mitDetails = gewaehltId !== null;
@@ -645,7 +676,7 @@ export function WorkflowEditor({
               ref={hinzuKnopf}
               type="button"
               className="btn btn-sm btn-outline"
-              onClick={() => setMenuOffen((o) => !o)}
+              onClick={menuSchalten}
               aria-haspopup="menu"
               aria-expanded={menuOffen}
             >
