@@ -40,6 +40,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   PFLICHTENHEFT_LOGO,
   PFLICHTENHEFT_STIL,
+  ansprechpartnerEinfuegen,
   ansprechpartnerZeilen,
   ausVorlageEinfuegen,
   eigenerKontakt,
@@ -70,7 +71,6 @@ import {
   type GeschaeftsbereichId,
   type Pflichtenheft,
   type PflichtenheftAbschnitt,
-  type PflichtenheftArt,
   type Project,
 } from '../../../domain/types';
 import type { ProjektTab } from '../../../lib/router';
@@ -213,23 +213,7 @@ export function PflichtenheftSeite({ project, gotoTab }: { project: Project; got
       return;
     }
     const id = newId('phab');
-    aendern((p) => {
-      const liste = [...p.abschnitte];
-      const letzter = liste.reduce((l, a, i) => (a.art === 'ansprechpartner' || a.art === 'plm' ? i : l), -1);
-      const anlagen = liste.findIndex((a) => a.art === 'anlagen');
-      const neu: PflichtenheftAbschnitt = {
-        id,
-        schluessel: eigenerSchluessel(id),
-        art: 'ansprechpartner',
-        ebene: letzter < 0 ? 1 : 2,
-        titel: name,
-        text: '',
-        funktionen: [name],
-        kontaktIds: [],
-      };
-      liste.splice(letzter >= 0 ? letzter + 1 : anlagen < 0 ? liste.length : anlagen, 0, neu);
-      return { ...p, abschnitte: liste };
-    });
+    aendern((p) => ansprechpartnerEinfuegen(p, id, name, [name]));
     toast(`Abschnitt „${name}“ angelegt.`);
   };
   const nummern = kapitelNummern(ph.abschnitte);
@@ -456,26 +440,31 @@ function KapitelKarte({
       [liste[i], liste[j]] = [liste[j], liste[i]];
       return { ...p, abschnitte: liste };
     });
-  const hinzufuegen = (art: PflichtenheftArt) => {
+  const hinzufuegen = (art: 'text' | 'ansprechpartner') => {
     const id = newId('phab');
-    const neu: PflichtenheftAbschnitt = {
-      id,
-      art,
-      ebene: art === 'text' ? 1 : 2,
-      schluessel: eigenerSchluessel(id),
-      titel: art === 'text' ? 'Neues Kapitel' : 'Ansprechpartner',
-      text: '',
-      funktionen: [],
-      kontaktIds: [],
-    };
-    // Vor das Anlagenverzeichnis, das am Ende bleibt
-    aendern((p) => {
-      const anlagen = p.abschnitte.findIndex((a) => a.art === 'anlagen');
-      const liste = [...p.abschnitte];
-      liste.splice(anlagen < 0 ? liste.length : anlagen, 0, neu);
-      return { ...p, abschnitte: liste };
-    });
+    if (art === 'ansprechpartner') aendern((p) => ansprechpartnerEinfuegen(p, id, 'Ansprechpartner', []));
+    else {
+      const neu: PflichtenheftAbschnitt = {
+        id,
+        art,
+        ebene: 1,
+        schluessel: eigenerSchluessel(id),
+        titel: 'Neues Kapitel',
+        text: '',
+        funktionen: [],
+        kontaktIds: [],
+      };
+      // Vor das Anlagenverzeichnis, das am Ende bleibt
+      aendern((p) => {
+        const anlagen = p.abschnitte.findIndex((a) => a.art === 'anlagen');
+        const liste = [...p.abschnitte];
+        liste.splice(anlagen < 0 ? liste.length : anlagen, 0, neu);
+        return { ...p, abschnitte: liste };
+      });
+    }
     setOffen(id);
+    // Der neue Abschnitt steht meist weit unter dem Knopf – hinrollen, der Titel ist gleich einzugeben
+    zuElement(`[data-phe-abschnitt="${id}"]`, '.phe-abschnitt input');
   };
 
   return (

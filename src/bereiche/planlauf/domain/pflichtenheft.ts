@@ -363,6 +363,29 @@ export function ausVorlageEinfuegen(ph: Pflichtenheft, gb: GeschaeftsbereichId, 
   return { ...ph, abschnitte: liste };
 }
 
+/**
+ * Fügt einen neuen Abschnitt „Ansprechpartner“ mit der Kennung `id` ein:
+ * hinter den letzten Ansprechpartnern bzw. dem Planlaufmanagement, als
+ * Unterkapitel. Gibt es keine, wird er ein Kapitel vor dem Anlagenverzeichnis.
+ */
+export function ansprechpartnerEinfuegen(ph: Pflichtenheft, id: ID, titel: string, funktionen: string[]): Pflichtenheft {
+  const liste = [...ph.abschnitte];
+  const letzter = liste.reduce((l, a, i) => (a.art === 'ansprechpartner' || a.art === 'plm' ? i : l), -1);
+  const anlagen = liste.findIndex((a) => a.art === 'anlagen');
+  const neu: PflichtenheftAbschnitt = {
+    id,
+    schluessel: eigenerSchluessel(id),
+    art: 'ansprechpartner',
+    ebene: letzter < 0 ? 1 : 2,
+    titel,
+    text: '',
+    funktionen,
+    kontaktIds: [],
+  };
+  liste.splice(letzter >= 0 ? letzter + 1 : anlagen < 0 ? liste.length : anlagen, 0, neu);
+  return { ...ph, abschnitte: liste };
+}
+
 /** Text des Abschnitts in der mitgelieferten Vorlage; null, wenn er nicht aus ihr stammt – „Text der Vorlage wiederherstellen“. */
 export function vorlageText(gb: GeschaeftsbereichId, abschnitt: PflichtenheftAbschnitt): string | null {
   const v = vorlageAbschnitt(gb, abschnitt.schluessel);
