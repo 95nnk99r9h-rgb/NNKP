@@ -1,23 +1,23 @@
 {
- "at": "2026-12-28T03:21:14Z",
+ "at": "2026-12-28T03:33:15Z",
  "runde": 14,
- "phase": "Abnehmen",
- "stufe": 3,
+ "phase": "Fertig",
+ "stufe": 5,
  "aktiv": [
   {
-   "name": "Abnahme Code",
-   "mit": "Chef",
-   "tut": "prüft Nachbesserung",
-   "seit": "2026-12-28T03:21:14Z"
-  },
-  {
-   "name": "Abnahme Nutzer",
-   "mit": "Chef",
-   "tut": "prüft im Browser",
-   "seit": "2026-12-28T03:21:14Z"
+   "name": "Chef",
+   "mit": "Pages",
+   "tut": "bringt online",
+   "seit": "2026-12-28T03:33:15Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-28T03:33:15Z",
+   "von": "Chef",
+   "an": "Entwickler",
+   "text": "Runde 15 folgt"
+  },
   {
    "zeit": "2026-12-28T03:21:14Z",
    "von": "Chef",
@@ -83,13 +83,7 @@
    "von": "entwickler",
    "an": "chef",
    "text": "3 Punkte fertig"
-  },
-  {
-   "zeit": "2026-12-27T23:06:59Z",
-   "von": "chef",
-   "an": "entwickler",
-   "text": "Auftrag: 3 Punkte"
   }
  ],
- "ergebnis": "Zweite Abnahme"
+ "ergebnis": "2 besser, 1 zurück"
 }
