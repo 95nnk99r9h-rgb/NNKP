@@ -3,6 +3,25 @@
 Neueste Runde oben. Je Runde: Datum, Schwerpunkt, Befunde (gemeldet / bestätigt), umgesetzte Punkte
 mit den Noten der beiden Abnahmen, Zurückgenommenes mit Grund, Pull Request.
 
+## Runde 14 – 28.12.2026
+
+**Schwerpunkt:** Workflow-Editor, Workflow eines laufenden Planlaufs ändern (aus dem Backlog, ohne neue Tests).
+
+**Befunde:** keine neuen Tests; umgesetzt sind bestätigte Punkte aus Runde 13.
+
+| Umgesetzt | Code | Nutzer |
+| --- | --- | --- |
+| Workflow-Editor: Das Menü „Schritt hinzufügen“ bleibt im Bild, Ablaufbild und Tastaturfokus folgen dem gewählten Schritt | 5 | 4 |
+| „Workflow ändern …“: Der Dialog nennt bisheriges und neues geplantes Ende, sagt, wo verbleibender Verzug steht, und danach, welche Schritte niemanden haben | 5 | 5 |
+
+**Nachgebessert:** Beide einmal: ein falscher Satz zum Verzug und ein Menü, das beim weichen Rollen gleich
+wieder schloss.
+
+**Zurückgenommen:** „zurück zu …“ beim Erledigen nur bei einem Weg, der wirklich zurückführt (Nr. 120): Nach zwei
+Nachbesserungen kündigte der Dialog in „VVBau mit Prüfstatik“ einen Weg nach vorn als „zurück zu …“ an.
+
+**Offen:** Backlog Nr. 124 und 125 neu, Nr. 120 mit neuem Ansatz.
+
 ## Runde 13 – 27.12.2026
 
 **Schwerpunkt:** Workflows und Workflow-Editor.
