@@ -1,29 +1,35 @@
 {
- "at": "2026-12-28T08:16:59Z",
+ "at": "2026-12-28T08:27:21Z",
  "runde": 16,
  "phase": "9",
- "stufe": 3,
+ "stufe": 4,
  "aktiv": [
   {
    "name": "Entwickler",
-   "mit": "arbeitet",
-   "tut": "bessert nach",
+   "mit": "fertig",
+   "tut": "nachgebessert",
    "seit": "2026-12-28T08:16:59Z"
   },
   {
    "name": "Code-Abnahme",
-   "mit": "wartet",
-   "tut": "prüft danach",
+   "mit": "arbeitet",
+   "tut": "prüft den Code",
    "seit": "2026-12-28T08:16:59Z"
   },
   {
    "name": "Nutzer-Abnahme",
-   "mit": "wartet",
-   "tut": "prüft danach",
+   "mit": "arbeitet",
+   "tut": "prüft im Browser",
    "seit": "2026-12-28T08:16:59Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-28T08:27:21Z",
+   "von": "Chef",
+   "an": "Nutzer-Abnahme",
+   "text": "neuer Stand bereit"
+  },
   {
    "zeit": "2026-12-28T08:16:59Z",
    "von": "Chef",
@@ -89,12 +95,6 @@
    "von": "Abnahme Nutzer",
    "an": "Chef",
    "text": "Noten 4, 5, 5, 5"
-  },
-  {
-   "zeit": "2026-12-28T04:26:53Z",
-   "von": "Chef",
-   "an": "Entwickler",
-   "text": "Sprung nachbessern"
   }
  ],
  "ergebnis": ""
