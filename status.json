@@ -1,14 +1,14 @@
 {
- "at": "2026-12-28T04:16:52Z",
+ "at": "2026-12-28T04:26:53Z",
  "runde": 15,
- "phase": "Abnehmen",
+ "phase": "Nachbessern",
  "stufe": 5,
  "aktiv": [
   {
-   "name": "Abnahme Code",
-   "mit": "Entwickler",
-   "tut": "liest die Änderungen",
-   "seit": "2026-12-28T04:16:52Z"
+   "name": "Entwickler",
+   "mit": "Abnahme Code",
+   "tut": "bessert Sprung nach",
+   "seit": "2026-12-28T04:26:53Z"
   },
   {
    "name": "Abnahme Nutzer",
@@ -18,6 +18,18 @@
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-28T04:26:53Z",
+   "von": "Chef",
+   "an": "Entwickler",
+   "text": "Sprung nachbessern"
+  },
+  {
+   "zeit": "2026-12-28T04:26:53Z",
+   "von": "Abnahme Code",
+   "an": "Chef",
+   "text": "Noten 3, 5, 4, 4"
+  },
   {
    "zeit": "2026-12-28T04:16:52Z",
    "von": "Chef",
@@ -77,19 +89,7 @@
    "von": "Chef",
    "an": "Entwickler",
    "text": "Runde 15 folgt"
-  },
-  {
-   "zeit": "2026-12-28T03:21:14Z",
-   "von": "Chef",
-   "an": "Abnahme Nutzer",
-   "text": "neuer Build"
-  },
-  {
-   "zeit": "2026-12-28T03:21:14Z",
-   "von": "Chef",
-   "an": "Abnahme Code",
-   "text": "Nachbesserung"
   }
  ],
- "ergebnis": "3 Pakete fertig"
+ "ergebnis": "1 Mangel offen"
 }
