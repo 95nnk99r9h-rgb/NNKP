@@ -1,23 +1,29 @@
 {
- "at": "2026-12-28T04:34:27Z",
+ "at": "2026-12-28T04:40:24Z",
  "runde": 15,
- "phase": "Nachprüfen",
+ "phase": "Mergen",
  "stufe": 5,
  "aktiv": [
   {
-   "name": "Abnahme Code",
-   "mit": "Entwickler",
-   "tut": "prüft Nachbesserung",
-   "seit": "2026-12-28T04:34:27Z"
-  },
-  {
-   "name": "Abnahme Nutzer",
-   "mit": "Entwickler",
-   "tut": "prüft Sprünge",
-   "seit": "2026-12-28T04:34:27Z"
+   "name": "Chef",
+   "mit": "GitHub",
+   "tut": "übernimmt Runde 15",
+   "seit": "2026-12-28T04:40:24Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-28T04:40:24Z",
+   "von": "Abnahme Code",
+   "an": "Chef",
+   "text": "überall Note 5"
+  },
+  {
+   "zeit": "2026-12-28T04:40:24Z",
+   "von": "Abnahme Nutzer",
+   "an": "Chef",
+   "text": "überall Note 5"
+  },
   {
    "zeit": "2026-12-28T04:34:27Z",
    "von": "Chef",
@@ -77,19 +83,7 @@
    "von": "Einstufer",
    "an": "Chef",
    "text": "8 Pakete, 5 Fragen"
-  },
-  {
-   "zeit": "2026-12-28T03:59:26Z",
-   "von": "Chef",
-   "an": "Einstufer",
-   "text": "24 Punkte"
-  },
-  {
-   "zeit": "2026-12-28T03:59:26Z",
-   "von": "Prüfer Befunde",
-   "an": "Chef",
-   "text": "keiner verworfen"
   }
  ],
- "ergebnis": "Mangel behoben"
+ "ergebnis": "4 Punkte abgenommen"
 }
