@@ -7,11 +7,14 @@
  * Ansprechpartner kommen aus den Funktionen des Projekts (Reiter „Funktion“),
  * Projekt- und Stammdaten aus den Einstellungen des Projekts; im Text stehen
  * sie als farbige Platzhalter. „Vorschau“ zeigt das Dokument so, wie es
- * gedruckt wird; „Als PDF ausgeben“ öffnet den Druckdialog (domain/pflichtenheft.ts).
+ * gedruckt wird – nach Änderungen als „Entwurf“ statt mit der letzten Ausgabe;
+ * „Als PDF ausgeben“ öffnet den Druckdialog (domain/pflichtenheft.ts). Welche
+ * Ausgabe gilt und wie viele Änderungen es seither gab, steht oben neben
+ * „Bearbeiten/Vorschau“ (`ausgabeZeile`).
  *
  * Oben steht die Liste „Vor der Ausgabe prüfen“ (`PruefListe`, Punkte aus
  * `pflichtenheftPruefen`): zuerst Verweise auf entfallene Kapitel (gedruckt
- * „?“), dann leere Stammdaten im Text, Abschnitte ohne Person,
+ * „?“) und unbekannte Platzhalter, dann leere Stammdaten im Text, Abschnitte ohne Person,
  * Ansprechpartner ohne Telefon und E-Mail, entfallene Workflows, der Code des
  * Projekts in der Plancodierung und besetzte Funktionen ohne Abschnitt – jede
  * Zeile springt zur Stelle (`springen`).
@@ -43,6 +46,7 @@ import {
   ansprechpartnerEinfuegen,
   ansprechpartnerZeilen,
   ausVorlageEinfuegen,
+  ausgabeText,
   eigenerKontakt,
   eigenerSchluessel,
   fehlendeVorlageAbschnitte,
@@ -128,6 +132,8 @@ export function PflichtenheftSeite({ project, gotoTab }: { project: Project; got
   const werte = useMemo(() => (ph ? platzhalterWerte(data, project, ph) : {}), [data, project, ph]);
   const bausteine = usePlatzhalterBausteine(werte, ph);
   const punkte = useMemo(() => (ph ? pflichtenheftPruefen(data, project, ph) : []), [data, project, ph]);
+  // Was sich seit der letzten Ausgabe geändert hat – für die Zeile oben, die Vorschau und die Karte der Ausgaben
+  const aenderungen = useMemo(() => (ph ? offeneAenderungen(data, project, ph) : []), [data, project, ph]);
   const gb = GESCHAEFTSBEREICHE.find((g) => g.id === geschaeftsbereichVon(project.stammdaten?.geschaeftsbereich ?? ''))!;
 
   if (!ph) {
@@ -224,14 +230,17 @@ export function PflichtenheftSeite({ project, gotoTab }: { project: Project; got
   return (
     <div className="stack">
       <div className="row-between wrap" style={{ gap: 10 }}>
-        <Segmented<Ansicht>
-          value={ansicht}
-          onChange={setAnsicht}
-          options={[
-            { value: 'bearbeiten', label: 'Bearbeiten' },
-            { value: 'vorschau', label: 'Vorschau' },
-          ]}
-        />
+        <div className="row wrap" style={{ gap: '6px 12px' }}>
+          <Segmented<Ansicht>
+            value={ansicht}
+            onChange={setAnsicht}
+            options={[
+              { value: 'bearbeiten', label: 'Bearbeiten' },
+              { value: 'vorschau', label: 'Vorschau' },
+            ]}
+          />
+          <span className="small muted">{ausgabeZeile(ph, aenderungen.length)}</span>
+        </div>
         <div className="row wrap" style={{ gap: 8 }}>
           <button type="button" className="btn btn-primary" onClick={() => setAusgabe(true)}>
             <Icon name="drucken" size={14} /> Als PDF ausgeben
@@ -253,7 +262,7 @@ export function PflichtenheftSeite({ project, gotoTab }: { project: Project; got
           <iframe
             className="phe-vorschau"
             title="Vorschau des Pflichtenhefts"
-            srcDoc={htmlDokument('Pflichtenheft', pflichtenheftHtml(data, project, ph, { logo }), PFLICHTENHEFT_STIL)}
+            srcDoc={htmlDokument('Pflichtenheft', pflichtenheftHtml(data, project, ph, { logo, entwurf: aenderungen.length > 0 }), PFLICHTENHEFT_STIL)}
           />
         </Card>
       ) : (
@@ -271,7 +280,7 @@ export function PflichtenheftSeite({ project, gotoTab }: { project: Project; got
           />
           <AnlagenKarte project={project} ph={ph} aendern={aendern} bausteine={bausteine} />
           <PlancodierungKarte project={project} ph={ph} aendern={aendern} />
-          <AusgabenKarte project={project} ph={ph} aendern={aendern} />
+          <AusgabenKarte project={project} ph={ph} aendern={aendern} offen={aenderungen} />
           <Card>
             <CardHeader
               titel="Pflichtenheft löschen"
@@ -321,6 +330,15 @@ function zuElement(selektor: string, fokus?: string, versuche = 20) {
     el.scrollIntoView({ block: 'start', behavior: 'smooth' });
     (fokus ? el.querySelector<HTMLElement>(fokus) : el)?.focus({ preventScroll: true });
   });
+}
+
+/** Zeile oben im Reiter: welche Ausgabe gilt und ob sich seither etwas geändert hat. */
+function ausgabeZeile(ph: Pflichtenheft, aenderungen: number): string {
+  if (ph.ausgaben.length === 0) return 'Noch nicht ausgegeben';
+  // Ältere Bestände ohne festgehaltenen Stand: Änderungen sind nicht bekannt
+  if (!ph.stand) return ausgabeText(ph);
+  const seither = aenderungen === 0 ? 'keine Änderungen' : aenderungen === 1 ? '1 Änderung' : `${aenderungen} Änderungen`;
+  return `${ausgabeText(ph)} · ${seither} seither`;
 }
 
 /** Was „Pflichtenheft löschen“ mitnimmt – mit der Zahl der vermerkten Ausgaben, die verloren gehen. */
@@ -992,15 +1010,17 @@ function AusgabenKarte({
   project,
   ph,
   aendern,
+  offen,
 }: {
   project: Project;
   ph: Pflichtenheft;
   aendern: (fn: (p: Pflichtenheft) => Pflichtenheft) => void;
+  /** Änderungen seit der letzten Ausgabe (`offeneAenderungen`). */
+  offen: { stelle: string; text: string }[];
 }) {
-  const { data, pflichtenheftAusgabeZuruecknehmen } = useStore();
+  const { pflichtenheftAusgabeZuruecknehmen } = useStore();
   const toast = useToast();
   const [zuruecknehmen, setZuruecknehmen] = useState(false);
-  const offen = offeneAenderungen(data, project, ph);
   const eintragAendern = (ausgabeId: string, id: string, text: string | null) =>
     aendern((p) => ({
       ...p,

@@ -39,6 +39,7 @@ import { SCHRITT_TABELLE_STIL, SEITE, schrittTabelle, type WorkflowDruckOptionen
 import {
   EIGENE_ROLLE,
   GESCHAEFTSBEREICHE,
+  STANDARD_BEARBEITER,
   geschaeftsbereichVon,
   leereStammdaten,
   type AppData,
@@ -863,6 +864,9 @@ export const UNTERSCHRIFT_LABEL: Record<UnterschriftArt, string> = {
  * Vorbelegung einer Unterschriftszeile: aufgestellt und zuletzt geändert vom
  * Planlaufmanagement (angemeldete Person), freigegeben von der Projektleitung;
  * „zuletzt geändert“ trägt das Datum des jüngsten Eintrags im Änderungsindex.
+ * Beide nennen, wer die Ausgabe vermerkt hat – „Aufgestellt“ die erste,
+ * „Zuletzt geändert“ die jüngste –, nicht die heute angemeldete Person; ein
+ * leerer Name und der Vorgabename zählen bei „Aufgestellt“ nicht.
  */
 export function unterschriftVorgabe(data: AppData, project: Project, ph: Pflichtenheft, art: UnterschriftArt): Unterschrift {
   const person = art === 'freigegeben' ? inhaber(data, project, ROLLE_PL)[0] : eigenerKontakt(data, project);
@@ -872,7 +876,9 @@ export function unterschriftVorgabe(data: AppData, project: Project, ph: Pflicht
       ? [person?.oe.trim() ?? '', firma].filter(Boolean).join(', ')
       : ['PLM', firma && norm(firma) !== norm(EIGENE_ROLLE) ? firma : ''].filter(Boolean).join(', ');
   const letzte = letzteAenderung(ph);
-  const name = art === 'geaendert' && letzte?.von.trim() ? letzte.von.trim() : person ? personName(person) : '';
+  const ersteVon = ph.ausgaben[0]?.von.trim() ?? '';
+  const von = art === 'geaendert' ? (letzte?.von.trim() ?? '') : art === 'aufgestellt' && ersteVon !== STANDARD_BEARBEITER ? ersteVon : '';
+  const name = von || (person ? personName(person) : '');
   return {
     ort: person ? ortAus(person.anschrift) : '',
     datum: art === 'aufgestellt' ? (ph.ausgaben[0]?.datum ?? null) : art === 'geaendert' ? (letzte?.datum ?? null) : null,
@@ -1401,6 +1407,8 @@ export function pflichtenheftHtml(
   optionen: {
     /** Vorabzug dieses Tags: auf dem Deckblatt und am Fuß jeder Seite gekennzeichnet, keine Ausgabe. */
     vorabzug?: ISODate;
+    /** Nur Vorschau: Seit der letzten Ausgabe geändert – statt der Ausgabe steht „Entwurf – geändert seit Ausgabe …“. */
+    entwurf?: boolean;
     /** Logo oben rechts auf jeder Seite als `data:`-Adresse (`bildAlsDatenUrl(PFLICHTENHEFT_LOGO)`). */
     logo?: string;
   } = {},
@@ -1422,7 +1430,8 @@ export function pflichtenheftHtml(
   // Vorabzug: Kennzeichen am Fuß jeder Seite (auch der Querformatseiten) und auf dem Deckblatt
   const vorabzug = optionen.vorabzug ? `Vorabzug vom ${formatDate(optionen.vorabzug)}` : '';
   // Sonst die Ausgabe („Ausgabe 2 vom 30.11.2026“) auf dem Deckblatt und am Fuß der übrigen Seiten
-  const ausgabe = vorabzug ? '' : ausgabeText(ph);
+  const letzteAusgabe = ausgabeText(ph);
+  const ausgabe = vorabzug ? '' : optionen.entwurf && letzteAusgabe ? `Entwurf – geändert seit ${letzteAusgabe}` : letzteAusgabe;
   if (vorabzug) {
     teile.push(
       `<style>@page { @bottom-left { content: "${vorabzug} – nicht ausgegeben"; font-family: ${DRUCK_SCHRIFT}; font-size: 8pt; color: #c9261c; } }</style>`,
