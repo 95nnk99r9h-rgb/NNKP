@@ -35,19 +35,27 @@ export interface UmstellRegel {
    * Zeilen allein mit dem Gewerk – was vorn bleibt, behält seine Beschriftung.
    */
   neueZuerst: boolean;
+  /**
+   * Nur beim Umbenennen von Hand: Galt die neue Bezeichnung im Projekt schon
+   * vorher – für eine andere Funktion oder als Nennung in einem Abschnitt? Dann
+   * kommt sie in keinen Abschnitt hinzu: Sie brächte die Personen der anderen
+   * Funktionen mit. Die umbenannte Funktion wechselt dorthin, wo die Bezeichnung steht.
+   */
+  vergeben?: (name: string) => boolean;
 }
 
 /**
  * Stellt die Schlüssel `<Präfix><Abschnitt>|<bezeichnung>|<gewerk>` eines
  * Verzeichnisses um (abweichende Zeilennamen, Stand der letzten Ausgabe).
  * `umstellen` liefert zum Schlüssel der Funktion (`bezeichnung|gewerk`) den
- * neuen und ob er einem schon vorhandenen Eintrag vorgeht. Schlüssel anderen
+ * neuen und ob er einem schon vorhandenen Eintrag vorgeht – je `abschnitt`, wie
+ * ihn der Schlüssel nennt (Kennung bzw. fester Schlüssel). Schlüssel anderen
  * Aufbaus (etwa `ap:<Abschnitt>|<Kontakt>`, `ab:…`) bleiben.
  */
 function schluesselUmstellen<W>(
   verzeichnis: Record<string, W>,
   praefix: string,
-  umstellen: (funktion: string) => { schluessel: string; vorrang: boolean } | null,
+  umstellen: (funktion: string, abschnitt: string) => { schluessel: string; vorrang: boolean } | null,
 ): Record<string, W> {
   const bleibt: [string, W][] = [];
   const nachrangig: [string, W][] = [];
@@ -57,7 +65,7 @@ function schluesselUmstellen<W>(
     const trenner = rest === null ? -1 : rest.indexOf('|');
     const funktion = trenner === -1 ? '' : rest!.slice(trenner + 1);
     // Nur Zeilen der Ansprechpartner tragen Bezeichnung und Gewerk
-    const neu = funktion.includes('|') ? umstellen(funktion) : null;
+    const neu = funktion.includes('|') ? umstellen(funktion, rest!.slice(0, trenner)) : null;
     if (!neu) bleibt.push([k, wert]);
     else (neu.vorrang ? vorrangig : nachrangig).push([`${praefix}${rest!.slice(0, trenner)}|${neu.schluessel}`, wert]);
   }
@@ -78,11 +86,14 @@ function schluesselUmstellen<W>(
  *   Funktionen ihre Bezeichnung (die übergreifende „Bauüberwachung“ neben
  *   „Bauüberwacher KIB“; eine besetzte Funktion, deren neue Bezeichnung schon
  *   vergeben ist), steht sie zusätzlich dabei – davor oder dahinter
- *   (`UmstellRegel.neueZuerst`).
+ *   (`UmstellRegel.neueZuerst`). Beim Umbenennen von Hand auf eine schon
+ *   vergebene Bezeichnung bleiben die Nennungen stehen (`UmstellRegel.vergeben`),
+ *   auch ohne Funktion – sie nehmen sie beim Zurückbenennen wieder auf.
  * * `zeilenNamen`, `stand` (auch `standVorher` der letzten Ausgabe): Der
  *   Schlüssel folgt der Funktion, die umbenannt wurde – so bleibt die
  *   abweichende Bezeichnung an ihrer Zeile, und die nächste Ausgabe (bzw.
  *   „Letzte Ausgabe zurücknehmen“) meldet die Zeile nicht als entfallen und neu.
+ *   Von Hand nur in den Abschnitten, in denen die Zeile danach noch steht.
  *
  * `vorher`/`nachher`: die Funktionen des Projekts vor und nach dem Umbenennen.
  * Ohne Treffer kommt dasselbe Objekt zurück.
@@ -95,7 +106,7 @@ export function pflichtenheftUmstellen(
 ): Pflichtenheft {
   const nachId = new Map(nachher.map((r) => [r.id, r]));
   const funktionenNeu = (funktionen: string[]): string[] => {
-    const liste = funktionen.flatMap((nennung) => {
+    const liste = funktionen.flatMap((nennung, i) => {
       // Heutige Bezeichnungen der Funktionen, die die Nennung bisher deckte (entfallene zählen nicht)
       const heute = vorher
         .filter((r) => norm(r.name) === norm(nennung))
@@ -103,32 +114,18 @@ export function pflichtenheftUmstellen(
         .filter((n): n is string => n !== undefined);
       if (heute.length === 0) return [regel.nennungOhneFunktion(nennung)];
       const neue = heute.filter((n) => norm(n) !== norm(nennung));
+      if (neue.length > 0 && neue.every((n) => regel.vergeben?.(n))) {
+        // Unmittelbar hinter ihrer jetzigen Bezeichnung kam die Nennung beim Umbenennen hinzu (siehe unten) –
+        // führt sie keine Funktion mehr, entfällt sie wieder
+        const hinzugekommen = neue.length === heute.length && i > 0 && neue.some((n) => norm(n) === norm(funktionen[i - 1]));
+        return hinzugekommen ? [] : [nennung];
+      }
       if (heute.length === neue.length) return neue;
       // Eine der Funktionen hat die bisherige Bezeichnung behalten – sie bleibt daneben stehen
       return regel.neueZuerst ? [...neue, nennung] : [nennung, ...neue];
     });
     const ergebnis = ohneDoppelte(liste);
     return ergebnis.length === funktionen.length && ergebnis.every((n, i) => n === funktionen[i]) ? funktionen : ergebnis;
-  };
-
-  /** Schlüssel der Funktionen, die umbenannt wurden: früher → heute. */
-  const umbenannteSchluessel = new Map<string, string>();
-  for (const r of vorher) {
-    const n = nachId.get(r.id);
-    if (n && funktionsSchluessel(n) !== funktionsSchluessel(r)) umbenannteSchluessel.set(funktionsSchluessel(r), funktionsSchluessel(n));
-  }
-  const vorhanden = new Set(nachher.map(funktionsSchluessel));
-  const umstellen = (funktion: string): { schluessel: string; vorrang: boolean } | null => {
-    const heute = umbenannteSchluessel.get(funktion);
-    if (heute) return { schluessel: heute, vorrang: true };
-    // Die Funktion gibt es unter diesem Schlüssel weiter (nicht umbenannt oder Bezeichnung behalten)
-    if (vorhanden.has(funktion)) return null;
-    // Keine Funktion dazu (entfallen oder nie vorhanden): was gilt, sagt die Regel
-    const trenner = funktion.lastIndexOf('|');
-    const name = funktion.slice(0, trenner);
-    const gewerk = funktion.slice(trenner + 1);
-    const neu = norm(regel.schluesselOhneFunktion(name, gewerk ? gewerk : null));
-    return neu === name ? null : { schluessel: `${neu}|${gewerk}`, vorrang: false };
   };
 
   let geaendert = false;
@@ -139,6 +136,33 @@ export function pflichtenheftUmstellen(
     geaendert = true;
     return { ...a, funktionen };
   });
+  /** Nennt der Abschnitt (Kennung oder fester Schlüssel) die Bezeichnung nach dem Umbenennen? */
+  const nennt = (abschnitt: string, name: string) =>
+    abschnitte.some((a) => (a.id === abschnitt || a.schluessel === abschnitt) && a.funktionen?.some((f) => norm(f) === norm(name)));
+
+  /** Schlüssel der Funktionen, die umbenannt wurden: früher → heute. */
+  const umbenannteSchluessel = new Map<string, string>();
+  for (const r of vorher) {
+    const n = nachId.get(r.id);
+    if (n && funktionsSchluessel(n) !== funktionsSchluessel(r)) umbenannteSchluessel.set(funktionsSchluessel(r), funktionsSchluessel(n));
+  }
+  const vorhanden = new Set(nachher.map(funktionsSchluessel));
+  const umstellen = (funktion: string, abschnitt: string): { schluessel: string; vorrang: boolean } | null => {
+    const heute = umbenannteSchluessel.get(funktion);
+    if (heute) {
+      const name = heute.slice(0, heute.lastIndexOf('|'));
+      return regel.vergeben?.(name) && !nennt(abschnitt, name) ? null : { schluessel: heute, vorrang: true };
+    }
+    // Die Funktion gibt es unter diesem Schlüssel weiter (nicht umbenannt oder Bezeichnung behalten)
+    if (vorhanden.has(funktion)) return null;
+    // Keine Funktion dazu (entfallen oder nie vorhanden): was gilt, sagt die Regel
+    const trenner = funktion.lastIndexOf('|');
+    const name = funktion.slice(0, trenner);
+    const gewerk = funktion.slice(trenner + 1);
+    const neu = norm(regel.schluesselOhneFunktion(name, gewerk ? gewerk : null));
+    return neu === name ? null : { schluessel: `${neu}|${gewerk}`, vorrang: false };
+  };
+
   const zeilenNamen = ph.zeilenNamen ? schluesselUmstellen(ph.zeilenNamen, '', umstellen) : ph.zeilenNamen;
   const stand = ph.stand ? schluesselUmstellen(ph.stand, 'ap:', umstellen) : ph.stand;
   const letzte = Array.isArray(ph.ausgaben) ? ph.ausgaben.at(-1) : undefined;

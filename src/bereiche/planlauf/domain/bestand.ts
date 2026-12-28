@@ -712,7 +712,13 @@ export function standardFunktionAendern(daten: AppData, id: ID, patch: Partial<S
     );
     if (!belegt) d = funktionAendern(d, r.id, { name: neu.name.trim() });
   }
-  return d;
+  // Das Pflichtenheft in einem Zug vom Stand davor aus: Nacheinander wäre die neue Bezeichnung ab dem zweiten
+  // Gewerk schon vergeben und käme nicht mehr wie beim ersten in die Kapitel
+  const projects = d.projects.map((p, i) => {
+    if (p === daten.projects[i]) return p;
+    return { ...p, pflichtenheft: funktionenNachziehen(daten, d, daten.projects[i]) };
+  });
+  return { ...d, projects };
 }
 
 /**

@@ -693,12 +693,15 @@ export function ansprechpartnerZeilen(
 }
 
 /**
- * Pflichtenheft nach dem Umbenennen einer Funktion des Projekts
- * (`funktionAendern` in bestand.ts; `vorher`/`nachher`: der Bestand davor und
- * danach): Abschnitte, eigene Zeilenbezeichnungen und die Stände der Ausgaben
- * nennen sie unter dem neuen Namen (`pflichtenheftUmstellen`). Es ändert sich
- * nur diese eine Funktion – führen andere Gewerke die bisherige Bezeichnung
- * weiter, bleibt sie vorn, und deren Zeilen heißen wie zuvor.
+ * Pflichtenheft nach dem Umbenennen von Funktionen des Projekts
+ * (`funktionAendern` und `standardFunktionAendern` in bestand.ts;
+ * `vorher`/`nachher`: der Bestand davor und danach, `project` mit dem
+ * Pflichtenheft davor): Abschnitte, eigene Zeilenbezeichnungen und die Stände
+ * der Ausgaben nennen sie unter dem neuen Namen (`pflichtenheftUmstellen`).
+ * Führen andere Gewerke die bisherige Bezeichnung weiter, bleibt sie vorn, und
+ * deren Zeilen heißen wie zuvor. Führte schon vorher eine andere Funktion oder
+ * ein Abschnitt die neue Bezeichnung, kommt sie nirgends hinzu: Die Person steht
+ * danach dort, wo diese Bezeichnung steht – sonst nennt die Prüfliste sie.
  *
  * Eine Zeile mit mehreren Funktionen („LST / OLA“) hängt am Schlüssel ihrer
  * ersten. Steht nach dem Umbenennen eine andere vorn, gehen eigene
@@ -709,12 +712,15 @@ export function funktionenNachziehen(vorher: AppData, nachher: AppData, project:
   const ph = project.pflichtenheft;
   if (!ph) return ph;
   const rollenVon = (d: AppData) => d.roles.filter((r) => r.projectId === project.id);
+  const vergeben = new Set(
+    [...rollenVon(vorher).map((r) => r.name), ...(ph.abschnitte ?? []).flatMap((a) => a.funktionen ?? [])].map(norm),
+  );
   const neu = pflichtenheftUmstellen(ph, rollenVon(vorher), rollenVon(nachher), {
     nennungOhneFunktion: (name) => name,
     schluesselOhneFunktion: (name) => name,
     neueZuerst: false,
+    vergeben: (name) => vergeben.has(norm(name)),
   });
-  if (neu === ph) return ph;
 
   const heute = new Map(rollenVon(nachher).map((r) => [r.id, funktionsSchluessel(r)]));
   const nachgezogen = new Map(rollenVon(vorher).map((r) => [funktionsSchluessel(r), heute.get(r.id) ?? funktionsSchluessel(r)]));
@@ -728,7 +734,10 @@ export function funktionenNachziehen(vorher: AppData, nachher: AppData, project:
     const danach = ansprechpartnerZeilen(nachher, project, neuLesbar.abschnitte[i], neuLesbar).zeilen;
     for (const z of ansprechpartnerZeilen(vorher, project, a, altLesbar).zeilen) {
       const bisher = z.schluessel.slice(a.id.length + 1);
-      const von = nachgezogen.get(bisher) ?? bisher;
+      // Ohne die neue Bezeichnung im Abschnitt blieb der Schlüssel, wie er war
+      const umbenannt = nachgezogen.get(bisher) ?? bisher;
+      const genannt = neuLesbar.abschnitte[i].funktionen.some((f) => norm(f) === umbenannt.slice(0, umbenannt.lastIndexOf('|')));
+      const von = genannt ? umbenannt : bisher;
       // Dieselbe Zeile: dieselben Personen (je Abschnitt stehen sie nur in einer)
       const zeile = danach.find((x) => x.kontakte.length === z.kontakte.length && x.kontakte.every((c) => z.kontakte.some((y) => y.id === c.id)));
       const nach = zeile?.schluessel.slice(a.id.length + 1);
@@ -744,13 +753,15 @@ export function funktionenNachziehen(vorher: AppData, nachher: AppData, project:
     return ziel.size === 0 ? verzeichnis : (Object.fromEntries(Object.entries(verzeichnis).map(([k, w]) => [ziel.get(k) ?? k, w])) as V);
   };
   const letzte = Array.isArray(neu.ausgaben) ? neu.ausgaben.at(-1) : undefined;
+  const zeilenNamen = umhaengen(neu.zeilenNamen, namen);
+  const stand = umhaengen(neu.stand, staende);
+  const standVorher = umhaengen(letzte?.standVorher, staende);
+  if (zeilenNamen === neu.zeilenNamen && stand === neu.stand && standVorher === letzte?.standVorher) return neu;
   return {
     ...neu,
-    zeilenNamen: umhaengen(neu.zeilenNamen, namen),
-    stand: umhaengen(neu.stand, staende),
-    ...(letzte?.standVorher
-      ? { ausgaben: [...neu.ausgaben.slice(0, -1), { ...letzte, standVorher: umhaengen(letzte.standVorher, staende) }] }
-      : {}),
+    zeilenNamen,
+    stand,
+    ...(letzte && standVorher ? { ausgaben: [...neu.ausgaben.slice(0, -1), { ...letzte, standVorher }] } : {}),
   };
 }
 
