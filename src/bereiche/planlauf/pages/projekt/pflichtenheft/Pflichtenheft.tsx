@@ -230,7 +230,7 @@ export function PflichtenheftSeite({ project, gotoTab }: { project: Project; got
   return (
     <div className="stack">
       <div className="row-between wrap" style={{ gap: 10 }}>
-        <div className="row wrap" style={{ gap: '6px 12px' }}>
+        <div className="row wrap max-sm:w-full" style={{ gap: '6px 12px' }}>
           <Segmented<Ansicht>
             value={ansicht}
             onChange={setAnsicht}
