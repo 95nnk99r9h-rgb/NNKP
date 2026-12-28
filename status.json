@@ -1,29 +1,29 @@
 {
- "at": "2026-12-28T03:35:05Z",
+ "at": "2026-12-28T03:50:01Z",
  "runde": 15,
- "phase": "Testen",
- "stufe": 1,
+ "phase": "Prüfen",
+ "stufe": 2,
  "aktiv": [
   {
-   "name": "Planlaufmanager",
-   "mit": "Chef",
-   "tut": "testet Pflichtenheft",
-   "seit": "2026-12-28T03:35:05Z"
-  },
-  {
-   "name": "Projektleiter",
-   "mit": "Chef",
-   "tut": "testet Pflichtenheft",
-   "seit": "2026-12-28T03:35:05Z"
-  },
-  {
-   "name": "Einsteiger",
-   "mit": "Chef",
-   "tut": "testet Pflichtenheft",
-   "seit": "2026-12-28T03:35:05Z"
+   "name": "Prüfer Befunde",
+   "mit": "Tester",
+   "tut": "stellt 25 Punkte nach",
+   "seit": "2026-12-28T03:50:01Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-28T03:50:01Z",
+   "von": "Chef",
+   "an": "Prüfer Befunde",
+   "text": "25 Punkte"
+  },
+  {
+   "zeit": "2026-12-28T03:50:01Z",
+   "von": "Tester",
+   "an": "Chef",
+   "text": "30 Befunde"
+  },
   {
    "zeit": "2026-12-28T03:35:05Z",
    "von": "Chef",
@@ -83,19 +83,7 @@
    "von": "abnahme-nutzer",
    "an": "chef",
    "text": "Noten 4, 5 und 5"
-  },
-  {
-   "zeit": "2026-12-27T23:29:43Z",
-   "von": "entwickler",
-   "an": "abnahme-code",
-   "text": "Texte berichtigt"
-  },
-  {
-   "zeit": "2026-12-27T23:25:05Z",
-   "von": "abnahme-code",
-   "an": "entwickler",
-   "text": "zwei Texte falsch"
   }
  ],
- "ergebnis": "Runde 14 online"
+ "ergebnis": "30 Befunde gemeldet"
 }
