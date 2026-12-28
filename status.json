@@ -1,5 +1,5 @@
 {
- "at": "2026-12-28T08:45:27Z",
+ "at": "2026-12-28T08:55:01Z",
  "runde": 17,
  "phase": "Testen",
  "stufe": 1,
@@ -15,15 +15,15 @@
    "mit": "Chef",
    "tut": "testet Exporte",
    "seit": "2026-12-28T08:45:27Z"
-  },
-  {
-   "name": "Einsteiger",
-   "mit": "Chef",
-   "tut": "testet neu",
-   "seit": "2026-12-28T08:45:27Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-28T08:55:01Z",
+   "von": "Einsteiger",
+   "an": "Chef",
+   "text": "9 Befunde gemeldet"
+  },
   {
    "zeit": "2026-12-28T08:45:27Z",
    "von": "Chef",
@@ -89,12 +89,6 @@
    "von": "Entwickler",
    "an": "Chef",
    "text": "Sprung behoben"
-  },
-  {
-   "zeit": "2026-12-28T04:29:39Z",
-   "von": "Chef",
-   "an": "Entwickler",
-   "text": "Sprung nachbessern"
   }
  ],
  "ergebnis": "R16: Pflichtenheft online"
