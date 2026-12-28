@@ -866,6 +866,11 @@ export interface ProcessTemplate {
   geaendertAm?: string;
 }
 
+/** Name eines Workflows für die Anzeige – eine Projektvariante gekennzeichnet (nie so gespeichert). */
+export function workflowName(vorlage: Pick<ProcessTemplate, 'name' | 'projectId'>): string {
+  return vorlage.projectId === null ? vorlage.name : `${vorlage.name} (Projektvariante)`;
+}
+
 /** Anliegen eines Versandschritts – worum die Versandmail die nächste Person bittet. */
 export type VersandAnliegen = 'freigabe' | 'vorpruefung' | 'pruefung' | 'genehmigung';
 

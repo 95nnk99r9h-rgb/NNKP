@@ -11,19 +11,14 @@
  *
  * Eine Projektvariante darf heißen wie der übergreifende Workflow, aus dem sie
  * entstand. Wo ein Workflow oder der eines Planlaufs genannt wird, kommt der
- * Name deshalb aus `workflowName` bzw. `laufWorkflowName`; gespeichert bleibt
+ * Name deshalb aus `workflowName` (domain/types.ts) bzw. `laufWorkflowName`; gespeichert bleibt
  * der bloße Name. Welchen Workflow ein Name in einer Excel-Liste meint, sagen
  * `nenntWorkflowDesLaufs` (der des bisherigen Laufs geht vor) und
  * `workflowZurBezeichnung`.
  */
-import type { AppData, ID, PlanRun, ProcessTemplate } from '../domain/types';
+import { workflowName, type AppData, type ID, type PlanRun, type ProcessTemplate } from '../domain/types';
 
-const PROJEKTVARIANTE = '(Projektvariante)';
-
-/** Name eines Workflows für die Anzeige – eine Projektvariante gekennzeichnet. */
-export function workflowName(vorlage: Pick<ProcessTemplate, 'name' | 'projectId'>): string {
-  return vorlage.projectId === null ? vorlage.name : `${vorlage.name} ${PROJEKTVARIANTE}`;
-}
+export { workflowName };
 
 /**
  * Name des Workflows, mit dem ein Planlauf gestartet wurde – gekennzeichnet,

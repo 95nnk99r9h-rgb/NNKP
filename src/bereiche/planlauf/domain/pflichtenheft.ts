@@ -12,7 +12,8 @@
  * gemeldet von `entfalleneVerweise`). Ansprechpartner
  * entstehen aus den Funktionen des Projekts und den Kontakten, die sie
  * ausfüllen (`ansprechpartnerZeilen`) – sie sind also stets auf dem Stand der
- * Funktionsliste. Was vor einer Ausgabe noch fehlt (unbekannte Platzhalter, leere Stammdaten im Text,
+ * Funktionsliste. Was vor einer Ausgabe noch fehlt (unbekannte Platzhalter, Kapitel ohne Text, verwendete
+ * Workflows ohne Anlage, leere Stammdaten im Text,
  * Abschnitte ohne Person, Ansprechpartner ohne Telefon und E-Mail, entfallene
  * Workflows, Code des Projekts, besetzte Funktionen ohne Abschnitt), sagt
  * allein `pflichtenheftPruefen`. Was im Projekt nicht gepflegt wird (Texte, Unterschriften,
@@ -42,7 +43,9 @@ import {
   GESCHAEFTSBEREICHE,
   STANDARD_BEARBEITER,
   geschaeftsbereichVon,
+  istAktuellerLauf,
   leereStammdaten,
+  workflowName,
   type AppData,
   type GeschaeftsbereichId,
   type Contact,
@@ -858,8 +861,9 @@ function platzhalterIn(text: string): string[] {
  * Ausgabe) – die einzige Stelle, die sagt, was einer Ausgabe noch fehlt. Zuerst
  * steht, was den Druck verfälscht: Verweise auf entfallene Kapitel, gedruckt
  * „?“ (`entfalleneVerweise`), und Platzhalter, die es nicht gibt, gedruckt
- * wörtlich (`unbekanntePlatzhalter`); danach leere Projekt- und Stammdaten, die ein
- * Text verwendet; Abschnitte, in denen niemand benannt ist (gedruckt „Noch
+ * wörtlich (`unbekanntePlatzhalter`); danach, was ganz fehlt: Kapitel ohne Text und
+ * Unterkapitel, Workflows mit einem aktuellen Planlauf, die nicht in der Anlage stehen;
+ * leere Projekt- und Stammdaten, die ein Text verwendet; Abschnitte, in denen niemand benannt ist (gedruckt „Noch
  * nicht benannt.“); Ansprechpartner ohne Telefon und E-Mail; Workflows der
  * Anlage, die es nicht mehr gibt; ein fehlender Code des Projekts in der
  * Plancodierung (`projektCodeFehlt`) und besetzte Funktionen ohne Abschnitt
@@ -890,6 +894,25 @@ export function pflichtenheftPruefen(data: AppData, project: Project, ph: Pflich
         ziel: zielDerStelle(t),
       });
     }
+  }
+
+  // Kapitel ohne Text – eines mit Unterkapiteln ist nur deren Überschrift
+  ph.abschnitte.forEach((a, i) => {
+    if (a.art !== 'text' || a.text.trim() || unterkapitelVon(ph.abschnitte, i).length > 0) return;
+    punkte.push({ schluessel: `leeresKapitel:${a.id}`, text: `${stelleVon(a)}: ohne Text.`, ziel: { art: 'abschnitt', id: a.id } });
+  });
+
+  // Workflows aktueller Planläufe, die nicht in der Anlage stehen (nicht `verwendeteWorkflows` – die
+  // Vorbelegung des Assistenten zählt auch Varianten ohne Planlauf und abgebrochene Läufe)
+  const anlage = anlagenNummer(ph.abschnitte);
+  const mitLauf = new Set(data.runs.filter((r) => r.projectId === project.id && istAktuellerLauf(r)).map((r) => r.templateId));
+  for (const t of waehlbareWorkflows(data, project)) {
+    if (!mitLauf.has(t.id) || ph.workflows.some((w) => w.workflowId === t.id)) continue;
+    punkte.push({
+      schluessel: `ohneAnlage:${t.id}`,
+      text: `Anlage ${anlage}.1: Der Workflow „${workflowName(t)}“ wird im Projekt verwendet, steht aber nicht in der Anlage.`,
+      ziel: { art: 'anlagen' },
+    });
   }
 
   // Leere Werte, die ein Text verwendet – je Feld eine Zeile mit allen Stellen
@@ -959,7 +982,6 @@ export function pflichtenheftPruefen(data: AppData, project: Project, ph: Pflich
   }
 
   // Workflows der Anlage, die es nicht mehr gibt
-  const anlage = anlagenNummer(ph.abschnitte);
   for (const w of ph.workflows) {
     if (data.templates.some((t) => t.id === w.workflowId)) continue;
     punkte.push({

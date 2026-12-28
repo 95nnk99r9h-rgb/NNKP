@@ -14,7 +14,8 @@
  *
  * Oben steht die Liste „Vor der Ausgabe prüfen“ (`PruefListe`, Punkte aus
  * `pflichtenheftPruefen`): zuerst Verweise auf entfallene Kapitel (gedruckt
- * „?“) und unbekannte Platzhalter, dann leere Stammdaten im Text, Abschnitte ohne Person,
+ * „?“) und unbekannte Platzhalter, dann Kapitel ohne Text und verwendete
+ * Workflows ohne Anlage, leere Stammdaten im Text, Abschnitte ohne Person,
  * Ansprechpartner ohne Telefon und E-Mail, entfallene Workflows, der Code des
  * Projekts in der Plancodierung und besetzte Funktionen ohne Abschnitt – jede
  * Zeile springt zur Stelle (`springen`).
@@ -1070,10 +1071,12 @@ function AnlagenKarte({ project, ph, aendern, bausteine }: KartenProps) {
     [liste[i], liste[i + r]] = [liste[i + r], liste[i]];
     setzen(liste);
   };
-  const herkunft = (id: string) => {
+  /** Unter dem Titel; weicht er vom Namen des Workflows ab (eigener Titel, umbenannter Workflow), steht der Name dabei. */
+  const herkunft = (id: string, titel?: string) => {
     const t = data.templates.find((x) => x.id === id);
     if (!t) return 'Workflow nicht mehr vorhanden – erscheint nicht im Pflichtenheft';
-    return [t.projectId ? 'Projektvariante' : 'projektübergreifend', verwendet.has(t.id) ? 'im Projekt verwendet' : '', `${t.steps.length} Schritte`]
+    const name = titel !== undefined && titel.trim() !== t.name.trim() ? `Workflow „${t.name}“` : '';
+    return [name, t.projectId ? 'Projektvariante' : 'projektübergreifend', verwendet.has(t.id) ? 'im Projekt verwendet' : '', `${t.steps.length} Schritte`]
       .filter(Boolean)
       .join(' · ');
   };
@@ -1103,7 +1106,7 @@ function AnlagenKarte({ project, ph, aendern, bausteine }: KartenProps) {
                     onChange={(v) => setzen(ph.workflows.map((x) => (x.workflowId === w.workflowId ? { ...x, titel: v } : x)))}
                     aria-label={`Titel der Anlage ${i + 1}`}
                   />
-                  <div className="small tertiary">{herkunft(w.workflowId)}</div>
+                  <div className="small tertiary">{herkunft(w.workflowId, w.titel)}</div>
                 </div>
                 <div className="row" style={{ gap: 2 }}>
                   <button type="button" className="btn-icon" disabled={i === 0} onClick={() => verschieben(i, -1)} aria-label="Nach oben" title="Nach oben">
