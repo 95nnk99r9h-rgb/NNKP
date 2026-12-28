@@ -1,29 +1,35 @@
 {
- "at": "2026-12-28T08:27:21Z",
- "runde": 16,
- "phase": "9",
- "stufe": 4,
+ "at": "2026-12-28T08:45:27Z",
+ "runde": 17,
+ "phase": "Testen",
+ "stufe": 1,
  "aktiv": [
   {
-   "name": "Entwickler",
-   "mit": "fertig",
-   "tut": "nachgebessert",
-   "seit": "2026-12-28T08:16:59Z"
+   "name": "Planlaufmanager",
+   "mit": "Chef",
+   "tut": "testet Sicherung",
+   "seit": "2026-12-28T08:45:27Z"
   },
   {
-   "name": "Code-Abnahme",
-   "mit": "arbeitet",
-   "tut": "prüft den Code",
-   "seit": "2026-12-28T08:16:59Z"
+   "name": "Projektleiter",
+   "mit": "Chef",
+   "tut": "testet Exporte",
+   "seit": "2026-12-28T08:45:27Z"
   },
   {
-   "name": "Nutzer-Abnahme",
-   "mit": "arbeitet",
-   "tut": "prüft im Browser",
-   "seit": "2026-12-28T08:16:59Z"
+   "name": "Einsteiger",
+   "mit": "Chef",
+   "tut": "testet neu",
+   "seit": "2026-12-28T08:45:27Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-28T08:45:27Z",
+   "von": "Chef",
+   "an": "Tester",
+   "text": "Runde 17 begonnen"
+  },
   {
    "zeit": "2026-12-28T08:27:21Z",
    "von": "Chef",
@@ -89,13 +95,7 @@
    "von": "Chef",
    "an": "Entwickler",
    "text": "Sprung nachbessern"
-  },
-  {
-   "zeit": "2026-12-28T04:29:39Z",
-   "von": "Abnahme Nutzer",
-   "an": "Chef",
-   "text": "Noten 4, 5, 5, 5"
   }
  ],
- "ergebnis": ""
+ "ergebnis": "R16: Pflichtenheft online"
 }
