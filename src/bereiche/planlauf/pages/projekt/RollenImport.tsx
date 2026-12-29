@@ -356,9 +356,9 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
       // Personen, für die eine frühere Zeile der Datei schon eine vollständige Anschrift nennt
       const anschriftGenannt = new Set<string>();
 
-      // Zeilen ohne Namen entfallen (die Vorschau nennt sie, `ohneNamen`) – vor der Buchführung über neue Gewerke, Funktionen und Seiten: Nennt eine
-      // solche Zeile ein Gewerk oder eine Funktion zuerst, gälte die Zeile mit Namen sonst nicht mehr als erste
-      // Nennung, und das Gewerk würde nicht angelegt.
+      // Zeilen ohne Namen entfallen (die Vorschau nennt sie, `ohneNamen`) – vor der Buchführung über neue Gewerke,
+      // Funktionen und Seiten: Nennt eine solche Zeile ein Gewerk oder eine Funktion zuerst, gälte die Zeile mit
+      // Namen sonst nicht mehr als erste Nennung, und das Gewerk würde nicht angelegt.
       const mitName = zeilen.filter((zeile) => wert(zeile, 'nachname'));
       // Welche Person jede Zeile meint – über alle Zeilen zugleich, damit ihre Reihenfolge nichts ändert
       const angaben: PersonenAngabe[] = mitName.map((zeile) => ({
