@@ -50,7 +50,7 @@ import {
   UEBERGREIFEND,
   funktionsName,
   istEigeneFunktion,
-  kuerzelAus,
+  kuerzelFuerNeue,
   seiteAusArt,
   type Contact,
   type ID,
@@ -618,7 +618,7 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
       const id = addRole({
         projectId: project.id,
         name: z.funktion,
-        kuerzel: z.kuerzel || kuerzelAus(z.funktion),
+        kuerzel: z.kuerzel || kuerzelFuerNeue(z.funktion, z.gewerk, data.roles.filter((r) => r.projectId === project.id)),
         farbe: artInfo(art).farbe,
         beschreibung: '',
         art,

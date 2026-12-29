@@ -72,19 +72,30 @@ Wer die Runden anhalten will, legt eine leere Datei `docs/verbesserung/PAUSE` an
     *Empfehlung: ja; bis dahin nur ein Hinweis im Dialog.*
 23. **Vorwahl im Abgleich.** Soll ein geänderter Planlauf vorgewählt sein, wenn die Sicherung neuer ist und im Bestand nichts verloren ginge?
     *Empfehlung: ja, aber erst, wenn sich die Rückfrage aus Runde 17 bewährt hat.*
+24. **Von Hand zugewiesene Schritte beim Ersetzen einer Person.** „Person ersetzen“ nennt jetzt offene Schritte, die der ausscheidenden Person von
+    Hand zugewiesen sind, und bietet an, sie mit zu übergeben. Soll das Kästchen vorgewählt sein? *Empfehlung: ja, denn wer ausscheidet, erledigt sie
+    nicht mehr; wer das Kästchen übersieht, kann sie später nicht mehr gesammelt übergeben. Bis zur Antwort ist es nicht vorgewählt.*
+25. **Hinweis zwischen den Bereichen.** Wer in der Projektsteuerung eine Person löscht oder ihr eine andere Funktion gibt, nimmt sie auch den
+    Planläufen, ohne dass der Dialog es sagt. Dürfen wir dort einen Satz ergänzen? *Empfehlung: ja, nur den Satz („Auch im Planlaufmanagement entfällt
+    sie; offene Schritte dort verlieren ihre zuständige Person.“); am Verhalten ändert sich nichts.*
+26. **Projekte nachträglich verknüpfen.** Bekommt ein Projekt erst später die Nummer eines Projekts der Projektsteuerung, bleiben es zwei. Soll KaPlan
+    anbieten, sie zu verknüpfen? *Empfehlung: ja, nur auf ausdrückliche Wahl und mit Vorschau der Personen, die zusammengeführt werden.*
+27. **Gemeinsames Postfach.** Teilen sich zwei Personen eine E-Mail-Adresse, geht die Sammelerinnerung als eine E-Mail an beide, angesprochen wird nur
+    eine. *Empfehlung: eine E-Mail je Person mit ihren eigenen Schritten, wie in „E-Mail senden“.*
+28. **Firma im Terminnachweis.** An erledigten Schritten steht die heutige Firma der Person, nach einem Wechsel also die neue, nach dem Löschen keine.
+    Soll die Firma vom Tag des Erledigens festgehalten werden? *Empfehlung: ja, ab dann; ältere Schritte bleiben wie heute.*
 
 ## Offen
 
-Schwierigkeit und Risiko nach der Einstufung in Runde 1 (Nr. 1 bis 15), Runde 2 (Nr. 16 bis 34), Runde 3 (ab Nr. 39), Runde 5 (ab Nr. 62) Runde 9 (ab Nr. 88), Runde 13 (ab Nr. 111) Runde 15 (ab Nr. 126) und Runde 17 (ab Nr. 146). Pfade ab `src/bereiche/planlauf/`.
+Schwierigkeit und Risiko nach der Einstufung in Runde 1 (Nr. 1 bis 15), Runde 2 (Nr. 16 bis 34), Runde 3 (ab Nr. 39), Runde 5 (ab Nr. 62) Runde 9 (ab Nr. 88), Runde 13 (ab Nr. 111) Runde 15 (ab Nr. 126), Runde 17 (ab Nr. 146) und Runde 20 (ab Nr. 167). Pfade ab `src/bereiche/planlauf/`.
 
 | Nr. | Punkt | Nutzen | Schwierigkeit | Risiko | Stand |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Neues Projekt: Leerzustand „Noch kein Planlauf“ bietet keinen Knopf zum Anlegen; der Umschalter „+ Pläne & Verzeichnisse“ daneben sieht wie einer aus. Knopf zur Planliste, Umschalter ohne „+“ (`pages/projekt/Uebersicht.tsx`) | 3 | leicht | niedrig | bestätigt |
 | 2 | Planlauf: Von „Person: nicht zugeordnet“ führt kein Weg zum Reiter „Funktion“. Nur ein Verweis im Planlauf, keine Hinweise in der Planlaufliste (auf Wunsch entfernt, N-4) | 2 | leicht | niedrig | bestätigt, nach Nr. 7 |
 | 3 | Excel-Import: Personenwechsel gibt auch anstehende Schritte weiter, ohne Zahl und ohne den Haken „Anstehende Schritte bei … lassen“ (`pages/projekt/RollenImport.tsx`; braucht eine Store-Aktion mit einem `mutate`) | 4 | schwer | mittel | bestätigt |
 | 5 | Ungültige E-Mail-Adressen fallen nirgends auf. Hinweis ohne Sperre im Personendialog, im Import und in den E-Mail-Dialogen | 3 | mittel | niedrig | bestätigt |
 | 6 | Zweites Projekt mit derselben Projektnummer ohne Hinweis (`pages/Projekte.tsx`); keine Sperre | 2 | leicht | niedrig | bestätigt |
-| 7 | „Lücken der Zuständigkeit“ nennt bei Plänen ohne Gewerk nicht die Ursache und führt zum Anlegen einer übergreifenden Funktion. Hauptweg „Gewerk eintragen …“ (`pages/projekt/RollenFunktionen.tsx`); das Einspringen der übergreifenden Funktion bleibt | 3 | mittel | niedrig | bestätigt |
+| 7 | „Lücken der Zuständigkeit“ nennt bei Plänen ohne Gewerk nicht die Ursache und führt zum Anlegen einer übergreifenden Funktion. Hauptweg „Gewerk eintragen …“ (`pages/projekt/RollenFunktionen.tsx`); das Einspringen der übergreifenden Funktion bleibt. Dazu sagt das Feld „Gewerk“ im Eintragsdialog und Planpaket nicht, dass es die Zuständigen bestimmt | 3 | mittel | niedrig | bestätigt |
 | 8 | Richtige Person, falsche Funktion: im Dialog der Zeile kein Weg zur Korrektur | 2 | leicht (Hinweis), mittel (Wechsel) | niedrig | bestätigt |
 | 9 | Kurzmeldung verdeckt bei offenem Dialog die Knöpfe und fängt Klicks ab, bei 400 px „Speichern“ (`src/shared/global.css`, alle Bereiche) | 3 | schwer (gemeinsam) | mittel | bestätigt, mit Nr. 10 |
 | 10 | Beschriftungen sind nicht mit ihren Feldern verbunden (`Field` in `src/shared/ui.tsx`, alle Bereiche); nicht pauschal in ein `<label>` hüllen | 3 | schwer (gemeinsam) | mittel | bestätigt |
@@ -111,7 +122,7 @@ Schwierigkeit und Risiko nach der Einstufung in Runde 1 (Nr. 1 bis 15), Runde 2 
 | 34 | Bei 400 px verdeckt die Kurzmeldung unten einige Sekunden lang den nächsten „Erledigt“-Knopf im Planlauf; der Klick trifft die Meldung und tut nichts | 2 | leicht | niedrig | Abnahme Runde 2 |
 | 39 | Terminnachweis: Liegt ein Ist vor dem Eingang, bucht er eine Übergabelücke ab dem Ist, obwohl der Eingang als Abschluss gilt. `i` und `ende` = späteres von Ist und Eingang, beide zusammen, nur bei erledigten und übersprungenen Ausführungen (`domain/nachweis.ts`) | 3 | schwer | mittel | bestätigt, unabhängig von Frage 8 |
 | 40 | „Workflow ändern …“ für die Auswahl startet auch Läufe neu, die den Workflow schon haben. Kennzeichnen, Kästchen „auslassen“ vorgewählt – nicht pauschal ausschließen | 3 | leicht | niedrig | bestätigt |
-| 41 | Gefilterte Planlaufliste und Kurzfassung: Die Paketzeile zeigt den Stand aller Einträge neben der Zahl der gefilterten. „2 von 5“ nennen, im Kopf von PDF und Excel die Auswahl; der Paketstand bleibt | 3 | mittel | niedrig | bestätigt |
+| 41 | Gefilterte Planlaufliste und Kurzfassung: Die Paketzeile zeigt den Stand aller Einträge neben der Zahl der gefilterten. „2 von 5“ nennen, im Kopf von PDF und Excel die Auswahl; der Paketstand bleibt. Dabei auch angleichen: „5 Einträge“ in der Paketzeile (eigene Planläufe) gegen 7 in Planliste und Export | 3 | mittel | niedrig | bestätigt |
 | 42 | Import verschweigt abweichendes Planverzeichnis, Planpaket und Bemerkung („unverändert“). Hinweis je Zeile, Hilfetext berichtigen; nichts still umhängen | 3 | leicht | niedrig | bestätigt, mit Nr. 43 |
 | 43 | Import-Vorschau: Nicht übernommene Angaben gehen zwischen Routinehinweisen unter. Zuerst und im Warnton nennen, getrennt zählen (`pages/projekt/PlaeneImport.tsx`) | 3 | leicht | niedrig | bestätigt |
 | 44 | Lange Listen: Die Aktionsleiste liegt nach dem Ankreuzen weit außerhalb des Bildes. Mitlaufen lassen, Tabellenkopf darunter; schmal gesondert (`components/planliste.css`, `components/auswahl.css`) | 3 | mittel | niedrig bis mittel | bestätigt |
@@ -136,9 +147,9 @@ Schwierigkeit und Risiko nach der Einstufung in Runde 1 (Nr. 1 bis 15), Runde 2 
 | 70 | „ORDNERNAME EINFÜGEN“ und unbekannte `{{…}}` gehen ohne Hinweis in die E-Mail, der Betreff wird nie geprüft; der Vorlagen-Editor speichert Unbekanntes still. Hinweis, keine Sperre | 3 | leicht | niedrig | bestätigt |
 | 71 | „Versandte Erinnerungen“ im Terminnachweis sind vorbereitete E-Mails; Vermerk und Protokoll nennen den Namen auch bei geänderter Adresse | 2 | leicht | niedrig | bestätigt |
 | 73 | Kurzmeldung nach dem Erledigen in den Listen nennt den Plan nicht (`components/SchrittStatus.tsx`) | 2 | leicht | niedrig | bestätigt |
-| 74 | Escape, X, „Abbrechen“ und Vorlagenwechsel verwerfen geänderten E-Mail- und Vorlagentext ohne Rückfrage | 3 | leicht | niedrig | bestätigt |
+| 74 | Escape, X, „Abbrechen“ und Vorlagenwechsel verwerfen geänderten E-Mail- und Vorlagentext ohne Rückfrage. Ebenso „Person hinzufügen“ | 3 | leicht | niedrig | bestätigt |
 | 75 | Zu lange E-Mail: Empfänger, Betreff und Text nur in einem Stück kopierbar; ohne E-Mail-Adresse im Sammeldialog kein Feld dafür | 3 | leicht bis mittel | niedrig | bestätigt |
-| 76 | Fristfelder im Workflow-Editor machen aus „2,5“ still 25 (`FristEingabe`); „Wieder öffnen …“ nimmt einen Eingang in der Zukunft an | 3 | leicht | niedrig | beim Umsetzen gefunden |
+| 76 | Fristfelder im Workflow-Editor machen aus „2,5“ still 25 (`FristEingabe`); „Wieder öffnen …“ nimmt einen Eingang in der Zukunft an; „Demnächst fällig“ im Projekt nimmt auch 99999 | 3 | leicht | niedrig | beim Umsetzen gefunden |
 | 77 | Projektregister: Wird ein Projekt erstmals verknüpft, kann ein gemeinsames Postfach zwei Personen vermischen (`src/gemeinsam/abgleich.ts`, alle Bereiche) | 2 | schwer (gemeinsam) | mittel | bestätigt |
 | 78 | Terminrechner hängt beim Tippen eines Jahres je Zwischenstand rund eine Sekunde (`pages/Terminrechner.tsx`) | 1 | leicht | niedrig | beim Umsetzen gefunden |
 | 79 | Felder, die sofort speichern (Protokolltermine, Unterschriften im Pflichtenheft), halten beim Tippen kurz das Jahr 0027 im Bestand; Neuladen in diesem Moment lässt es stehen (alle Bereiche) | 1 | mittel (gemeinsam) | niedrig | Abnahme Runde 5 |
@@ -198,8 +209,8 @@ Schwierigkeit und Risiko nach der Einstufung in Runde 1 (Nr. 1 bis 15), Runde 2 
 | 153 | Nach dem Druck liegt der Tastaturfokus im unsichtbaren Druckrahmen, Escape wirkt nicht (`src/shared/print.ts`) | 2 | leicht (alle Bereiche) | mittel | bestätigt ohne sichtbaren Druckdialog – dort zuerst prüfen |
 | 154 | Abgleich: Ein Projekt gleicher Nummer mit anderer Kennung kommt ohne Hinweis ein zweites Mal hinzu. Mit Nr. 6 | 3 | mittel | niedrig | bestätigt |
 | 155 | Chronik: Eine Änderung der freien Tage steht je Planlauf einmal da; eine Zeile mit der Zahl der Planläufe genügt | 2 | mittel | niedrig | bestätigt |
-| 156 | Kleines an Sicherung und Export: „Zurücksetzen“ mit Zahl und Angebot zu sichern; Meldung nach dem Sichern (auch in der Rückfrage des Abgleichs); ein Doppelklick auf „Excel“ öffnet den Planlauf dahinter | 2 | leicht | niedrig | bestätigt |
-| 157 | Abgleich, Restpunkte: Viele Änderungen stehen in der Zeile als Fließtext – Liste mit Kürzung, Verlust zuerst; bei reiner Einordnung klingen „Ersetzt auch …“ und „eigener Planlauf: nein → ja“ nach Verlust; je Klick wird die Auswahl für jeden Kontakt kopiert (`folgeVon` in `components/Abgleich.tsx`); der Vergleichsteil von `domain/abgleich.ts` gehört in eine eigene Datei | 2 | leicht | niedrig | Abnahme Runde 17 |
+| 156 | Kleines an Sicherung und Export: „Zurücksetzen“ mit Zahl und Angebot zu sichern; Meldung nach dem Sichern (auch in der Rückfrage des Abgleichs); ein Doppelklick auf „Excel“ öffnet den Planlauf dahinter; ein Doppelklick auf „Speichern“ im Personendialog öffnet die Zeile dahinter | 2 | leicht | niedrig | bestätigt |
+| 157 | Abgleich, Restpunkte: Viele Änderungen stehen in der Zeile als Fließtext – Liste mit Kürzung, Verlust zuerst; bei reiner Einordnung klingen „Ersetzt auch …“ und „eigener Planlauf: nein → ja“ nach Verlust; je Klick wird die Auswahl für jeden Kontakt kopiert (`folgeVon` in `components/Abgleich.tsx`); der Vergleichsteil von `domain/abgleich.ts` gehört in eine eigene Datei; wird ein Projekt als Kopie gewählt, bleibt seine Zeile bei „alt → neu“ stehen | 2 | leicht | niedrig | Abnahme Runde 17 |
 | 158 | Abgleich: Unterscheidet sich ein Lauf nur in Verzugszuordnung oder Ursache der Nacharbeit eines früheren Durchlaufs, gilt er als gleich; die Angabe der Sicherung lässt sich nicht übernehmen, obwohl sie den Terminnachweis verändert | 2 | mittel | mittel | Abnahme Runde 17 |
 | 159 | Abgleich: Ein selbst geänderter Text einer E-Mail-Vorlage wird ohne Rückfrage ersetzt, wenn man sie wählt; Vorlagen haben keinen Änderungszeitpunkt | 2 | mittel | niedrig | aus Runde 17 |
 | 160 | „Einspielen“ in Baubetriebsplanung und Projektsteuerung: Dateiname ohne Uhrzeit, der Dialog nennt weder entfallende noch geteilte Projekte (Sache dieser Bereiche, nur auf Wunsch) | 2 | leicht | niedrig | Abnahme Runde 18 |
@@ -207,12 +218,31 @@ Schwierigkeit und Risiko nach der Einstufung in Runde 1 (Nr. 1 bis 15), Runde 2 
 | 162 | „Als Kopie übernehmen“ bei anderer angemeldeter Person: Die bisherige eigene Person eines nicht markierten Projekts wird gewöhnliche Person und steht damit samt Kontaktdaten im Projektregister – der Dialog sagt es nicht (ein Satz in `kopieHinweise`) | 1 | leicht | niedrig | Abnahme Runde 19 |
 | 163 | „Als Kopie übernehmen“ eines markierten Projekts: Verweise auf die eigene Person an erledigten Schritten, in früheren Durchläufen und an E-Mails entfallen (der Name bleibt), ein ihr von Hand zugewiesener Schritt fällt an die Besetzung zurück (`projektKopieren` in `domain/abgleich.ts`) | 2 | leicht bis mittel | niedrig | Abnahme Runde 19 |
 | 164 | Terminmatrix: Stehen gleichnamige Schritte nacheinander (nur in eigenen Workflows), gilt der letzte – ein überfälliger erster steht nicht rot, in der Kurzfassung schon (`geltenderTermin`) | 1 | leicht | niedrig | Abnahme Runde 19 |
+| 167 | Projektnummer nachgetragen, die ein anderer Bereich schon führt: kein Hinweis, „Übernehmen in …“ legt das Projekt danach ein zweites Mal an. Hinweis im Dialog, README berichtigen (`pages/Projekte.tsx`); verknüpfen erst nach Frage 26. Mit Nr. 6 | 3 | leicht | niedrig | bestätigt |
+| 168 | Importe lassen Zeilen ohne Pflichtangabe weg (ohne „Name“ bzw. Codierung), ohne sie zu nennen – Zeilennummern in die Vorschau (`pages/projekt/RollenImport.tsx`, `PlaeneImport.tsx`) | 3 | leicht | niedrig | bestätigt |
+| 169 | Fristenliste schreibt eine E-Mail an die frühere Person der neuen zu („Mahnung vorbereitet am …“). Empfänger nennen, wenn er nicht mehr zuständig ist (`domain/erinnerung.ts`, `pages/Fristen.tsx`); der Filter bleibt | 3 | leicht | niedrig | bestätigt |
+| 170 | Nimmt eine Änderung aus der Projektsteuerung offenen Schritten die Person, sagt es das Planlaufmanagement nicht – Kurzmeldung beim Übernehmen aus dem Register (`store/store.tsx`, `neuOhnePerson`). Siehe Frage 25 | 3 | mittel | mittel | bestätigt |
+| 171 | Pflichtfelder sind nicht gekennzeichnet, der Fehler steht nur in der Kurzmeldung. Meldung am Feld und Fokus dorthin wie in „Schritt anpassen“ (`pages/Projekte.tsx`, `RollenFunktionen.tsx`, `Plaene.tsx`). Mit Nr. 9 und 10 | 3 | mittel | niedrig | bestätigt |
+| 172 | Einstellungen → Funktionen: Wird nur ein Gewerk umbenannt, behalten die Workflows die alte Bezeichnung, neue Projekte haben eine Lücke – keine Meldung. Neue Funktionen bekommen dort weiter das Kürzel aus den Buchstaben (`pages/Funktionen.tsx`, `kuerzelFuerNeue`) | 3 | leicht bis mittel | niedrig | bestätigt |
+| 173 | „Angemeldet als“: Ein leerer Name wird still zum Vorgabenamen (`src/gemeinsam/benutzer.ts`, alle Bereiche) | 2 | leicht (gemeinsam) | niedrig | bestätigt |
+| 174 | Auswahlfelder: Suchtext nicht in die neue Funktion übernommen; „PL“ mit Enter trifft nicht das Kürzel; Personen unsortiert, „Gerd Neumann ()“ ohne Firma in „Schritt anpassen“; „Personen ohne Funktion“ ohne Telefon, bei 400 px quer zu rollen | 2 | leicht | niedrig | bestätigt |
+| 175 | Projektsuche findet die G-Nummer nicht und „Nummer Name“ nur in einer Reihenfolge (`pages/Projekte.tsx`) | 2 | leicht | niedrig | bestätigt |
+| 176 | Terminmatrix führt erledigte Nacharbeit nach einem Rücksprung nicht und sagt es nicht – ein Satz in A2 und README (`domain/terminmatrix.ts`); eigene Spalten änderten die Regel | 2 | leicht | niedrig | bestätigt |
+| 177 | Namen beginnen ohne Codierung bzw. Projektnummer mit „· “ (Planlaufkopf, Übersicht, Fristenliste, Export) | 2 | leicht | niedrig | bestätigt |
+| 178 | Tastaturfokus liegt nach „Person löschen“, „Besetzung aufheben“, der ersten besetzten Funktion, „Projekt löschen“ und „Zur Planliste“ am Seitenanfang | 2 | leicht | niedrig | bestätigt |
+| 179 | „Alle Bearbeiter sehen alle Projekte.“ führt in die Irre (`pages/Projekte.tsx`, README); das Demoprojekt ist nicht gekennzeichnet | 1 | leicht | niedrig | bestätigt |
+| 180 | Funktionen-Import: Namensvetter ohne E-Mail legt eine weitere Person an und verdrängt die richtige; die Vorschau sagt es, bietet aber keine Auswahl. Mit Nr. 82 | 2 | mittel | mittel | bestätigt, selten |
+| 181 | Texte: „für den Planlauf „Planlauf …““ und „Ihre Rolle“ in den E-Mail-Vorlagen (braucht eine neue `DATEN_VERSION`, gesammelt ändern); Import „kein Workflow nennt „Auftragnehmer“ – meinten Sie „Auftragnehmer“?“ bei fremdem Gewerk | 1 | leicht | niedrig | bestätigt |
+| 182 | Projekt zurückholen, Restpunkte: Ist ein Teil schon da, fehlt „Ganzes Projekt wiederherstellen“, und der Rest steht einzeln da; „8 Einträge“ dort und 10 im Löschdialog (Pläne im Verzeichnis zählen verschieden); übergreifende Workflows, die inzwischen gelöscht sind, kommen ohne Hinweis nicht mit; erledigte Schritte der eigenen Person verlieren den Verweis auf ihren Kontakt (mit Nr. 163) | 2 | mittel | niedrig | Abnahme Runde 20 |
+| 183 | Wechselt eine Besetzung, wechselt auch an übersprungenen Schritten die Person (`zustaendigkeitenNachziehen` nimmt nur erledigte aus) | 1 | leicht | mittel | Abnahme Runde 20, schon vorher so |
 
 Weitere Ideen aus einer früheren Durchsicht stehen in `docs/OPTIMIERUNG.md` (nicht neu geprüft).
 
 ## Verworfen
 
 Nicht erneut melden.
+
+* „Besetzte Funktionen“: Der Stift öffnet die Funktion, ein Klick auf die Zeile die Besetzung – so gewollt und im README beschrieben (Runde 20).
 
 ## Schwerpunkte
 
@@ -223,7 +253,7 @@ Reihum, der am längsten zurückliegende zuerst. „Zuletzt“ nennt die Runde.
 | Planlauf bearbeiten: Schritte, Rücksprung, neuer Index | 2 |
 | Pläne und Planverzeichnisse: Listen, Import, Sammelaktionen | 3 |
 | Übersicht, Fristen und Erinnerungen, E-Mails | 5 |
-| Projekt anlegen, Funktionen und Beteiligte | 1 |
+| Projekt anlegen, Funktionen und Beteiligte | 20 |
 | Terminnachweis, Terminrechner, Prognose | 9 |
 | Workflows und Workflow-Editor | 14 |
 | Pflichtenheft und Plancodierung | 16 |

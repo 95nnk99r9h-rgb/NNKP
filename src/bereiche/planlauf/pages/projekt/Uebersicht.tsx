@@ -235,14 +235,17 @@ export function Uebersicht({
           actions={
             <span className="row wrap" style={{ gap: 10 }}>
               <Search value={suche} onChange={setSuche} placeholder="Nummer, Titel, Schritt …" />
-              <Segmented<'1' | '2'>
-                value={ebene}
-                onChange={setEbene}
-                options={[
-                  { value: '1', label: 'Planpakete' },
-                  { value: '2', label: '+ Pläne & Verzeichnisse' },
-                ]}
-              />
+              {/* Ohne Planläufe gibt es nichts zu gliedern */}
+              {massgeblich.length > 0 ? (
+                <Segmented<'1' | '2'>
+                  value={ebene}
+                  onChange={setEbene}
+                  options={[
+                    { value: '1', label: 'Planpakete' },
+                    { value: '2', label: 'mit Plänen & Verzeichnissen' },
+                  ]}
+                />
+              ) : null}
               {filterAktiv ? (
                 <button type="button" className="btn btn-sm btn-ghost" onClick={filterLoeschen}>
                   Filter zurücksetzen
@@ -302,6 +305,11 @@ export function Uebersicht({
             icon="kette"
             titel="Noch kein Planlauf"
             text="Starten Sie einen Lauf für einen Plan oder ein Planverzeichnis."
+            action={
+              <button type="button" className="btn btn-primary" onClick={() => gotoTab('plaene')}>
+                Zur Planliste
+              </button>
+            }
           />
         ) : gefiltert.length === 0 ? (
           <EmptyState

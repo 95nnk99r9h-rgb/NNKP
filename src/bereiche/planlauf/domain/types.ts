@@ -5,7 +5,7 @@
  * relationale Tabellen abgebildet werden kann (jede Entität hat eine
  * eigene ID, Referenzen laufen ausschließlich über IDs).
  */
-import { KATALOG_GEWERKE } from '../../../gemeinsam/funktionskatalog';
+import { FUNKTIONS_KATALOG, KATALOG_GEWERKE, kuerzelDerBezeichnung, kuerzelFuerGewerk } from '../../../gemeinsam/funktionskatalog';
 import { formatDate } from '../../../shared/dates';
 
 export type ID = string;
@@ -547,6 +547,26 @@ export function kuerzelAus(name: string): string {
   if (woerter.length === 0) return '';
   const roh = woerter.length > 1 ? woerter.map((w) => w[0]).join('') : woerter[0].slice(0, 3);
   return roh.slice(0, 4).toUpperCase();
+}
+
+/**
+ * Kürzel einer neu angelegten Funktion ohne eigene Angabe: das des
+ * Funktionskatalogs bzw. der gleichnamigen `funktionen` in anderen Gewerken
+ * („Fachplaner“ → „FP“); erst eine Bezeichnung, die es nirgends gibt, bekommt
+ * eines aus ihren Buchstaben (`kuerzelAus`).
+ */
+export function kuerzelFuerNeue(
+  name: string,
+  gewerk: string | null,
+  funktionen: readonly { name: string; gewerk: string | null; kuerzel: string }[],
+): string {
+  const gleich = (f: { name: string; kuerzel: string }) =>
+    f.name.trim().toLowerCase() === name.trim().toLowerCase() && f.kuerzel.trim() !== '';
+  const gleichnamige = [...FUNKTIONS_KATALOG.filter(gleich), ...funktionen.filter(gleich)];
+  if (gleichnamige.length === 0) return kuerzelAus(name);
+  return (
+    (gewerk ? kuerzelFuerGewerk(gleichnamige[0], gewerk, gleichnamige) : kuerzelDerBezeichnung(gleichnamige, name)) || kuerzelAus(name)
+  );
 }
 
 /** Vollständige Bezeichnung einer Funktion inklusive Gewerk. */
