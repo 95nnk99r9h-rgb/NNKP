@@ -1,10 +1,47 @@
 {
- "at": "2026-12-29T19:28:03Z",
- "runde": 21,
- "phase": "Fertig",
- "stufe": 0,
- "aktiv": [],
+ "at": "2026-12-29T19:31:52Z",
+ "runde": 22,
+ "phase": "Testen",
+ "stufe": 1,
+ "aktiv": [
+  {
+   "name": "tester-planlaufmanager",
+   "mit": "chef",
+   "tut": "Planlauf bearbeiten",
+   "seit": "2026-12-29T19:31:52Z"
+  },
+  {
+   "name": "tester-projektleiter",
+   "mit": "chef",
+   "tut": "Termine und Verlauf",
+   "seit": "2026-12-29T19:31:52Z"
+  },
+  {
+   "name": "tester-einsteiger",
+   "mit": "chef",
+   "tut": "Handy und Tastatur",
+   "seit": "2026-12-29T19:31:52Z"
+  }
+ ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-29T19:31:52Z",
+   "von": "chef",
+   "an": "tester-einsteiger",
+   "text": "Test Runde 22"
+  },
+  {
+   "zeit": "2026-12-29T19:31:52Z",
+   "von": "chef",
+   "an": "tester-projektleiter",
+   "text": "Test Runde 22"
+  },
+  {
+   "zeit": "2026-12-29T19:31:52Z",
+   "von": "chef",
+   "an": "tester-planlaufmanager",
+   "text": "Test Runde 22"
+  },
   {
    "zeit": "2026-12-29T19:28:03Z",
    "von": "chef",
@@ -58,25 +95,7 @@
    "von": "Abnahme Nutzer",
    "an": "Chef",
    "text": "Noten 5, 5 und 4"
-  },
-  {
-   "zeit": "2026-12-29T15:59:48Z",
-   "von": "Abnahme Code",
-   "an": "Chef",
-   "text": "Noten 4, 4 und 5"
-  },
-  {
-   "zeit": "2026-12-29T15:40:30Z",
-   "von": "Entwickler",
-   "an": "Chef",
-   "text": "3 Punkte umgesetzt"
-  },
-  {
-   "zeit": "2026-12-29T15:24:41Z",
-   "von": "Chef",
-   "an": "Entwickler",
-   "text": "3 Punkte beauftragt"
   }
  ],
- "ergebnis": "R21: Import, Fristen online"
+ "ergebnis": ""
 }
