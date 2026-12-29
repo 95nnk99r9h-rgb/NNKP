@@ -9,6 +9,8 @@
  * * Wechselt die zuständige Person, weil sich die Besetzung einer Funktion
  *   geändert hat, zählen nur anstehende Schritte – zusammengefasst in einem
  *   Eintrag je Lauf. Von Hand gesetzte Personen erscheinen einzeln.
+ * * Die beim Erledigen festgehaltene Person erscheint, wenn sie mit der Funktion
+ *   des erledigten Schritts wechselt; ein Besetzungswechsel ändert sie nie.
  * * Berechnete Felder (Soll-, Eingangsprognose, fester Eingang beim Anstehen,
  *   Eingang des offenen ersten Schritts) und der automatische Wechsel
  *   „offen → laufend“ erscheinen nie.
@@ -250,12 +252,23 @@ export function laufAenderungenProtokollieren(
       wechselZahl.set(wechsel, 0);
     }
     if (a.bemerkung !== s.bemerkung) schreibe(`Bemerkung zu „${s.name}“ geändert`, s.id);
+    let personGenannt = false;
     if (a.contactId !== s.contactId || a.contactManuell !== s.contactManuell) {
       // Bleibt die Person und wird nur „von Hand“ (beim Wechsel der Besetzung: anstehende Schritte bleiben bei der bisherigen)
       if (s.contactManuell && a.contactId === s.contactId) schreibe(`Zuständig für „${s.name}“ bleibt von Hand: ${person(s.contactId)}`, s.id);
-      else if (s.contactManuell) schreibe(`Zuständig für „${s.name}“ von Hand: ${person(a.contactId)} → ${person(s.contactId)}`, s.id);
-      else if (a.contactManuell) schreibe(`Zuständigkeit für „${s.name}“ folgt wieder der Besetzung: ${person(s.contactId)}`, s.id);
-      else if (anstehend.has(s.id)) besetzung.push(`„${s.name}“ ${person(a.contactId)} → ${person(s.contactId)}`);
+      else if (s.contactManuell) {
+        schreibe(`Zuständig für „${s.name}“ von Hand: ${person(a.contactId)} → ${person(s.contactId)}`, s.id);
+        personGenannt = true;
+      } else if (a.contactManuell) {
+        schreibe(`Zuständigkeit für „${s.name}“ folgt wieder der Besetzung: ${person(s.contactId)}`, s.id);
+        personGenannt = true;
+      } else if (anstehend.has(s.id)) besetzung.push(`„${s.name}“ ${person(a.contactId)} → ${person(s.contactId)}`);
+    }
+    // Festgehaltene Person eines erledigten Schritts – wechselt mit einer anderen Funktion (zustaendigkeitBerichtigen).
+    // Nicht an `contactId` erkannt: An übersprungenen Schritten folgt sie der Besetzung.
+    if (erledigtNeu && erledigtAlt && a.abschlussInfo && s.abschlussInfo && !personGenannt) {
+      const [vorher, jetzt] = [a.abschlussInfo.kontaktName, s.abschlussInfo.kontaktName];
+      if (vorher !== jetzt) schreibe(`Person von „${s.name}“ geändert: ${vorher || '–'} → ${jetzt || '–'}`, s.id);
     }
     if ((s.erinnerungen ?? []).length > (a.erinnerungen ?? []).length) {
       for (const e of s.erinnerungen.slice((a.erinnerungen ?? []).length)) {

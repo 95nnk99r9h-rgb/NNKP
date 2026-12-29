@@ -61,7 +61,14 @@ import {
 import { umbenennungsTexte, vorlageMitProjektnamen } from '../../domain/bestand';
 import { standardAntworten } from '../../domain/workflowGraph';
 import { versandSchrittVor } from '../../domain/email';
-import { eingangNachziehen, wiederOeffnenArt, wiedereingang, type Aenderung, type WiederOeffnenArt } from '../../domain/abschluss';
+import {
+  eingangNachziehen,
+  wiederOeffnenArt,
+  wiedereingang,
+  zustaendigkeitBerichtigen,
+  type Aenderung,
+  type WiederOeffnenArt,
+} from '../../domain/abschluss';
 import { ENTFAELLT_ABGEBROCHEN, sollNachAbbruch } from '../../domain/export';
 import { basisplanFestlegen } from '../../domain/simulation';
 import { freigabeVon, hatFreigabeschritt, terminnachweis } from '../../domain/nachweis';
@@ -1946,6 +1953,17 @@ function SchrittDialog({
   // Der Eingang des offenen ersten Schritts folgt Start und Eingang Soll (recalcSollDaten) – erst mit dem Erledigen ist er fest
   const eingangAenderbar = Boolean(step?.eingangIst) && !(step && !erledigt && istErsterSchritt(step, verlauf));
   const wieder = step ? wiedereingang(step, verlauf, run.steps) : null;
+  /** Erledigt: Die festgehaltene Person ändert nur eine Wahl hier (`zustaendigkeitBerichtigen`) – der Hinweis nennt sie. */
+  const personHinweis = (() => {
+    if (!step || !erledigt) return '';
+    const bisher = step.abschlussInfo?.kontaktName || kontaktName(kontakte.find((c) => c.id === step.contactId));
+    if (!form.contactManuell && (step.contactManuell || form.roleName !== step.roleName)) {
+      if (automatisch) return `Laut Reiter „Funktion“: ${automatisch}`;
+      return `Diese Funktion ist im Projekt nicht besetzt – es bleibt ${bisher ? `bei ${bisher}` : 'ohne Person'}.`;
+    }
+    const wobei = step.status === 'uebersprungen' ? 'Beim Überspringen' : 'Beim Erledigen';
+    return `${wobei} festgehalten: ${bisher || 'keine Person'}. Eine andere Besetzung ändert daran nichts, eine Wahl hier schon.`;
+  })();
   const eingangJetzt = form.eingangIst || step?.eingangIst || '';
   const istVorEingang = erledigt && Boolean(form.istDatum) && Boolean(eingangJetzt) && form.istDatum < eingangJetzt;
   // Ein Soll von Hand vor dem Eingang bleibt möglich – der Hinweis sagt es schon beim Eintragen
@@ -2024,9 +2042,7 @@ function SchrittDialog({
     const patch: Partial<RunStep> = {
       name: form.name.trim(),
       typ: form.typ,
-      roleName: form.roleName,
-      contactId: form.contactId,
-      contactManuell: form.contactManuell,
+      ...zustaendigkeitBerichtigen(step, form, { rollen, kontakte, gewerk }),
       fristTage,
       sollManuell: form.sollManuell,
       sollDatum: form.sollManuell ? form.sollDatum : step.sollDatum,
@@ -2370,11 +2386,13 @@ function SchrittDialog({
         <Field
           label="Zuständige Person"
           hint={
-            form.contactManuell
-              ? 'Von Hand gewählt – eine andere Besetzung der Funktion wirkt hier nicht.'
-              : automatisch
-                ? `Laut Reiter „Funktion“: ${automatisch}`
-                : 'Diese Funktion ist im Projekt nicht besetzt – die Person wird übernommen, sobald sie eingetragen ist.'
+            personHinweis
+              ? personHinweis
+              : form.contactManuell
+                ? 'Von Hand gewählt – eine andere Besetzung der Funktion wirkt hier nicht.'
+                : automatisch
+                  ? `Laut Reiter „Funktion“: ${automatisch}`
+                  : 'Diese Funktion ist im Projekt nicht besetzt – die Person wird übernommen, sobald sie eingetragen ist.'
           }
         >
           <Select

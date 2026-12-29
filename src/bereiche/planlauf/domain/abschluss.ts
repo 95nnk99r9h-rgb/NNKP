@@ -21,7 +21,7 @@ import {
   type EinfuegePosition,
   type Verlauf,
 } from './ablauf';
-import { kontaktName, rueckSprungAnwenden, seiteFuerSchritt, type AbschlussKontext } from './engine';
+import { kontaktFuerRolleUndGewerk, kontaktName, rueckSprungAnwenden, seiteFuerSchritt, type AbschlussKontext } from './engine';
 import {
   STEP_STATUS_LABEL,
   seiteAusFunktion,
@@ -133,6 +133,47 @@ function abschlussInfoVon(step: RunStep, kontext: AbschlussKontext | undefined, 
     kontaktName: kontext ? kontaktName(kontext.kontakte.find((c) => c.id === step.contactId)) : '',
     bearbeiter: kontext?.bearbeiter ?? '',
     zeitpunkt,
+  };
+}
+
+/**
+ * Funktion und Person eines Schritts, wie „Schritt anpassen“ sie speichert – mit
+ * der Momentaufnahme eines erledigten bzw. übersprungenen, die Planlauf, Export,
+ * Chronik und Terminnachweis lesen. Sie folgt nur einer ausdrücklichen Wahl:
+ * * andere Funktion: ihre Bezeichnung und Seite;
+ * * Person von Hand gewählt: diese Person;
+ * * „– laut Funktion –“ gewählt oder die Funktion ohne Person von Hand geändert:
+ *   die Person laut Besetzung – ist die Funktion unbesetzt, bleibt die bisherige.
+ * Ohne eine solche Änderung bleibt alles, auch wenn die Besetzung inzwischen eine
+ * andere ist. Wer den Abschluss vermerkt hat und wann, ändert sich nie; an
+ * offenen Schritten gilt die Wahl wie eingegeben.
+ */
+export function zustaendigkeitBerichtigen(
+  step: RunStep,
+  wahl: Pick<RunStep, 'roleName' | 'contactId' | 'contactManuell'>,
+  kontext: Pick<AbschlussKontext, 'rollen' | 'kontakte' | 'gewerk'>,
+): Pick<RunStep, 'roleName' | 'contactId' | 'contactManuell' | 'abschlussInfo'> {
+  if (!istErledigt(step)) return { ...wahl, abschlussInfo: step.abschlussInfo };
+  const andereFunktion = wahl.roleName !== step.roleName;
+  const andereWahl = wahl.contactManuell !== step.contactManuell || (wahl.contactManuell && wahl.contactId !== step.contactId);
+  const person = wahl.contactManuell
+    ? andereWahl
+      ? wahl.contactId
+      : null
+    : andereWahl || andereFunktion
+      ? kontaktFuerRolleUndGewerk(kontext.kontakte, kontext.rollen, wahl.roleName, kontext.gewerk)
+      : null;
+  return {
+    roleName: wahl.roleName,
+    contactId: person ?? step.contactId,
+    contactManuell: wahl.contactManuell,
+    abschlussInfo: step.abschlussInfo && {
+      ...step.abschlussInfo,
+      ...(andereFunktion
+        ? { roleName: wahl.roleName, seite: seiteFuerSchritt(wahl.roleName, kontext.rollen, kontext.gewerk) }
+        : {}),
+      ...(person ? { kontaktName: kontaktName(kontext.kontakte.find((c) => c.id === person)) } : {}),
+    },
   };
 }
 
