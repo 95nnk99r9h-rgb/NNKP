@@ -1,17 +1,23 @@
 {
- "at": "2026-12-29T19:53:06Z",
+ "at": "2026-12-29T20:04:13Z",
  "runde": 22,
- "phase": "Prüfen",
- "stufe": 2,
+ "phase": "Einstufen",
+ "stufe": 3,
  "aktiv": [
   {
-   "name": "pruefer-befunde",
-   "mit": "chef",
-   "tut": "21 Punkte nachstellen",
-   "seit": "2026-12-29T19:53:06Z"
+   "name": "einstufer",
+   "mit": "pruefer-befunde",
+   "tut": "Nutzen und Risiko",
+   "seit": "2026-12-29T20:04:13Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-29T20:04:13Z",
+   "von": "pruefer-befunde",
+   "an": "einstufer",
+   "text": "21 Punkte bestätigt"
+  },
   {
    "zeit": "2026-12-29T19:53:06Z",
    "von": "chef",
@@ -77,12 +83,6 @@
    "von": "chef",
    "an": "abnahme-code",
    "text": "Weiter nach Pause"
-  },
-  {
-   "zeit": "2026-12-29T16:25:12Z",
-   "von": "entwickler",
-   "an": "abnahme-nutzer",
-   "text": "Neuer Build"
   }
  ],
  "ergebnis": ""
