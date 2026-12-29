@@ -245,12 +245,15 @@ export function geaendertAmSetzen(alt: AppData, neu: AppData, zeitpunkt: string)
 /**
  * Zeitpunkt der jüngsten Änderung in einem Bestand – aus den Angaben an seinen
  * Objekten, den Änderungsprotokollen, den vorbereiteten E-Mails und den
- * Löschvermerken; null, wenn nichts einen Zeitpunkt trägt.
+ * Löschvermerken; null, wenn nichts einen Zeitpunkt trägt. Die Vorgeschichte der
+ * Demodaten zählt nicht (volle Stunden, `zeitpunktAm` in domain/seed.ts – was
+ * jemand ändert, trägt Millisekunden): Unberührt sind sie nicht „neuer“ als
+ * eine Sicherung.
  */
 export function letzteAenderung(d: AppData): string | null {
   let juengste: string | null = null;
   const pruefen = (wert: string | null | undefined) => {
-    if (wert && (juengste === null || wert > juengste)) juengste = wert;
+    if (wert && !wert.endsWith(':00:00.000Z') && (juengste === null || wert > juengste)) juengste = wert;
   };
   for (const liste of [d.projects, d.documents, d.contacts, d.roles, d.templates]) for (const x of liste) pruefen(x.geaendertAm);
   for (const r of d.runs) {

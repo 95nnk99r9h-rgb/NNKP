@@ -11,7 +11,8 @@
  * Der Dialog nennt vorher, wann in Bestand und Sicherung zuletzt etwas geändert
  * wurde (`letzteAenderung`, aus den Daten), welche Projekte entfallen und bei
  * welchen Projekten Stammdaten und Personen auf dem gemeinsamen Stand des
- * Projektregisters bleiben, weil auch ein anderer Bereich sie führt.
+ * Projektregisters bleiben, weil auch ein anderer Bereich sie führt – eine
+ * Person, die nur die Sicherung kennt, trägt der Abgleich dort wieder ein.
  */
 import { geteilteProjekte } from '../../../gemeinsam/abgleich';
 import { benutzerAendern } from '../../../gemeinsam/benutzer';
@@ -82,8 +83,8 @@ export function SicherungWaehlen({ onGelesen }: { onGelesen: (sicherung: Sicheru
   );
 }
 
-/** Kennung derselben Fassung eines Projekts auf einem anderen Gerät: Projektnummer und Bezeichnung. */
-const projektSchluessel = (p: Project) => projektTitel(p).trim().toLowerCase();
+/** Dasselbe Projekt von einem anderen Gerät: laut Projektnummer, ohne Nummer laut Bezeichnung – wie im Projektregister. */
+const projektSchluessel = (p: Project) => (p.nummer.trim() ? `nr:${p.nummer.trim()}` : `name:${p.name.trim()}`).toLowerCase();
 
 /**
  * Nach dem Lesen: nennt den Inhalt der Sicherung und bietet „Alles ersetzen“
@@ -227,7 +228,7 @@ export function SicherungEinspielenDialog({
         </p>
         <p>
           Zuletzt geändert – Sicherung: {zeitText(folgen.zuletztSicherung)}
-          {ohneBestand ? '' : ` · jetziger Bestand: ${zeitText(folgen.zuletztBestand)}`}
+          {ohneBestand || !folgen.zuletztBestand ? '' : ` · jetziger Bestand: ${zeitText(folgen.zuletztBestand)}`}
         </p>
         <div className="ab-wahl-liste">
           <div className="ab-wahl-option">
@@ -247,7 +248,8 @@ export function SicherungEinspielenDialog({
             {!neuereFassung && folgen.geteilt.length > 0 ? (
               <div className="ab-wahl-folge">
                 Auch in anderen Bereichen geführt: {kurzeListe(folgen.geteilt)}. Stammdaten und Personen bleiben bei{' '}
-                {folgen.geteilt.length === 1 ? 'diesem Projekt' : 'diesen Projekten'} auf dem gemeinsamen Stand.
+                {folgen.geteilt.length === 1 ? 'diesem Projekt' : 'diesen Projekten'} auf dem gemeinsamen Stand; Personen,
+                die nur in der Sicherung stehen, kommen in allen diesen Bereichen hinzu.
               </div>
             ) : null}
           </div>

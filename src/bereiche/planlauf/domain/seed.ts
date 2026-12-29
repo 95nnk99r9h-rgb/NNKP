@@ -804,8 +804,11 @@ export function seedData(): AppData {
    * Soll-Termine, Historie und Protokoll immer zum Workflow.
    */
   const rahmen = (zeitpunkt: string) => ({ bearbeiter: STANDARD_BEARBEITER, zeitpunkt, kontakte: contacts });
-  /** Zeitpunkt an einem Tag (UTC-Uhrzeit), höchstens jetzt – kein Vermerk liegt in der Zukunft. */
-  const jetzt = new Date().toISOString();
+  /**
+   * Zeitpunkt an einem Tag (UTC-Uhrzeit), höchstens jetzt – kein Vermerk liegt in der Zukunft. Immer
+   * eine volle Stunde: Daran erkennt `letzteAenderung` (domain/bestand.ts) die unberührten Demodaten.
+   */
+  const jetzt = `${new Date().toISOString().slice(0, 13)}:00:00.000Z`;
   const zeitpunktAm = (datum: ISODate, uhrzeit: string) => {
     const z = `${datum}T${uhrzeit}:00.000Z`;
     return z < jetzt ? z : jetzt;
