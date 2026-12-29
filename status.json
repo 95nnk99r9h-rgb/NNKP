@@ -1,23 +1,29 @@
 {
- "at": "2026-12-29T20:44:02Z",
+ "at": "2026-12-29T20:48:03Z",
  "runde": 22,
- "phase": "Abnahme",
+ "phase": "Merge",
  "stufe": 5,
  "aktiv": [
   {
-   "name": "abnahme-code",
-   "mit": "entwickler",
-   "tut": "Zweiter Durchgang",
-   "seit": "2026-12-29T20:44:02Z"
-  },
-  {
-   "name": "abnahme-nutzer",
-   "mit": "entwickler",
-   "tut": "Zweiter Durchgang",
-   "seit": "2026-12-29T20:44:02Z"
+   "name": "chef",
+   "mit": "",
+   "tut": "Pull Request prüfen",
+   "seit": "2026-12-29T20:48:03Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-29T20:48:03Z",
+   "von": "abnahme-nutzer",
+   "an": "chef",
+   "text": "Noten 5, 5, 4, 5"
+  },
+  {
+   "zeit": "2026-12-29T20:48:03Z",
+   "von": "abnahme-code",
+   "an": "chef",
+   "text": "Noten 4, 5, 4, 4"
+  },
   {
    "zeit": "2026-12-29T20:44:02Z",
    "von": "chef",
@@ -77,18 +83,6 @@
    "von": "pruefer-befunde",
    "an": "einstufer",
    "text": "21 Punkte bestätigt"
-  },
-  {
-   "zeit": "2026-12-29T19:53:06Z",
-   "von": "chef",
-   "an": "pruefer-befunde",
-   "text": "Befunde nachstellen"
-  },
-  {
-   "zeit": "2026-12-29T19:53:06Z",
-   "von": "tester-planlaufmanager",
-   "an": "chef",
-   "text": "10 Befunde"
   }
  ],
  "ergebnis": ""
