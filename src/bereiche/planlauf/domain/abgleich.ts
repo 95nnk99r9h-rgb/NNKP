@@ -45,7 +45,7 @@
 import { artText } from '../../../gemeinsam/funktionskatalog';
 import { formatDate } from '../../../shared/dates';
 import { istErledigt } from './ablauf';
-import { kontaktName, rolleFuerSchritt } from './engine';
+import { eigeneKontakteSichern, kontaktName, rolleFuerSchritt } from './engine';
 import { eintragBeginn, freieTageGliedern } from './feiertage';
 import { regelnVon } from './mailRegeln';
 import { pflichtenheftAufbereiten } from './pflichtenheft';
@@ -2132,6 +2132,32 @@ function einheitUebernehmen(d: AppData, b: Einheit | undefined, s: Einheit, v: V
   return { daten: { ...d, documents, runs }, beendet };
 }
 
+/**
+ * Pflichtenheft einer Projektkopie: Anlagen und gewählte Personen verweisen auf
+ * die Kennungen der Kopie (`ids`: alt → neu), ebenso die Schlüssel im Stand der
+ * letzten Ausgabe und im Stand davor (`wf:<Workflow>`, `ap:<Abschnitt>|<Person>`)
+ * – sonst hielte der Änderungsindex jede für entfallen. Die Prüfsummen bleiben:
+ * Schritte und Angaben der Personen sind in der Kopie dieselben.
+ */
+function pflichtenheftMitKennungen(ph: Pflichtenheft, ids: ReadonlyMap<ID, ID>): Pflichtenheft {
+  const umhaengen = <S extends Pflichtenheft['stand'] | undefined>(stand: S): S =>
+    stand
+      ? (Object.fromEntries(
+          Object.entries(stand).map(([k, eintrag]) => {
+            const ab = k.startsWith('wf:') ? 3 : k.startsWith('ap:') ? k.lastIndexOf('|') + 1 : k.length;
+            return [k.slice(0, ab) + (ids.get(k.slice(ab)) ?? k.slice(ab)), eintrag];
+          }),
+        ) as S)
+      : stand;
+  return {
+    ...ph,
+    abschnitte: ph.abschnitte.map((a) => ({ ...a, kontaktIds: a.kontaktIds.map((id) => ids.get(id) ?? id) })),
+    workflows: ph.workflows.map((w) => ({ ...w, workflowId: ids.get(w.workflowId) ?? w.workflowId })),
+    ausgaben: ph.ausgaben.map((a) => (a.standVorher ? { ...a, standVorher: umhaengen(a.standVorher) } : a)),
+    stand: umhaengen(ph.stand),
+  };
+}
+
 /** Übernimmt ein Projekt der Sicherung samt Inhalt mit neuen Kennungen. */
 function projektKopieren(d: AppData, sicherung: AppData, pid: ID, neueId: (prefix: string) => ID, v: Vermerk): AppData {
   const p = sicherung.projects.find((x) => x.id === pid);
@@ -2175,7 +2201,7 @@ function projektKopieren(d: AppData, sicherung: AppData, pid: ID, neueId: (prefi
     })),
     protokoll: [...r.protokoll, protokollEintrag(v, `Aus ${v.quelle} übernommen (als Kopie des Projekts)`)],
   }));
-  return {
+  const daten: AppData = {
     ...d,
     projects: [...d.projects, { ...p, id: projektId }],
     roles: [...d.roles, ...roles],
@@ -2184,6 +2210,15 @@ function projektKopieren(d: AppData, sicherung: AppData, pid: ID, neueId: (prefi
     documents: [...d.documents, ...documents],
     runs: [...d.runs, ...runs],
   };
+  // Den eigenen Kontakt bekäme ein markiertes Projekt ohnehin mit der Übernahme – hier schon, damit das
+  // Pflichtenheft ihn unter seiner neuen Kennung kennt
+  const kopie = eigeneKontakteSichern(daten, neueId);
+  if (!p.pflichtenheft) return kopie;
+  const eigenerAlt = sicherung.contacts.find((c) => imProjekt(c) && c.eigen);
+  const eigenerNeu = kopie.contacts.find((c) => c.projectId === projektId && c.eigen);
+  if (eigenerAlt && eigenerNeu) ids.set(eigenerAlt.id, eigenerNeu.id);
+  const pflichtenheft = pflichtenheftMitKennungen(pflichtenheftAufbereiten(p.pflichtenheft), ids);
+  return { ...kopie, projects: kopie.projects.map((x) => (x.id === projektId ? { ...x, pflichtenheft } : x)) };
 }
 
 /**
