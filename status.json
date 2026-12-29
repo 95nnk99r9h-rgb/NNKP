@@ -1,17 +1,29 @@
 {
- "at": "2026-12-29T15:24:41Z",
+ "at": "2026-12-29T15:40:30Z",
  "runde": 20,
- "phase": "Umsetzen",
- "stufe": 4,
+ "phase": "Abnahme",
+ "stufe": 5,
  "aktiv": [
   {
-   "name": "Entwickler",
+   "name": "Abnahme Code",
    "mit": "Chef",
-   "tut": "Nr. 165, 166 und 1",
-   "seit": "2026-12-29T15:24:41Z"
+   "tut": "liest den Code",
+   "seit": "2026-12-29T15:40:30Z"
+  },
+  {
+   "name": "Abnahme Nutzer",
+   "mit": "Chef",
+   "tut": "prüft im Browser",
+   "seit": "2026-12-29T15:40:30Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-29T15:40:30Z",
+   "von": "Entwickler",
+   "an": "Chef",
+   "text": "3 Punkte umgesetzt"
+  },
   {
    "zeit": "2026-12-29T15:24:41Z",
    "von": "Chef",
@@ -77,12 +89,6 @@
    "von": "Nutzer-Abnahme",
    "an": "Chef",
    "text": "Kopie: Person fehlt"
-  },
-  {
-   "zeit": "2026-12-29T14:22:32Z",
-   "von": "Entwickler",
-   "an": "Chef",
-   "text": "3 Punkte umgesetzt"
   }
  ],
  "ergebnis": ""
