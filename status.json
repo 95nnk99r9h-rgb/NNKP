@@ -1,17 +1,35 @@
 {
- "at": "2026-12-29T20:38:00Z",
+ "at": "2026-12-29T20:44:02Z",
  "runde": 22,
- "phase": "Nachbessern",
- "stufe": 4,
+ "phase": "Abnahme",
+ "stufe": 5,
  "aktiv": [
   {
-   "name": "entwickler",
-   "mit": "abnahme-code",
-   "tut": "Fehler in Nr. 186",
-   "seit": "2026-12-29T20:38:00Z"
+   "name": "abnahme-code",
+   "mit": "entwickler",
+   "tut": "Zweiter Durchgang",
+   "seit": "2026-12-29T20:44:02Z"
+  },
+  {
+   "name": "abnahme-nutzer",
+   "mit": "entwickler",
+   "tut": "Zweiter Durchgang",
+   "seit": "2026-12-29T20:44:02Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-29T20:44:02Z",
+   "von": "chef",
+   "an": "abnahme-code",
+   "text": "Noch einmal prüfen"
+  },
+  {
+   "zeit": "2026-12-29T20:44:02Z",
+   "von": "entwickler",
+   "an": "chef",
+   "text": "Nachgebessert"
+  },
   {
    "zeit": "2026-12-29T20:38:00Z",
    "von": "chef",
@@ -71,18 +89,6 @@
    "von": "tester-planlaufmanager",
    "an": "chef",
    "text": "10 Befunde"
-  },
-  {
-   "zeit": "2026-12-29T19:49:02Z",
-   "von": "tester-projektleiter",
-   "an": "chef",
-   "text": "9 Befunde"
-  },
-  {
-   "zeit": "2026-12-29T19:47:43Z",
-   "von": "tester-einsteiger",
-   "an": "chef",
-   "text": "8 Befunde"
   }
  ],
  "ergebnis": ""
