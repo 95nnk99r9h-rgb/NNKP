@@ -1442,7 +1442,8 @@ const EINTRAG_VERLUST = ['nummer', 'titel', 'index', 'gewerk', 'planungsphase', 
  * stehen, zählen ebenso; jeder Satz nennt sie beim Namen.
  *
  * `nurEingeordnet`: An ihnen ändert sich allein, dass ein Plan ohne
- * Planverzeichnis in das der Sicherung kommt – kein Inhalt, kein Planlauf.
+ * Planverzeichnis in das der Sicherung kommt – kein Inhalt, kein Planlauf; auch
+ * ob er einen eigenen Planlauf hat, bleibt gleich.
  */
 function einheitVergleich(
   bestand: AppData,
@@ -1492,7 +1493,13 @@ function einheitVergleich(
     });
     if (paketFehlt) e.unterschiede.push(`Planpaket: ${n.eintrag(neu.paketId)}${geloescht('eintrag', neu.paketId!)} – nur, wenn es mitgewählt ist`);
     merke(mitNamen(e, alt.id === s.oben.id ? '' : eintragName(alt)));
-    if (fremd.has(alt.id) && (alt.parentId || feldUnterschiede(ohne(formAlt, 'parentId', 'eigenerLauf'), ohne(formNeu, 'parentId', 'eigenerLauf')).length > 0)) {
+    if (
+      fremd.has(alt.id) &&
+      (alt.parentId ||
+        // Sonst gälte für den Plan danach der Planlauf des Verzeichnisses – mit dessen Terminen
+        hatEigenenPlanlauf(alt, [...docs.values()]) !== hatEigenenPlanlauf(neu, probe.documents) ||
+        feldUnterschiede(ohne(formAlt, 'parentId', 'eigenerLauf'), ohne(formNeu, 'parentId', 'eigenerLauf')).length > 0)
+    ) {
       nurEingeordnet = false;
     }
   }
