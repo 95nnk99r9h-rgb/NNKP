@@ -1,17 +1,35 @@
 {
- "at": "2026-12-29T14:51:39Z",
+ "at": "2026-12-29T14:52:15Z",
  "runde": 20,
  "phase": "Testen",
  "stufe": 1,
  "aktiv": [
   {
-   "name": "Chef",
-   "mit": "Tester",
-   "tut": "startet Runde 20",
-   "seit": "2026-12-29T14:49:08Z"
+   "name": "Planlaufmanager",
+   "mit": "Chef",
+   "tut": "testet Personalwechsel",
+   "seit": "2026-12-29T14:52:15Z"
+  },
+  {
+   "name": "Projektleiter",
+   "mit": "Chef",
+   "tut": "testet Zuständigkeit",
+   "seit": "2026-12-29T14:52:15Z"
+  },
+  {
+   "name": "Einsteiger",
+   "mit": "Chef",
+   "tut": "testet ersten Tag",
+   "seit": "2026-12-29T14:52:15Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-29T14:52:15Z",
+   "von": "Chef",
+   "an": "Tester",
+   "text": "Runde 20 gestartet"
+  },
   {
    "zeit": "2026-12-29T14:51:39Z",
    "von": "Chef",
@@ -77,13 +95,7 @@
    "von": "Entwickler schwer",
    "an": "Chef",
    "text": "nachgebessert"
-  },
-  {
-   "zeit": "2026-12-29T10:21:27Z",
-   "von": "Chef",
-   "an": "Entwickler schwer",
-   "text": "Mängel beheben"
   }
  ],
- "ergebnis": "R19: Abgleich, Kopie online"
+ "ergebnis": ""
 }
