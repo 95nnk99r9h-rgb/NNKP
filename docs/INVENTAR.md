@@ -484,7 +484,7 @@ vorhandenen Eingang Soll steht als „Eingang Soll gegenüber dem Basisplan vers
 
 **Prüfbericht zur formalen Prüfung** (`src/bereiche/planlauf/components/PruefberichtDialog.tsx`,
 Fachlogik und Druckfassung in `src/bereiche/planlauf/domain/pruefbericht.ts`): Dialog „Prüfbericht
-erstellen“ (Unterzeile Schritt · Nummer · „Index …“; ein Klick daneben schließt ihn nicht), geöffnet
+erstellen“ (Unterzeile Schritt · Nummer · „Index …“, am Planverzeichnis „Ausgabe …“, `indexText`; ein Klick daneben schließt ihn nicht), geöffnet
 nur über den Knopf im Planlauf – der Erledigt-Haken und das Erledigen fragen nicht nach einem
 Bericht, und der Bericht ändert weder Status noch Antwort des Schritts. Gespeichert wird er nicht
 (die Angaben gelten, solange der Dialog offen ist) – nur der Tag, an dem „PDF erstellen“ zuletzt
@@ -501,13 +501,17 @@ Unterlagen (`unterlagenDesLaufs`: der Eintrag, bei einem Planverzeichnis die mit
 folgt „Eingereichte Unterlagen“ mit je Unterlage einem `Segmented` „in Ordnung“ / „mangelhaft“
 (`PruefberichtUnterlage.mangelhaft`, vorgewählt „in Ordnung“); sind Prüfpunkte nicht erfüllt und
 keine Unterlage mangelhaft: „Prüfpunkte sind nicht erfüllt – bitte die mangelhaften Unterlagen
-markieren.“ Bei einer einzigen Unterlage folgt ihr Urteil aus den Prüfpunkten
+markieren.“, unter den Prüfpunkten dazu „Im Bericht steht „0 von … Unterlagen mangelhaft“ – bitte
+oben die mangelhaften Unterlagen markieren.“ Sind alle Prüfpunkte übersprungen, steht dort „Alle
+Prüfpunkte sind übersprungen – im Bericht steht trotzdem „Formal in Ordnung“.“ (ist eine Unterlage
+mangelhaft, nur der erste Teil). Kein Hinweis sperrt. Bei einer einzigen Unterlage folgt ihr Urteil aus den Prüfpunkten
 (`unterlageMangelhaft`). Je Prüfpunkt (`PRUEFPUNKT_GRUPPEN`, 16 in vier Gruppen, Nummer „2.1“ …
 aus `pruefpunktNummer`) ein `Segmented` mit „erfüllt“, „nicht erfüllt“, „übersprungen“
 (`PRUEFPUNKT_ERGEBNIS_LABEL`; vorgewählt „erfüllt“, `pruefberichtVorbelegen`); bei „nicht erfüllt“
 bzw. „übersprungen“ ein Feld mit dem Platzhalter „Was ist nachzubessern?“ bzw. „Bemerkung, etwa
 warum übersprungen“. Darunter, wenn nicht in Ordnung, „Erneute Vorlage bis“ („Freiwillig“) und
-„Rückgabe an“, dazu „Hinweis“ („Steht im Bericht unter „Hinweise“ vor den allgemeinen Regeln“).
+„Rückgabe an“ (liegt die Vorlage davor: „„Erneute Vorlage bis“ liegt vor dem Tag der Prüfung
+(…).“), dazu „Hinweis“ („Steht im Bericht unter „Hinweise“ vor den allgemeinen Regeln“).
 Fuß „Schließen“ und Hauptknopf „PDF erstellen“: öffnet den Druckdialog (`pruefberichtDrucken`:
 `pruefberichtHtml` mit `PRUEFBERICHT_STIL`, A4 hoch, Logo oben rechts, Dateiname aus
 `pruefberichtDateiname`); der Dialog bleibt offen. Die PDF nennt in „1 Eingereichte Unterlagen“ je
@@ -562,15 +566,19 @@ Feiertage … und …“; die verschobenen Soll-Termine stehen dort nie.
   `eigeneKontakteSichern` (`engine.ts`) trägt sie in den eigenen Kontakt jedes markierten
   Projekts ein.
 * **Sicherung**: lädt den gesamten Bestand als JSON herunter
-  (`exportiereDaten`); nach einem Lade- oder Fassungsfehler stattdessen den
+  (`exportiereDaten`, Dateiname mit Tag und Uhrzeit); nach einem Lade- oder Fassungsfehler stattdessen den
   gespeicherten Stand unverändert („Gespeicherten Stand unverändert
   herunterladen“, `rohdatenHerunterladen`). **Einspielen**
   (`src/bereiche/planlauf/components/SicherungEinspielen.tsx`): wählt eine
   solche JSON-Datei, liest sie mit `sicherungLesen`
   (`src/bereiche/planlauf/store/storage.ts`, Anhebung wie beim Laden) und
   zeigt „Sicherung einspielen“ – mit der Zahl der Projekte, Pläne und
-  Planverzeichnisse und Planläufe, der Warnung, dass der jetzige Bestand
-  ersetzt wird, „Aktuellen Stand sichern“ (Titel „Den jetzigen Bestand vorher
+  Planverzeichnisse und Planläufe, der Zeile „Zuletzt geändert – Sicherung: …“ mit
+  „jetziger Bestand: …“ (`letzteAenderung` in `src/bereiche/planlauf/domain/bestand.ts`),
+  unter „Alles ersetzen“ den entfallenden Projekten („Dieses Projekt entfällt“ bzw.
+  „Diese … Projekte entfallen“, `entfallendeProjekte` ebenda) und den geteilten („Auch in anderen Bereichen geführt: …“,
+  `geteilteProjekte` in `src/gemeinsam/abgleich.ts`), der Warnung, dass der jetzige Bestand
+  ersetzt wird (voran „Der jetzige Bestand ist neuer als die Sicherung.“, wenn es so ist), „Aktuellen Stand sichern“ (Titel „Den jetzigen Bestand vorher
   als JSON sichern“; nach einem Lade- oder Fassungsfehler stattdessen
   „Gespeicherten Stand herunterladen“, Titel „Gespeicherten Stand unverändert
   herunterladen“, `rohdatenHerunterladen` – ohne gespeicherten Stand „Es ist
@@ -2211,8 +2219,12 @@ Das einzige, was sich die Bereiche teilen, liegt in `src/gemeinsam/`:
   (`src/gemeinsam/abgleich.ts`) die Änderungen des Bereichs (alter gegen neuen
   Stand) ins Register, dann trägt `abgleichen` Unbekanntes ein und liefert einen
   `Plan`, den der Store über sein eigenes `mutate()` übernimmt. Nach
-  `ersetzeDaten` und `zuruecksetzen` meldet der Store `ersetzt()`: Dann entfällt
-  das Übertragen, und für verknüpfte Projekte und Personen gilt das Register.
+  `ersetzeDaten` und `zuruecksetzen` meldet der Store `ersetzt()`: Übertragen wird dann nur
+  für Projekte, die allein dieser Bereich führt – dort gilt der eingespielte Stand
+  (`alleinGefuehrt` liefert den Stand des Registers als Vergleich; `Sicht.funktionenSichtbar`
+  lässt weg, was der Bereich nicht abbilden kann). Für geteilte Projekte und solche mit offener
+  Übernahme gilt das Register. Ist es nicht lesbar, bleibt das Einspielen vorgemerkt, bis es
+  in diesem Fenster wieder lesbar ist.
 * Vollständig gleicht `abgleichen` (Parameter `vollstaendig`) nur beim ersten
   Abgleich nach dem Laden (Ref `erstmals` in `useRegisterAbgleich`) und nach
   `ersetzt()` ab: Nur dann löst es Mitgliedschaften von Projekten, die der

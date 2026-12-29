@@ -642,7 +642,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Die Prüfpunkte sind für alle Projekte dieselben (`PRUEFPUNKT_GRUPPEN`), je Punkt „erfüllt“,
     „nicht erfüllt“ oder „übersprungen“. Reicht ein Planverzeichnis Pläne mit ein, gilt je
     Unterlage „in Ordnung“ oder „mangelhaft“ (`PruefberichtUnterlage.mangelhaft`); bei einer einzigen
-    folgt das Urteil aus den Prüfpunkten – das fragt allein `unterlageMangelhaft`. „Formal nicht in
+    folgt das Urteil aus den Prüfpunkten – das fragt allein `unterlageMangelhaft`. „Index B“ bzw.
+    „Ausgabe B“ schreibt allein `indexText`; Hinweise im Dialog sperren nichts. „Formal nicht in
     Ordnung“ ist der Bericht bei einem nicht erfüllten Punkt oder einer mangelhaften Unterlage
     (`inOrdnung`). Dialog `components/PruefberichtDialog.tsx` („PDF erstellen“ – er bleibt danach
     offen); gedruckt über `pruefberichtDrucken` (`pruefberichtHtml` mit `PRUEFBERICHT_STIL`, A4
@@ -663,7 +664,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     (früher „Maßnahmen“). Unter dem Ablauf trennt
     sie Schritte außerhalb des Verlaufs in „Früher durchlaufen (vor dem Rücksprung):“ (Historie oder
     begonnen) und „Nicht im aktuellen Verlauf – werden bei anderer Entscheidung durchlaufen:“,
-  * `domain/bestand.ts` Ablauf von `mutate()` (`bestandAendern`; darin `freieTageFesthalten`: hält an
+  * `domain/bestand.ts` (dazu für „Sicherung einspielen“: `letzteAenderung` – unberührte Demodaten
+    zählen nicht, erkannt an vollen Stunden aus `domain/seed.ts` – und `entfallendeProjekte`, die
+    einzige Stelle, die sagt, was „Alles ersetzen“ nicht wiederbringt) Ablauf von `mutate()` (`bestandAendern`; darin `freieTageFesthalten`: hält an
     jedem beendeten Lauf die freien Tage fest, mit dem Stand **vor** der Änderung, und nimmt sie beim
     Wieder öffnen heraus – die einzige Stelle, die `freieTageFest` setzt, auch beim Laden aus
     `durchrechnen`, nicht je Abschluss oder Abbruch; `basisNachtragen`: Ein
@@ -1197,7 +1200,11 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   Zugehörigkeit stehen allein im Register, nicht im Bestand der Bereiche – archiviert und
   zurückgeholt wird je Bereich über `ArchivKnopf`/`ArchivHinweis` (`bereichArchivieren`), nicht
   über eigene Knöpfe oder Felder im Bereich. `ersetzeDaten` und
-  `zuruecksetzen` melden vorher `ersetzt()` – ein eingespielter Stand wird nicht übertragen.
+  `zuruecksetzen` melden vorher `ersetzt()` – der eingespielte Stand gilt dann für Projekte, die
+  allein der Bereich führt, auch gegenüber dem Register (`alleinGefuehrt` in `abgleich.ts`); für
+  geteilte Projekte und solche mit offener Übernahme wird er nicht übertragen, dort gilt das Register
+  (welche das sind, sagt allein `geteilteProjekte`). Kann ein Bereich Funktionen des Registers nicht
+  abbilden, sagt er es mit `Sicht.funktionenSichtbar` – sonst nähme ein eingespielter Stand sie zurück.
   Einen aus einem anderen Fenster nachgeladenen Stand melden die Stores dagegen mit
   `nachgeladen()`, nicht mit `ersetzt()`: Bestand und Register kommen dort als zwei getrennte
   `storage`-Ereignisse an, ein Abgleich dazwischen nähme die Änderungen des anderen Fensters
