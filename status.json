@@ -1,14 +1,14 @@
 {
- "at": "2026-12-29T19:15:51Z",
+ "at": "2026-12-29T19:17:05Z",
  "runde": 21,
- "phase": "Abnahme",
- "stufe": 5,
+ "phase": "Nachbessern",
+ "stufe": 4,
  "aktiv": [
   {
-   "name": "abnahme-code",
-   "mit": "entwickler",
-   "tut": "Diff prüfen",
-   "seit": "2026-12-29T16:25:12Z"
+   "name": "entwickler",
+   "mit": "abnahme-code",
+   "tut": "Bessert Nr. 169 nach",
+   "seit": "2026-12-29T19:17:05Z"
   },
   {
    "name": "abnahme-nutzer",
@@ -18,6 +18,12 @@
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-29T19:17:05Z",
+   "von": "abnahme-code",
+   "an": "entwickler",
+   "text": "Nr. 169 nachbessern"
+  },
   {
    "zeit": "2026-12-29T19:15:51Z",
    "von": "chef",
@@ -83,12 +89,6 @@
    "von": "Prüfer",
    "an": "Chef",
    "text": "Befunde nachgestellt"
-  },
-  {
-   "zeit": "2026-12-29T15:08:20Z",
-   "von": "Chef",
-   "an": "Prüfer",
-   "text": "28 Befunde"
   }
  ],
  "ergebnis": ""
