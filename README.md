@@ -494,15 +494,20 @@ einmal**: eine Person aus dem Projekt (sie behält ihre Funktionen und bekommt d
 neu erfasste (*Übernimmt*; führt das Projekt sie schon, fragt der Dialog wie beim Hinzufügen). Der
 Dialog nennt die Funktionen und wie viele offene Schritte laufender Planläufe dadurch die Person
 wechseln, mit demselben Haken für die anstehenden (sonst: „Kein offener Schritt eines laufenden
-Planlaufs wechselt dadurch die Person.“); **Funktionen übergeben** speichert. Die ausscheidende
+Planlaufs wechselt dadurch die Person.“); **Funktionen übergeben** speichert. Offene Schritte, die
+der ausscheidenden Person im Planlauf **von Hand zugewiesen** sind, folgen keiner Besetzung: Der
+Dialog nennt sie eigens mit Planlauf; sie bleiben bei ihr, außer der Haken *Auch von Hand zugewiesene
+Schritte übergeben* (nicht vorgewählt) gibt sie der neuen Person – dort ebenfalls von Hand. Die ausscheidende
 Person bleibt ohne Funktion im Projekt – erledigte Schritte nennen sie weiter –, die Kurzmeldung
-sagt es („… steht jetzt unter „Personen ohne Funktion“.“).
+sagt es („… steht jetzt unter „Personen ohne Funktion“.“) und nennt, wie viele von Hand zugewiesene
+Schritte mitgehen oder bei ihr bleiben.
 
 Die unbesetzten Funktionen erscheinen im Projekt nur in dieser Auswahl – an der unbesetzten Funktion
 eines Gewerks steht dort, wer über die übergreifende Funktion einspringt („es gilt die übergreifende
 Funktion: …“). Eine besetzte Funktion lässt sich über den Stift bearbeiten (Bezeichnung, Kürzel,
-Art, Gewerk, Seite) und dort auch **löschen** – mit Rückfrage; das Löschen nimmt sie auch aus der
-Auswahl. Wer nur eine Person aus ihrer Funktion nehmen will, hebt in der Besetzung (Klick auf die
+Art, Gewerk, Seite) und dort auch **löschen**; das Löschen nimmt sie auch aus der
+Auswahl. Die Rückfrage nennt, wer sie ausfüllt, wie viele offene Schritte laufender Planläufe diese
+Person dadurch verliert und wer sie danach hat – jemand über die übergreifende Funktion oder niemand. Wer nur eine Person aus ihrer Funktion nehmen will, hebt in der Besetzung (Klick auf die
 Zeile) die Besetzung auf.
 
 Ein weiteres Gewerk entsteht im Dialog einer Funktion über den Knopf *Gewerk* neben der Auswahl;
@@ -512,14 +517,15 @@ der Dialog nennt vorher, welche Funktionen und Besetzungen damit entfallen. Gewe
 Reiter *Funktionen* im Hauptmenü, und jedes Gewerk des Projekts steht in der **Planliste** für Pläne,
 Planverzeichnisse und Planpakete zur Auswahl – darüber findet ein Planlauf die Verantwortlichen seines Gewerks.
 Eine weitere Funktion entsteht in der Auswahl über *+ Neue Funktion anlegen …* und ist dort gleich
-gewählt; eine Suche ohne Treffer meldet „Keine Funktion gefunden“ und bietet kein
+gewählt; ohne eigenes Kürzel bekommt sie – wie beim Excel-Import – das des Funktionskatalogs oder
+einer gleichnamigen Funktion („FP“), sonst eines aus ihren Buchstaben; eine Suche ohne Treffer meldet „Keine Funktion gefunden“ und bietet kein
 Anlegen an. Füllt im Projekt noch niemand eine Funktion aus, steht „Noch keine Funktion besetzt“
 mit *Person hinzufügen*; treffen Art und Gewerk zusammen keine besetzte Funktion, „Keine Funktion
 besetzt“. Die Zuweisung einer Funktion kann beim Hinzufügen einer Person offen bleiben und später
 nachgeholt werden. Personen ohne Funktion –
 aus einem Import, nach einem Wechsel oder bewusst ohne Zuordnung – stehen in einer eigenen Liste
 darunter; ein Klick weist ihnen eine Funktion zu, das Papierkorb-Symbol rechts löscht sie aus dem
-Projekt. Das Planlaufmanagement erscheint auf dieser Seite nicht – es ist immer die angemeldete Person.
+Projekt. Sind einer von ihnen noch offene Schritte von Hand zugewiesen, steht ihre Zahl unter dem Namen. Das Planlaufmanagement erscheint auf dieser Seite nicht – es ist immer die angemeldete Person.
 
 Wird eine Funktion des Projekts **umbenannt**, nehmen die Planläufe des Projekts die neue
 Bezeichnung mit: die Schritte, für die die Besetzung genau dieser Funktion gilt (die besetzte des
@@ -1008,8 +1014,10 @@ Zuordnung wird laufend nachgezogen: Wird eine Person erst nach dem Start eines P
 oder wechselt sie während des Projekts, gilt die neue Besetzung sofort auch in laufenden Planläufen.
 Bereits erledigte Schritte behalten ihre Person, ebenso Schritte, in denen im Planlauf eine Person
 von Hand gewählt wurde. Wird die von Hand gewählte Person aus dem Projekt gelöscht, folgt der
-offene Schritt wieder der Besetzung seiner Funktion; erledigte Schritte nennen sie weiter – die
-Rückfrage *Person löschen?* sagt beides vorher, in der Liste wie im Dialog der Person.
+offene Schritt wieder der Besetzung seiner Funktion; erledigte Schritte nennen sie weiter. Die
+Rückfrage *Person löschen?* nennt vorher – in der Liste wie im Dialog der Person –, wie viele offene
+Schritte sie verliert und an wen sie gehen („Die Schritte haben danach keine zuständige Person.“),
+und sagt es, wenn auch die Projektsteuerung die Person führt und sie dort ebenfalls entfällt.
 
 ### Prozessketten
 Ein Schritt ist eine **Aufgabe** oder eine **Entscheidung**, hat eine Frist in Tagen (siehe
@@ -2015,7 +2023,11 @@ aus der Sicherung – gemischt werden sie nicht. Ein Pflichtenheft, das der Sich
 Bestand samt seinen Ausgaben.
 
 Vorgewählt ist nur Neues; Geändertes und im Bestand Gelöschtes wählt man selbst. Oben steht, wie viele
-Elemente nicht vorgewählt sind. **Jede Zeile nennt, was sich ändert** – kurze Angaben mit altem und neuem Wert, an Planläufen je
+Elemente nicht vorgewählt sind. Ein **im Bestand gelöschtes Projekt** nennt die Kopfzeile beim Namen:
+*Ganzes Projekt wiederherstellen* wählt alles auf einmal, die einzelnen Elemente stehen zugeklappt unter
+*Einzeln auswählen*. Kommt ein gelöschtes oder neues Projekt nur teilweise mit, steht beim Projekt und in der
+Fußzeile, was fehlt („Kommt unvollständig zurück – nicht gewählt: 131 Funktionen, 3 Kontakte.“) –
+übernehmen lässt es sich trotzdem. **Jede Zeile nennt, was sich ändert** – kurze Angaben mit altem und neuem Wert, an Planläufen je
 Schritt, am Projekt die freien Tage mit Datum, am Pflichtenheft die Kapitel beim Namen – und
 gesondert, was **im Bestand verloren ginge**: etwa ein erledigter Schritt, der wieder offen wäre,
 eine Freigabe-Nr., ein späterer Durchlauf, ein ersetzter Kapiteltext. Ist der Bestand neuer, steht
@@ -2300,8 +2312,9 @@ dem Verweis auf die Vorlagen (Absendername und Absender-E-Mail gelten für `{{ab
 mehr, Ihre Signatur hängt Outlook an) sowie – wie im Reiter *Planläufe* – der **Export**. Unten stehen die Karten **Projekt archivieren** (mit **Archivieren**;
 sie steht nur, wenn es etwas zu archivieren gibt – das Projekt also nicht schon archiviert und dem
 Projektregister bekannt ist, siehe [Gemeinsame Projekte](#gemeinsame-projekte)) und
-**Projekt löschen** („Entfernt Pläne, Funktionen und Planläufe dauerhaft“; danach erscheint die
-Projektliste). Eine Wahl zwischen Arbeits- und
+**Projekt löschen** („Entfernt Pläne, Funktionen und Planläufe dauerhaft“; die Rückfrage nennt in Zahlen,
+was mit dem Projekt entfällt, bietet **Aktuellen Stand sichern** an und verweist auf das Archivieren;
+danach erscheint die Projektliste). Eine Wahl zwischen Arbeits- und
 Kalendertagen gibt es seit Fassung 20 nicht mehr: Projekte, die bis dahin in Kalendertagen
 rechneten, stellt KaPlan beim ersten Laden auf Arbeitstage um – die Soll-Termine offener Schritte
 laufender Planläufe werden neu gerechnet, erledigte behalten ihr Soll, der Basisplan bleibt (den

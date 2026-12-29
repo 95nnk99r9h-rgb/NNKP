@@ -3,6 +3,23 @@
 Neueste Runde oben. Je Runde: Datum, Schwerpunkt, Befunde (gemeldet / bestätigt), umgesetzte Punkte
 mit den Noten der beiden Abnahmen, Zurückgenommenes mit Grund, Pull Request.
 
+## Runde 20 – 29.12.2026
+
+**Schwerpunkt:** Projekt anlegen, Funktionen und Beteiligte.
+
+**Befunde:** 28 gemeldet, drei davon doppelt. Keiner ganz verworfen: vier sind gewolltes Verhalten, vier stimmen nur teilweise, die übrigen sind bestätigt.
+
+| Umgesetzt | Code | Nutzer |
+| --- | --- | --- |
+| „Person ersetzen“ nennt von Hand zugewiesene offene Schritte und übergibt sie auf Wunsch; „Funktion löschen?“ und „Person löschen?“ nennen, wie viele Schritte betroffen sind und wer sie danach hat; Kürzel neuer Funktionen aus dem Katalog | 4 | 5 |
+| Abgleich: „Ganzes Projekt wiederherstellen“ holt ein gelöschtes Projekt vollständig zurück, eine Teilauswahl nennt, was fehlt; „Projekt löschen?“ mit Zahlen und Sicherung | 4 | 5 |
+| Leerzustand „Noch kein Planlauf“ führt in die Planliste | 5 | 4 |
+
+**Nachgebessert:** nur Kleinigkeiten aus den Abnahmen – zwei missverständliche Sätze und das Kürzel, wenn man es an einer
+selbst angelegten Funktion leert.
+
+**Zurückgenommen:** nichts. **Offen:** Backlog Nr. 167 bis 183 neu, Fragen 24 bis 28 neu.
+
 ## Runde 19 – 29.12.2026
 
 **Schwerpunkt:** Abgleich mit einer Sicherung, Terminmatrix und Kopie eines Projekts. Keine neuen Tests – umgesetzt sind drei bestätigte Punkte aus Runde 17.

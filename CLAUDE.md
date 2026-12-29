@@ -710,7 +710,11 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Feld der Angaben braucht einen Eintrag in `ANGABE_GEHOERT`), `besetzungsWechsel` (welche offenen Schritte laufender Planläufe
     die Person wechseln – gerechnet mit `zustaendigkeitenNachziehen`, keine eigene
     Zuständigkeitsregel) und `anstehendeBehalten`
-    (anstehende bleiben von Hand bei der bisherigen Person); dazu die **Lücken der Zuständigkeit**:
+    (anstehende bleiben von Hand bei der bisherigen Person). Was jemandem **von Hand** zugewiesen ist, sagt
+    allein `schritteVonHand`: „Person ersetzen“ nennt es und gibt es nur auf ausdrückliche Wahl mit
+    (`vonHandMitgeben`, nicht vorgewählt – Frage 24 im Backlog); an wen Schritte nach dem Löschen einer
+    Funktion oder Person gehen, liefert `wechselZiele`, gerechnet an einer Probe der Löschung, keine
+    eigene Zuständigkeitsregel. Dazu die **Lücken der Zuständigkeit**:
     Welche offenen Schritte laufender, aktueller Planläufe niemanden haben, sagt allein
     `schritteOhneZustaendige` (über `kontaktFuerRolleUndGewerk`; von Hand übernommene und eigene
     Schritte nach `anEigenePerson` sind keine Lücke) – die Karte „Lücken der Zuständigkeit“ im
@@ -757,7 +761,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Wortlaut muss die bisherigen Einträge weiter erkennen). Wer eine Funktion behält, sagt allein
     `werBehaelt` (Übernahme `besetzungKlaeren`, Anzeige `besetzungNachAuswahl`). Vorgewählt ist nur Neues,
     und davon nicht, was jemandem eine Funktion nähme oder anderswo Geführtes mehr als einordnete
-    (`nurEingeordnet`) – „Neueres vorwählen“ ist Frage 23 im Backlog. Umbenannte Funktionen und die
+    (`nurEingeordnet`) – „Neueres vorwählen“ ist Frage 23 im Backlog. Ein im Bestand gelöschtes Projekt bleibt
+    ohne Vorwahl: Der Dialog bietet „Ganzes Projekt wiederherstellen“ und nennt bei einer Teilauswahl, was
+    fehlt (`fehltVon` in `components/Abgleich.tsx`), er sperrt und ergänzt nichts. Umbenannte Funktionen und die
     Einträge, die sie nennen, weisen aufeinander hin (`umbenannteFunktionenHinweisen`), mitgenommen wird
     nichts von selbst. „Als Kopie übernehmen“ (`projektKopieren`): Welche Kontakte mitgehen, sagt allein
     `kontakteDerKopie` (der eigene nur bei einem nicht markierten Projekt), das Pflichtenheft stellt
