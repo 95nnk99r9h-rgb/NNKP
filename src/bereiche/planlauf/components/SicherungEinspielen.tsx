@@ -19,8 +19,8 @@ import { benutzerAendern } from '../../../gemeinsam/benutzer';
 import { BEREICH_TITEL, projektTitel, useRegister } from '../../../gemeinsam/register';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { kurzeListe, namenListe } from '../domain/abgleich';
-import { letzteAenderung } from '../domain/bestand';
-import { STANDARD_BEARBEITER, type AppData, type ISODate, type Project } from '../domain/types';
+import { entfallendeProjekte, letzteAenderung } from '../domain/bestand';
+import { STANDARD_BEARBEITER, type AppData, type ISODate } from '../domain/types';
 import { exportiereDaten, rohdatenHerunterladen, rohkopieVorEinspielen, sicherungLesen } from '../store/storage';
 import { useStore } from '../store/store';
 import { useToast } from '../../../shared/toast';
@@ -83,9 +83,6 @@ export function SicherungWaehlen({ onGelesen }: { onGelesen: (sicherung: Sicheru
   );
 }
 
-/** Dasselbe Projekt von einem anderen Gerät: laut Projektnummer, ohne Nummer laut Bezeichnung – wie im Projektregister. */
-const projektSchluessel = (p: Project) => (p.nummer.trim() ? `nr:${p.nummer.trim()}` : `name:${p.name.trim()}`).toLowerCase();
-
 /**
  * Nach dem Lesen: nennt den Inhalt der Sicherung und bietet „Alles ersetzen“
  * (mit Rückfrage und dem Angebot, vorher zu sichern) oder „Abgleichen und
@@ -125,11 +122,10 @@ export function SicherungEinspielenDialog({
   const register = useRegister();
   const folgen = useMemo(() => {
     const { daten } = sicherung;
-    const inSicherung = new Set(daten.projects.flatMap((p) => [p.id, projektSchluessel(p)]));
     return {
       zuletztBestand: letzteAenderung(data),
       zuletztSicherung: letzteAenderung(daten),
-      entfallen: data.projects.filter((p) => !inSicherung.has(p.id) && !inSicherung.has(projektSchluessel(p))).map(projektTitel),
+      entfallen: entfallendeProjekte(data.projects, daten.projects).map(projektTitel),
       geteilt: geteilteProjekte('planlauf', register, daten.projects).map(
         ({ projekt, bereiche }) => `„${projektTitel(projekt)}“ (${bereiche.map((b) => BEREICH_TITEL[b]).join(', ')})`,
       ),

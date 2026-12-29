@@ -35,6 +35,7 @@ import {
   type PlanDocument,
   type PlanRun,
   type ProcessTemplate,
+  type Project,
   type ProtokollEintrag,
   type Role,
   type RunStep,
@@ -262,6 +263,34 @@ export function letzteAenderung(d: AppData): string | null {
   }
   d.geloescht.forEach((g) => pruefen(g.am));
   return juengste;
+}
+
+/**
+ * Welche Projekte des Bestands „Alles ersetzen“ nicht wiederbringt. Jedes der
+ * Sicherung steht für höchstens eines des Bestands: zuerst das mit derselben
+ * Kennung, dann – von einem anderen Gerät oder umbenannt – eines gleicher Nummer
+ * und Bezeichnung, zuletzt laut Projektnummer (ohne Nummer laut Bezeichnung) wie
+ * im Projektregister. Von zwei Projekten gleicher Nummer, etwa einer Kopie, wird
+ * so genannt, was fehlt.
+ */
+export function entfallendeProjekte(bestand: Project[], sicherung: Project[]): Project[] {
+  const gleich = (x: string) => x.trim().toLowerCase();
+  const merkmale: ((p: Project) => string)[] = [
+    (p) => p.id,
+    (p) => JSON.stringify([gleich(p.nummer), gleich(p.name)]),
+    (p) => (gleich(p.nummer) ? `nr:${gleich(p.nummer)}` : `name:${gleich(p.name)}`),
+  ];
+  let offen = bestand;
+  let uebrig = sicherung;
+  for (const merkmal of merkmale) {
+    offen = offen.filter((p) => {
+      const i = uebrig.findIndex((s) => merkmal(s) === merkmal(p));
+      if (i < 0) return true;
+      uebrig = uebrig.filter((_, k) => k !== i);
+      return false;
+    });
+  }
+  return offen;
 }
 
 /* ------------------------------------------------------------------ */
