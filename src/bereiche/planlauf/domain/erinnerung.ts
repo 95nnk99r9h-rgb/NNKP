@@ -5,7 +5,8 @@
  * (Fristenliste) fragt deshalb `letzteErinnerungVon`, nicht das Feld
  * `RunStep.letzteErinnerung`: Das nennt die letzte E-Mail jeder Art.
  */
-import type { EmailAnlass, Erinnerung, RunStep } from './types';
+import { kontaktName } from './engine';
+import type { Contact, EmailAnlass, Erinnerung, RunStep } from './types';
 
 const EMAIL_ART: Record<EmailAnlass, string> = {
   erinnerung: 'Erinnerung',
@@ -65,4 +66,29 @@ export function letzteEmailsVon(step: RunStep): Erinnerung[] {
   const erinnerung = letzteErinnerungVon(step);
   const email = juengste(imDurchlauf(step));
   return [erinnerung, email === erinnerung ? undefined : email].filter((e): e is Erinnerung => e !== undefined);
+}
+
+const gleicherText = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/**
+ * An wen die E-Mail ging, wenn der Schritt inzwischen bei jemand anderem oder
+ * bei niemandem liegt – sonst leer: Unter dem Namen der neuen Person läse sich
+ * die Mahnung an die bisherige, als wäre sie selbst gemahnt. Verglichen wird
+ * die Kennung des Kontakts, nicht die Adresse (zwei Personen dürfen sich ein
+ * Postfach teilen); nennt der Vermerk keine oder gibt es den Kontakt nicht
+ * mehr, der Name, ohne Namen die Adresse. Übergabe und Freigabe gehen von
+ * vornherein an andere als die Person des Schritts, oft an mehrere – sie nennen
+ * hier niemanden.
+ */
+export function frueherZustaendigerEmpfaenger(e: Erinnerung, step: Pick<RunStep, 'contactId'>, kontakte: readonly Contact[]): string {
+  if (e.anlass === 'uebergabe' || e.anlass === 'freigabe') return '';
+  const empfaenger = e.kontaktName.trim() || e.an.trim();
+  const zustaendig = step.contactId ? kontakte.find((c) => c.id === step.contactId) : undefined;
+  if (!zustaendig) return empfaenger;
+  if (e.contactId === zustaendig.id) return '';
+  if (e.contactId && kontakte.some((c) => c.id === e.contactId)) return empfaenger;
+  const dieselbe = e.kontaktName.trim()
+    ? gleicherText(e.kontaktName, kontaktName(zustaendig))
+    : e.an.split(/[;,]/).some((adresse) => adresse.trim() !== '' && gleicherText(adresse, zustaendig.email));
+  return dieselbe ? '' : empfaenger;
 }
