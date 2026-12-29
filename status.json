@@ -1,23 +1,35 @@
 {
- "at": "2026-12-29T10:07:51Z",
+ "at": "2026-12-29T10:21:27Z",
  "runde": 17,
- "phase": "Abnehmen",
- "stufe": 5,
+ "phase": "Nacharbeit",
+ "stufe": 4,
  "aktiv": [
   {
-   "name": "Abnahme Code",
+   "name": "Entwickler schwer",
    "mit": "Chef",
-   "tut": "Pakete 144 und 145",
-   "seit": "2026-12-29T10:07:51Z"
-  },
-  {
-   "name": "Abnahme Nutzer",
-   "mit": "Chef",
-   "tut": "Pakete 144 und 145",
-   "seit": "2026-12-29T10:07:51Z"
+   "tut": "Abgleich nachbessern",
+   "seit": "2026-12-29T10:21:27Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-29T10:21:27Z",
+   "von": "Chef",
+   "an": "Entwickler schwer",
+   "text": "Mängel beheben"
+  },
+  {
+   "zeit": "2026-12-29T10:21:27Z",
+   "von": "Abnahme Nutzer",
+   "an": "Chef",
+   "text": "Noten 3 und 5"
+  },
+  {
+   "zeit": "2026-12-29T10:21:27Z",
+   "von": "Abnahme Code",
+   "an": "Chef",
+   "text": "Noten 3 und 5"
+  },
   {
    "zeit": "2026-12-29T10:07:51Z",
    "von": "Chef",
@@ -71,24 +83,6 @@
    "von": "Prüfer",
    "an": "Chef",
    "text": "Befunde geprüft"
-  },
-  {
-   "zeit": "2026-12-29T09:22:50Z",
-   "von": "Chef",
-   "an": "Prüfer",
-   "text": "26 Befunde"
-  },
-  {
-   "zeit": "2026-12-29T09:22:50Z",
-   "von": "Projektleiter",
-   "an": "Chef",
-   "text": "9 Befunde gemeldet"
-  },
-  {
-   "zeit": "2026-12-29T09:20:29Z",
-   "von": "Planlaufmanager",
-   "an": "Chef",
-   "text": "8 Befunde gemeldet"
   }
  ],
  "ergebnis": ""
