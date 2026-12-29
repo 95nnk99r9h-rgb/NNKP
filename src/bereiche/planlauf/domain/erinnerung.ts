@@ -78,8 +78,9 @@ const gleicherText = (a: string, b: string) => a.trim().toLowerCase() === b.trim
  * Postfach teilen); nennt der Vermerk keine oder gibt es den Kontakt nicht
  * mehr, der Name, ohne Namen die Adresse. Ausgenommen sind Übergabe und Freigabe
  * an einem Versandschritt: Die Versandmail steht dort, geht aber an die danach
- * Zuständigen (`versandPosten`), oft an mehrere. An jedem anderen Schritt steht
- * auch die E-Mail zur Übergabe an die Person, bei der er damals lag.
+ * Zuständigen (`versandPosten`), oft an mehrere. An jedem anderen Schritt geht
+ * auch die E-Mail zur Übergabe in der Regel an die Person, bei der er damals lag;
+ * ging sie laut Workflow an eine feste Funktion, steht deren Person dabei.
  */
 export function frueherZustaendigerEmpfaenger(
   e: Erinnerung,
