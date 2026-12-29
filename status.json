@@ -1,17 +1,29 @@
 {
- "at": "2026-12-29T09:36:49Z",
+ "at": "2026-12-29T09:48:34Z",
  "runde": 17,
  "phase": "Umsetzen",
  "stufe": 4,
  "aktiv": [
   {
-   "name": "Entwickler",
+   "name": "Entwickler schwer",
    "mit": "Chef",
-   "tut": "PDF: Logo, Dateiname",
-   "seit": "2026-12-29T09:36:49Z"
+   "tut": "Abgleich ohne Verlust",
+   "seit": "2026-12-29T09:48:34Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-29T09:48:34Z",
+   "von": "Chef",
+   "an": "Entwickler schwer",
+   "text": "Paket 144"
+  },
+  {
+   "zeit": "2026-12-29T09:48:34Z",
+   "von": "Entwickler",
+   "an": "Chef",
+   "text": "PDF fertig"
+  },
   {
    "zeit": "2026-12-29T09:36:49Z",
    "von": "Chef",
@@ -71,18 +83,6 @@
    "von": "Einsteiger",
    "an": "Chef",
    "text": "9 Befunde gemeldet"
-  },
-  {
-   "zeit": "2026-12-28T08:45:27Z",
-   "von": "Chef",
-   "an": "Tester",
-   "text": "Runde 17 begonnen"
-  },
-  {
-   "zeit": "2026-12-28T08:27:21Z",
-   "von": "Chef",
-   "an": "Nutzer-Abnahme",
-   "text": "neuer Stand bereit"
   }
  ],
  "ergebnis": ""
