@@ -49,6 +49,7 @@ import {
   type RunStep,
 } from './types';
 import { emailArt } from './erinnerung';
+import { PROJEKT_ANFANG } from './protokoll';
 
 export type ChronikArt = 'erledigung' | 'nacharbeit' | 'email' | 'termin' | 'planlauf';
 
@@ -136,7 +137,7 @@ export interface Chronik {
 
 /** Anfänge der Protokolltexte früherer Fassungen, die Termine verschieben (siehe domain/protokoll.ts). */
 const TERMIN_TEXTE = [
-  'Projekt: ',
+  PROJEKT_ANFANG,
   'Eingang Soll des Eintrags geändert',
   'Eingang von „',
   'Soll von „',

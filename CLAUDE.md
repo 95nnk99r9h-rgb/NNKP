@@ -469,7 +469,7 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   Tab bleibt im Dialog, Escape schließt nur den obersten, Fokus zurück an den Öffner; wo ein Klick
   daneben nicht schließen soll – Dialoge mit längerer Eingabe, etwa E-Mail-Vorlage, „E-Mail für
   Outlook vorbereiten“, Eintragsdialog, Besetzungsdialog, die Vorschauen der Importe, „Neuer
-  Index“ und „Prüfbericht erstellen“, dazu „Schritt erledigen“ und „E-Mail senden“, die ein
+  Index“ und „Prüfbericht erstellen“, „Sicherung abgleichen“ samt Rückfrage, dazu „Schritt erledigen“ und „E-Mail senden“, die ein
   Doppelklick sonst gleich wieder schlösse –,
   `klickDanebenSchliesst={false}`, kein eigenes Overlay); Elemente,
   die nur auf Klicks hören (Ablageflächen `.drop-zone`), mit `alsKnopf` tastaturbedienbar machen;
@@ -742,7 +742,19 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Kennung ohne angehängtes „~Gewerk“ bei gleichem Gewerk (`kennungOhneGewerk`, auch für
     Löschvermerke), zuletzt über Projekt, Name und Gewerk; fehlende Gewerke ergänzt er nur, wenn
     sie mit dem Übernommenen hereinkommen (`verweiseBereinigen` – dann auch ein vorher gelöschtes,
-    etwa mit einem als Kopie übernommenen Projekt),
+    etwa mit einem als Kopie übernommenen Projekt). **Nichts geht still verloren:** Jede Änderung steht
+    genau einmal, in `unterschiede` oder in `verlust` (`felderVergleich`, `laufVergleich`,
+    `schrittVergleich`, `projektVergleich`, `pflichtenheftVergleich`; an Einträgen gerechnet an einer Probe
+    der Übernahme, `einheitVergleich`) – ein neues Feld läuft dort mit und braucht einen Namen, ist sein
+    Wegfall ein Verlust, auch einen Eintrag dafür; vor der Übernahme fragt der Dialog nach
+    `rueckfrageElemente` (`components/Abgleich.tsx`). Schritte beider Seiten werden nicht gemischt, ein
+    Pflichtenheft, das der Sicherung fehlt, bleibt. Wie neu ein Lauf ist, sagt `laufZuletzt` – ohne
+    Protokollzeilen, die nur aus Projekt oder Besetzung stammen (`vonAusserhalb` in
+    `domain/protokoll.ts`, erkannt an `PROJEKT_ANFANG` und `BESETZUNGSWECHSEL_ANFANG`; ein geänderter
+    Wortlaut muss die bisherigen Einträge weiter erkennen). Wer eine Funktion behält, sagt allein
+    `werBehaelt` (Übernahme `besetzungKlaeren`, Anzeige `besetzungNachAuswahl`). Vorgewählt ist nur Neues,
+    und davon nicht, was jemandem eine Funktion nähme oder anderswo Geführtes mehr als einordnete
+    (`nurEingeordnet`) – „Neueres vorwählen“ ist Frage 23 im Backlog,
   * `domain/terminrechner.ts` Terminrechner über `simulieren`/`rueckwaerts` (in Arbeitstagen; die
     freien Tage liefert allein `terminrechnerFeiertage`: ohne Projekt die Feiertage
     Baden-Württembergs, mit Projekt dessen freie Tage und für jedes Jahr des Rechenzeitraums, in dem
@@ -862,9 +874,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     (`domain/workflowDruck.ts`, dieselbe wie im Workflow-Druck); das Logo oben rechts auf jeder Seite steht als
     `data:`-Adresse aus `bildAlsDatenUrl` im Seitenrand `@top-right` – `logoImSeitenrand` mit
     `DRUCK_LOGO` aus `src/shared/print.ts`, ebenso im Terminnachweis als PDF; nur so lässt sich ein Bild
-    dort in der Größe festlegen, und es ist beim Druck schon geladen; die Querformatseiten haben
+    dort in der Größe festlegen, und es ist beim Druck schon geladen (`print-color-adjust: exact` am `html`
+    druckt es auch ohne „Hintergrundgrafiken“ – damit alle Flächen und Schriftfarben wie angegeben); die Querformatseiten haben
     dafür oben 17 mm Rand; Dateiname `pflichtenheftDateiname`, gesetzt über `druckeHtml` mit
-    `titelAlsDateiname` – Chrome und Edge nehmen den Titel des Fensters, nicht den des
+    `titelAlsDateiname` (ebenso Export und Terminrechner) – Chrome und Edge nehmen den Titel des Fensters, nicht den des
     Druckrahmens; Text im Seitenrand braucht eine eigene Schrift, `DRUCK_SCHRIFT`). Welche Stammdaten gelten, sagt
     `GESCHAEFTSBEREICHE` (`domain/types.ts`) – ein neuer Geschäftsbereich braucht dort einen
     Eintrag und eine Vorlage. Dazu `domain/ablaufDiagramm.ts` (Ablaufdiagramm

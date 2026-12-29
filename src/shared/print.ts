@@ -103,10 +103,16 @@ export const DRUCK_LOGO = 'logos/Druck_Mailaender_Consult.png';
  * Größe festlegen; es sitzt mittig im oberen Rand, der also höher sein muss als
  * das Logo. `datenUrl` aus `bildAlsDatenUrl` (sonst lädt der Browser es womöglich
  * erst nach dem Öffnen des Druckdialogs); leer: kein Logo.
+ *
+ * `print-color-adjust: exact` am `html` gilt auch für den Seitenrand: Ohne sie
+ * ließe der Browser das Logo als Hintergrundgrafik weg, solange im Druckdialog
+ * „Hintergrundgrafiken“ nicht angehakt ist – das ist die Vorgabe. Damit druckt
+ * das ganze Dokument seine Flächen und Schriftfarben wie angegeben.
  */
 export function logoImSeitenrand(datenUrl: string, hoeheMm = 8): string {
   if (!datenUrl) return '';
-  return `@page { @top-right { content: ""; width: 60mm; background-image: url("${datenUrl.replace(/"/g, '%22')}");
+  return `html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  @page { @top-right { content: ""; width: 60mm; background-image: url("${datenUrl.replace(/"/g, '%22')}");
     background-repeat: no-repeat; background-position: right center; background-size: auto ${hoeheMm}mm; } }`;
 }
 
