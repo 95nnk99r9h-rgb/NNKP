@@ -17,6 +17,11 @@
  *   Personen auf den Stand des Registers bringen. Ein zweiter Aufruf auf dem
  *   so geänderten Bestand liefert einen leeren Plan.
  *
+ * Nach „Sicherung einspielen“ und „Zurücksetzen“ gilt der neue Bestand für die
+ * Projekte, die allein der Bereich führt: `alleinGefuehrt` liefert deren Stand
+ * im Register als `alt` für `uebertragen`. Für geteilte gilt das Register;
+ * welche das sind, nennt `geteilteProjekte`.
+ *
  * Personen gelten als dieselben, wenn sie im Register mit ihrer Kennung im
  * Bereich verknüpft sind. Beim ersten Abgleich eines Projekts werden Personen
  * gleicher E-Mail-Adresse bzw. gleichen Namens verknüpft, Projekte gleicher
@@ -66,6 +71,12 @@ export interface Sicht {
    * Funktionen. So entsteht kein Plan, den der Bereich nicht erfüllen kann.
    */
   funktionenPassen?: (person: LokalePerson, register: FunktionsBezug[]) => boolean;
+  /**
+   * Welche Funktionen des Registers der Bereich an dieser Person zeigt. Was er
+   * nicht abbilden kann (etwa eine zweite Funktion, die ein anderer Bereich
+   * eingetragen hat), nimmt ein eingespielter Stand nicht zurück. Ohne Angabe: alle.
+   */
+  funktionenSichtbar?: (person: LokalePerson, register: FunktionsBezug[]) => FunktionsBezug[];
 }
 
 /** Was ein Bereich aus dem Register übernehmen muss – alle Kennungen sind die des Bereichs. */
@@ -303,6 +314,66 @@ export function uebertragen(bereich: ProjektBereich, alt: Sicht, neu: Sicht, reg
     }
   }
   return r;
+}
+
+/* ------------------------------------------------------------------ */
+/* Eingespielter bzw. zurückgesetzter Bestand                          */
+/* ------------------------------------------------------------------ */
+
+/** Die anderen Bereiche, die das Projekt führen – auch die, in die es zur Übernahme vorgesehen ist. */
+const andereBereiche = (p: RegisterProjekt, bereich: ProjektBereich): ProjektBereich[] =>
+  PROJEKT_BEREICHE.map((b) => b.id).filter((b) => b !== bereich && p.bereiche[b]);
+
+/**
+ * Was das Register über die Projekte sagt, die allein dieser Bereich führt (kein
+ * anderer, auch keine offene Übernahme) – als Sicht des Bereichs mit dessen
+ * Kennungen. Als `alt` für `uebertragen` bringt sie das Register dort auf den
+ * eingespielten Stand `neu`; sonst schriebe `abgleichen` die Angaben des
+ * Registers wieder in den Bestand. Verglichen wird mit dem Register, nicht mit
+ * dem bisherigen Bestand: Der kann unlesbar gewesen sein (dann zeigt der Bereich
+ * Demodaten). Geteilte Projekte fehlen, dort gilt das Register.
+ */
+export function alleinGefuehrt(bereich: ProjektBereich, register: Register, neu: Sicht): Sicht {
+  const eigene = register.projekte.flatMap((p) => {
+    const m = p.bereiche[bereich];
+    return m && !m.offen && andereBereiche(p, bereich).length === 0 ? [{ p, id: m.id }] : [];
+  });
+  const lokaleId = new Map(eigene.map(({ p, id }) => [p.id, id]));
+  const neuePersonen = new Map((neu.personen ?? []).map((x) => [x.id, x]));
+  return {
+    // Eine noch unbekannte G-Nummer (null) bleibt unbekannt, wenn die Sicherung auch keine nennt
+    projekte: eigene.map(({ p, id }) => ({ id, nummer: p.nummer, gNummer: p.gNummer ?? '', name: p.name, beschreibung: p.beschreibung })),
+    personen: register.personen.flatMap((x) => {
+      const projektId = lokaleId.get(x.projektId);
+      const id = x.ids[bereich];
+      if (!projektId || !id) return [];
+      const person = neuePersonen.get(id);
+      const funktionen = person && neu.funktionenSichtbar ? neu.funktionenSichtbar(person, x.funktionen) : x.funktionen;
+      const felder = Object.fromEntries(PERSON_FELDER.map((f) => [f, x[f]])) as unknown as PersonFelder;
+      return [{ ...felder, id, projektId, funktionen }];
+    }),
+  };
+}
+
+/**
+ * Welche der einzuspielenden Projekte auch andere Bereiche führen – über die
+ * Kennung oder, wie in `abgleichen`, über die Projektnummer. Für sie gelten
+ * nach dem Einspielen Stammdaten und Personen des Registers.
+ */
+export function geteilteProjekte<P extends LokalesProjekt>(
+  bereich: ProjektBereich,
+  register: Register,
+  projekte: P[],
+): { projekt: P; bereiche: ProjektBereich[] }[] {
+  const ids = new Set(projekte.map((l) => l.id));
+  return projekte.flatMap((l) => {
+    const p =
+      projektImBereich(register, bereich, l.id) ??
+      // Eine Mitgliedschaft, deren Projekt die Sicherung nicht enthält, löst der Abgleich vorher
+      register.projekte.find((x) => !ids.has(x.bereiche[bereich]?.id ?? '') && andereBereiche(x, bereich).length > 0 && gleichesProjekt(x, l));
+    const bereiche = p ? andereBereiche(p, bereich) : [];
+    return bereiche.length > 0 ? [{ projekt: l, bereiche }] : [];
+  });
 }
 
 /* ------------------------------------------------------------------ */

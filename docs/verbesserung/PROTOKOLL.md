@@ -3,6 +3,21 @@
 Neueste Runde oben. Je Runde: Datum, Schwerpunkt, Befunde (gemeldet / bestätigt), umgesetzte Punkte
 mit den Noten der beiden Abnahmen, Zurückgenommenes mit Grund, Pull Request.
 
+## Runde 18 – 29.12.2026
+
+**Schwerpunkt:** Sicherung einspielen und Prüfbericht. Keine neuen Tests – umgesetzt sind zwei bestätigte Punkte aus Runde 17.
+
+| Umgesetzt | Code | Nutzer |
+| --- | --- | --- |
+| „Alles ersetzen“ stellt den Stand der Sicherung her, in allen drei Bereichen; für geteilte Projekte gilt weiter der gemeinsame Stand. Der Dialog nennt jüngste Änderung, entfallende und geteilte Projekte | 5 | 5 |
+| Prüfbericht: Hinweise bei übersprungenen Prüfpunkten, bei einer erneuten Vorlage vor dem Prüftag und bei „0 von … mangelhaft“; „Ausgabe“ am Planverzeichnis | 5 | 4 |
+
+**Nachgebessert:** Zweimal, nur der Dialog zu „Alles ersetzen“ (Noten nacheinander: Code 3, 3, 5; Nutzer 5, 3, 5). Zuerst
+versprach er für geteilte Projekte zu viel; die Korrektur verschwieg dann ein entfallendes Projekt, wenn zwei dieselbe
+Nummer tragen.
+
+**Zurückgenommen:** nichts. **Offen:** Backlog Nr. 160 und 161 neu.
+
 ## Runde 17 – 29.12.2026
 
 **Schwerpunkt:** Export, Druck, Prüfbericht, Sicherung und Abgleich (zum ersten Mal getestet).

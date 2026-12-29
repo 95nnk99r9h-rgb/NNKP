@@ -2,10 +2,13 @@
  * Bindet den Store eines Bereichs an das Projektregister. Nach jeder Änderung
  * des Bestands (und wenn sich das Register ändert) gilt:
  *
- * 1. Was sich im Bereich geändert hat, geht ins Register (`uebertragen`) –
- *    außer nach „Sicherung einspielen“ bzw. „Zurücksetzen“ (`ersetzt()`): Ein
- *    eingespielter Stand ist keine Änderung, die andere Bereiche nachziehen
- *    sollen; dort gilt das Register.
+ * 1. Was sich im Bereich geändert hat, geht ins Register (`uebertragen`).
+ *    Nach „Sicherung einspielen“ bzw. „Zurücksetzen“ (`ersetzt()`) gilt das nur
+ *    für Projekte, die allein dieser Bereich führt (`alleinGefuehrt`): Dort
+ *    gilt der eingespielte Stand auch gegenüber dem Register. Für geteilte
+ *    Projekte ist er keine Änderung, die andere Bereiche nachziehen sollen –
+ *    dort gilt das Register. Ließ es sich beim Einspielen nicht lesen, holt der
+ *    erste Abgleich danach das nach, samt den Änderungen seither.
  * 2. Unbekanntes trägt der Bereich ins Register ein, und was das Register
  *    Neues kennt, übernimmt er über sein eigenes `mutate()` (`abgleichen`,
  *    Plan → `anwenden`). Als maßgeblich (`vollstaendig`: nicht mehr geführte
@@ -32,7 +35,7 @@
  * konnte (`aktiv` = false) oder das Register nicht lesbar ist.
  */
 import { useCallback, useEffect, useRef } from 'react';
-import { abgleichen, planLeer, uebertragen, type Plan, type Sicht } from './abgleich';
+import { abgleichen, alleinGefuehrt, planLeer, uebertragen, type Plan, type Sicht } from './abgleich';
 import { registerAendern, useRegister, useRegisterZustand, type ProjektBereich } from './register';
 
 export interface AbgleichOptionen<D> {
@@ -46,7 +49,10 @@ export interface AbgleichOptionen<D> {
 }
 
 export interface RegisterAbgleich<D> {
-  /** Vor dem Einspielen bzw. Zurücksetzen melden: Der neue Stand gilt als maßgeblich und wird nicht übertragen. */
+  /**
+   * Vor dem Einspielen bzw. Zurücksetzen melden: Der neue Stand gilt als
+   * maßgeblich; übertragen wird er nur für Projekte, die kein anderer Bereich führt.
+   */
   ersetzt: () => void;
   /**
    * Vor dem Übernehmen eines Stands melden, den ein anderes Fenster gespeichert
@@ -77,14 +83,14 @@ export function useRegisterAbgleich<D>(optionen: AbgleichOptionen<D>): RegisterA
       return;
     }
     if (!aktiv || zustand !== 'ok') {
-      vorher.current = daten;
+      // Eingespielt, solange das Register nicht lesbar ist: bleibt vorgemerkt (null ≠ daten)
+      vorher.current = ersetzt.current ? null : daten;
       return;
     }
     const alt = vorher.current;
     vorher.current = daten;
-    const geaendert = alt !== null && alt !== daten;
-    const eingespielt = geaendert && ersetzt.current;
-    if (geaendert) ersetzt.current = false;
+    const eingespielt = ersetzt.current && alt !== daten;
+    if (eingespielt) ersetzt.current = false;
 
     const vollstaendig = erstmals.current || eingespielt;
     erstmals.current = false;
@@ -93,7 +99,12 @@ export function useRegisterAbgleich<D>(optionen: AbgleichOptionen<D>): RegisterA
     const neueSicht = sicht(daten);
     let plan: Plan | null = null;
     registerAendern((r) => {
-      const stand = geaendert && !eingespielt ? uebertragen(bereich, sicht(alt as D), neueSicht, r, jetzt) : r;
+      const alteSicht = eingespielt
+        ? alleinGefuehrt(bereich, r, neueSicht)
+        : alt !== null && alt !== daten
+          ? sicht(alt)
+          : null;
+      const stand = alteSicht ? uebertragen(bereich, alteSicht, neueSicht, r, jetzt) : r;
       const ergebnis = abgleichen(bereich, neueSicht, stand, jetzt, vollstaendig);
       plan = ergebnis.plan;
       return ergebnis.register;

@@ -35,6 +35,7 @@ import {
   type PlanDocument,
   type PlanRun,
   type ProcessTemplate,
+  type Project,
   type ProtokollEintrag,
   type Role,
   type RunStep,
@@ -240,6 +241,56 @@ export function geaendertAmSetzen(alt: AppData, neu: AppData, zeitpunkt: string)
     return neu;
   }
   return { ...neu, projects, documents, contacts, roles, templates };
+}
+
+/**
+ * Zeitpunkt der jüngsten Änderung in einem Bestand – aus den Angaben an seinen
+ * Objekten, den Änderungsprotokollen, den vorbereiteten E-Mails und den
+ * Löschvermerken; null, wenn nichts einen Zeitpunkt trägt. Die Vorgeschichte der
+ * Demodaten zählt nicht (volle Stunden, `zeitpunktAm` in domain/seed.ts – was
+ * jemand ändert, trägt Millisekunden): Unberührt sind sie nicht „neuer“ als
+ * eine Sicherung.
+ */
+export function letzteAenderung(d: AppData): string | null {
+  let juengste: string | null = null;
+  const pruefen = (wert: string | null | undefined) => {
+    if (wert && !wert.endsWith(':00:00.000Z') && (juengste === null || wert > juengste)) juengste = wert;
+  };
+  for (const liste of [d.projects, d.documents, d.contacts, d.roles, d.templates]) for (const x of liste) pruefen(x.geaendertAm);
+  for (const r of d.runs) {
+    r.protokoll.forEach((p) => pruefen(p.zeitpunkt));
+    r.steps.forEach((s) => s.erinnerungen.forEach((e) => pruefen(e.zeitpunkt)));
+  }
+  d.geloescht.forEach((g) => pruefen(g.am));
+  return juengste;
+}
+
+/**
+ * Welche Projekte des Bestands „Alles ersetzen“ nicht wiederbringt. Jedes der
+ * Sicherung steht für höchstens eines des Bestands: zuerst das mit derselben
+ * Kennung, dann – von einem anderen Gerät oder umbenannt – eines gleicher Nummer
+ * und Bezeichnung, zuletzt laut Projektnummer (ohne Nummer laut Bezeichnung) wie
+ * im Projektregister. Von zwei Projekten gleicher Nummer, etwa einer Kopie, wird
+ * so genannt, was fehlt.
+ */
+export function entfallendeProjekte(bestand: Project[], sicherung: Project[]): Project[] {
+  const gleich = (x: string) => x.trim().toLowerCase();
+  const merkmale: ((p: Project) => string)[] = [
+    (p) => p.id,
+    (p) => JSON.stringify([gleich(p.nummer), gleich(p.name)]),
+    (p) => (gleich(p.nummer) ? `nr:${gleich(p.nummer)}` : `name:${gleich(p.name)}`),
+  ];
+  let offen = bestand;
+  let uebrig = sicherung;
+  for (const merkmal of merkmale) {
+    offen = offen.filter((p) => {
+      const i = uebrig.findIndex((s) => merkmal(s) === merkmal(p));
+      if (i < 0) return true;
+      uebrig = uebrig.filter((_, k) => k !== i);
+      return false;
+    });
+  }
+  return offen;
 }
 
 /* ------------------------------------------------------------------ */

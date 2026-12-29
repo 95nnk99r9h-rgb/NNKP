@@ -127,8 +127,10 @@ Beim ersten Start wird ein Demodatenbestand mit einem Projekt samt Funktionen, B
 und laufenden Planläufen geladen. Über **Zurücksetzen** (unten in der Seitenleiste) lässt sich
 dieser Stand jederzeit wiederherstellen („Angemeldet als“ samt E-Mail-Nachfrage bleibt), über **Sicherung** der gesamte Bestand als JSON sichern
 und über **Einspielen** eine solche Sicherung wieder laden. Vor dem Einspielen nennt eine Rückfrage
-Projekte, Pläne und Planläufe der Sicherung und bietet an, den jetzigen Stand vorher zu sichern –
-denn er wird vollständig ersetzt. Sicherungen älterer Fassungen werden dabei auf den aktuellen Stand
+Projekte, Pläne und Planläufe der Sicherung, die jüngste Änderung in Sicherung und Bestand und die
+Projekte, die entfallen, und bietet an, den jetzigen Stand vorher zu sichern –
+denn er wird vollständig ersetzt; nur bei Projekten, die auch ein anderer Bereich führt, bleiben
+Stammdaten und Personen auf dem gemeinsamen Stand. Sicherungen älterer Fassungen werden dabei auf den aktuellen Stand
 gehoben. *Angemeldet als* bleibt erhalten, es sei denn, der Name aus der Sicherung wird ausdrücklich
 übernommen – er gilt dann in allen Bereichen.
 
@@ -1299,7 +1301,7 @@ vorgewählt ist *erfüllt*, geändert werden nur die Abweichungen. Ein nicht erf
 übersprungener Punkt bekommt ein Feld für die Bemerkung. Reicht ein **Planverzeichnis Pläne mit
 ein**, steht darüber *Eingereichte Unterlagen* mit je Unterlage **in Ordnung** oder **mangelhaft**
 (vorgewählt *in Ordnung*; sind Prüfpunkte nicht erfüllt, aber keine Unterlage markiert, erinnert
-ein Hinweis daran); bei einer einzigen Unterlage folgt ihr Urteil aus den Prüfpunkten. Vorbelegt
+ein Hinweis daran, auch unter den Prüfpunkten); bei einer einzigen Unterlage folgt ihr Urteil aus den Prüfpunkten. Vorbelegt
 sind *Geprüft am* (heute, am erledigten Schritt sein Ist; höchstens heute), *Geprüft von*
 („Angemeldet als“), *Planverfasser* (Firma · Person des nächsten Schritts davor, dessen Funktion
 zur Seite Planer gehört), *Ort* (aus der Anschrift des eigenen Kontakts im Projekt, also aus
@@ -1308,10 +1310,13 @@ bis* (freiwillig), dazu ein *Hinweis*. Oben steht laufend „Formal in Ordnung�
 in Ordnung – …“ mit der Zahl der nicht erfüllten Prüfpunkte und der mangelhaften Unterlagen (ein
 einziger Mangel genügt) – das Ergebnis des Berichts, nicht die Antwort des Schritts. **PDF
 erstellen** öffnet den Druckdialog; der Dialog bleibt offen, bis man ihn mit *Schließen* verlässt
-(nach einem abgebrochenen Druck muss man nichts neu eingeben). Am Ablauf ändert sich nichts –
+(nach einem abgebrochenen Druck muss man nichts neu eingeben). Hinweise stehen auch da, wenn alle
+Prüfpunkte übersprungen sind oder *Erneute Vorlage bis* vor dem Tag der Prüfung liegt – sie sperren
+nichts und ändern das Ergebnis nicht. Am Ablauf ändert sich nichts –
 vermerkt wird nur der Tag (siehe oben).
 
-Die **PDF** (A4 hoch, Dateiname „Prüfbericht_<Plannummer>_Index_<Index>_<n>.Durchlauf“, oben rechts
+Die **PDF** (A4 hoch, Dateiname „Prüfbericht_<Plannummer>_Index_<Index>_<n>.Durchlauf“ – am
+Planverzeichnis steht wie überall „Ausgabe“ statt „Index“ –, oben rechts
 auf jeder Seite das Logo von Mailänder Consult – auch, wenn im Druckdialog „Hintergrundgrafiken“ nicht
 angehakt ist) enthält Kopf und Angaben (Projekt, Unterlage,
 Gewerk, Planverfasser, Eingang PLM, Formal geprüft), das Ergebnis mit den Zahlen der Prüfpunkte
@@ -1995,7 +2000,8 @@ der Anschrift. Name, Kontaktdaten und Farbschema gelten in **allen Bereichen** (
 nur im Planlaufmanagement.
 
 ### Sicherung, Abgleich und Hinweise
-**Sicherung** (Seitenleiste) lädt den gesamten Bestand als JSON herunter. **Einspielen** liest eine
+**Sicherung** (Seitenleiste) lädt den gesamten Bestand als JSON herunter, mit Tag und Uhrzeit im
+Dateinamen („planlauf-export-2026-12-29_14-05.json“). **Einspielen** liest eine
 solche Datei – Sicherungen der anderen Bereiche weist es mit Hinweis ab („… bitte dort
 einspielen.“) – und bietet danach **Alles ersetzen** oder **Abgleichen und auswählen**: Der Abgleich
 vergleicht Sicherung und Bestand je Element – übergreifend Gewerke, Funktionen, E-Mail-Vorlagen und
@@ -3132,9 +3138,13 @@ Angelegt, bearbeitet und gelöscht wird in den Bereichen.
   steht danach als Vermerk in der Beschreibung des Projekts („Bezeichnung in … vor der
   Zusammenführung: …“, `stammdatenZusammenfuehren`). Ebenso verknüpft ein Bereich ein zur Übernahme
   vorgesehenes Projekt mit einem eigenen Projekt gleicher Nummer, statt es doppelt anzulegen.
-* Nach **Einspielen** einer Sicherung (*Alles ersetzen*) und nach **Zurücksetzen** gilt für geteilte
-  Projekte und Personen der Stand des Registers; der Abgleich mit Auswahl im Planlaufmanagement
-  zählt dagegen als gewöhnliche Änderung.
+* Nach **Einspielen** einer Sicherung (*Alles ersetzen*) und nach **Zurücksetzen** gilt für Projekte,
+  die nur dieser Bereich führt, der eingespielte Stand – auch gegenüber dem Register
+  (`alleinGefuehrt`). Für geteilte Projekte und ihre Personen, auch solche mit einer noch offenen
+  Übernahme, gilt der Stand des Registers; eine Person, die nur die Sicherung kennt,
+  kommt in allen diesen Bereichen (wieder) hinzu – im Planlaufmanagement sagt das der Dialog vorher. Ist das Register beim
+  Einspielen nicht lesbar, wird das nachgeholt, sobald es in diesem Fenster wieder lesbar ist.
+  Der Abgleich mit Auswahl im Planlaufmanagement zählt dagegen als gewöhnliche Änderung.
 
 Übernahmen und Änderungen an geteilten Projekten und Personen vollziehen die anderen Bereiche beim
 nächsten Öffnen; der Archivstand gilt sofort – er steht im Register, nicht im Bestand des Bereichs.

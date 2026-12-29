@@ -53,6 +53,12 @@ export function sichtFuerRegister(d: ProjektsteuerungDaten): Sicht {
         ? person.funktionen.length === 0
         : person.funktionen.length === 1 &&
           register.some((f) => registerSchluessel(f) === registerSchluessel(person.funktionen[0])),
+    // Führt das Register mehrere (aus dem Planlaufmanagement), zeigt die Projektsteuerung nur ihre eine
+    funktionenSichtbar: (person, register) => {
+      const eigene = new Set(person.funktionen.map(registerSchluessel));
+      const gezeigt = register.filter((f) => eigene.has(registerSchluessel(f)));
+      return gezeigt.length > 0 ? gezeigt : register;
+    },
   };
 }
 

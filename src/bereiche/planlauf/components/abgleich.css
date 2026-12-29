@@ -28,6 +28,10 @@
   display: block;
   margin-bottom: 2px;
 }
+.ab-wahl-folge {
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
 
 /* Kopfzeile des Abgleichs */
 .ab-kopf {

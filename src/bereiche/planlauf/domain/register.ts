@@ -90,6 +90,8 @@ export function sichtFuerRegister(d: AppData): Sicht {
         return !frei.has(pk) && (inhaber.get(pk) ?? []).some((id) => id !== person.id);
       });
     },
+    // Die Funktion Planlaufmanagement einer anderen Person bleibt hier außen vor
+    funktionenSichtbar: (_person, register) => register.filter((f) => !istEigeneFunktion(f)),
     projekte: d.projects.map((p) => ({ id: p.id, nummer: p.nummer, gNummer: p.gNummer, name: p.name, beschreibung: p.beschreibung })),
     personen: d.contacts
       .filter((c) => !c.eigen)
