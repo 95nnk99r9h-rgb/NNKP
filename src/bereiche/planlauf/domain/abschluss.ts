@@ -407,6 +407,66 @@ export function wiedereingang(
   return danachErledigt ? null : letzter.grund;
 }
 
+/** Das späteste von mehreren Daten (leere Angaben zählen nicht). */
+const spaetestes = (daten: (ISODate | null)[]): ISODate | null =>
+  daten.filter((x): x is ISODate => Boolean(x)).sort().at(-1) ?? null;
+
+/** Abschluss eines Schritts: das spätere von Ist und Eingang (siehe recalcSollDaten). */
+const fertigAm = (s: Pick<RunStep, 'istDatum' | 'eingangIst'>): ISODate | null => spaetestes([s.istDatum, s.eingangIst]);
+
+/** Ein nachfolgender Schritt, dessen Eingang einer Berichtigung folgt (siehe eingangNachziehen). */
+export interface EingangFolge {
+  stepId: ID;
+  name: string;
+  bisher: ISODate;
+  neu: ISODate;
+  /** Sein Ist, wenn es dann vor dem neuen Eingang liegt – sonst null. */
+  istDavor: ISODate | null;
+}
+
+/**
+ * Welche Eingänge einem berichtigten Ist bzw. Eingang (`patch`) eines erledigten
+ * oder übersprungenen Schritts folgen – für die Rückfrage in „Schritt anpassen“;
+ * geschrieben wird hier nichts.
+ *
+ * Der Eingang eines Schritts ist der späteste Abschluss seiner erledigten
+ * Vorgänger (wie in recalcSollDaten; nach einem Block die letzten Schritte aller
+ * Zweige). Mit geht, wessen fester Eingang dem mit dem bisherigen Stand
+ * gerechneten entspricht und sich mit dem neuen ändert – in der Reihenfolge des
+ * Verlaufs, über beliebig viele Stufen. Ein von Hand gesetzter Eingang weicht vom
+ * gerechneten ab und bleibt; ebenso bleiben Schritte ohne Vorgänger und jeder
+ * Wiedereingang (`wiedereingang`), auch wenn er zufällig auf denselben Tag fällt.
+ */
+export function eingangNachziehen(
+  run: Pick<PlanRun, 'steps'>,
+  stepId: ID,
+  patch: Partial<Pick<RunStep, 'istDatum' | 'eingangIst'>>,
+): EingangFolge[] {
+  const alt = new Map(run.steps.map((s) => [s.id, s]));
+  const geaendert = alt.get(stepId);
+  if (!geaendert || !istErledigt(geaendert)) return [];
+  const neu = new Map(alt).set(stepId, { ...geaendert, ...patch });
+  const verlauf = verfolgen(run.steps);
+  const folgen: EingangFolge[] = [];
+  for (const s of verlauf.schritte) {
+    const vorgaenger = verlauf.vorgaenger.get(s.id) ?? [];
+    if (s.id === stepId || vorgaenger.length === 0 || !s.eingangIst || wiedereingang(s, verlauf, run.steps)) continue;
+    const gerechnet = (stand: Map<ID, RunStep>) =>
+      spaetestes(vorgaenger.map((id) => stand.get(id)).map((v) => (v && istErledigt(v) ? fertigAm(v) : null)));
+    const eingang = gerechnet(neu);
+    if (!eingang || eingang === s.eingangIst || gerechnet(alt) !== s.eingangIst) continue;
+    neu.set(s.id, { ...s, eingangIst: eingang });
+    folgen.push({
+      stepId: s.id,
+      name: s.name,
+      bisher: s.eingangIst,
+      neu: eingang,
+      istDavor: s.istDatum && s.istDatum < eingang ? s.istDatum : null,
+    });
+  }
+  return folgen;
+}
+
 /**
  * Korrektur (Fehlbedienung) ist möglich, solange kein Nachfolger im Verlauf
  * bzw. Zweig ein Ist hat und keiner nach einem Rücksprung oder einer erneuten

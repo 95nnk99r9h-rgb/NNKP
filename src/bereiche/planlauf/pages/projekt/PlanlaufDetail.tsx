@@ -61,7 +61,7 @@ import {
 import { umbenennungsTexte, vorlageMitProjektnamen } from '../../domain/bestand';
 import { standardAntworten } from '../../domain/workflowGraph';
 import { versandSchrittVor } from '../../domain/email';
-import { wiederOeffnenArt, wiedereingang, type Aenderung, type WiederOeffnenArt } from '../../domain/abschluss';
+import { eingangNachziehen, wiederOeffnenArt, wiedereingang, type Aenderung, type WiederOeffnenArt } from '../../domain/abschluss';
 import { ENTFAELLT_ABGEBROCHEN, sollNachAbbruch } from '../../domain/export';
 import { basisplanFestlegen } from '../../domain/simulation';
 import { freigabeVon, hatFreigabeschritt, terminnachweis } from '../../domain/nachweis';
@@ -177,11 +177,6 @@ function sollVorEingangText(step: Pick<RunStep, 'status' | 'sollDatum' | 'eingan
   const eingang = sollVorEingang(step);
   if (!eingang) return '';
   return `Soll liegt vor dem ${step.eingangIst && eingang <= today() ? '' : 'voraussichtlichen '}Eingang (${formatDate(eingang)})`;
-}
-
-/** Abschluss eines Schritts: das spätere von Ist und Eingang (siehe recalcSollDaten). */
-function fertigAm(s: Pick<RunStep, 'istDatum' | 'eingangIst'>): string | null {
-  return [s.istDatum, s.eingangIst].filter((x): x is string => Boolean(x)).sort().pop() ?? null;
 }
 
 export function PlanlaufDetail({
@@ -1962,21 +1957,13 @@ function SchrittDialog({
           eingangDatum: eingangAenderbar && form.eingangIst ? form.eingangIst : step.eingangDatum,
         })
       : '';
-  // Nachfolger, deren Eingang dem bisherigen Ist entsprach (Rückfrage beim Ändern des Ist)
-  const nachfolgerMitAltemIst =
-    step && erledigt && step.istDatum
-      ? run.steps.filter(
-          (s) => (verlauf.vorgaenger.get(s.id) ?? []).includes(step.id) && s.eingangIst === step.istDatum,
-        )
+  // Berichtigtes Ist bzw. berichtigter Eingang eines erledigten Schritts und die Eingänge, die sich danach richten (Rückfrage)
+  const istNeu = step && erledigt && form.istDatum && form.istDatum !== step.istDatum ? form.istDatum : null;
+  const eingangNeu = step && eingangAenderbar && form.eingangIst && form.eingangIst !== step.eingangIst ? form.eingangIst : null;
+  const folgen =
+    step && (istNeu || eingangNeu)
+      ? eingangNachziehen(run, step.id, { ...(istNeu ? { istDatum: istNeu } : {}), ...(eingangNeu ? { eingangIst: eingangNeu } : {}) })
       : [];
-
-  /** Neuer Eingang eines Nachfolgers: das späteste Ende seiner Vorgänger, mit dem geänderten Schritt. */
-  const neuerEingangFuer = (n: RunStep, ich: Pick<RunStep, 'istDatum' | 'eingangIst'>): string | null =>
-    (verlauf.vorgaenger.get(n.id) ?? [])
-      .map((id) => (id === step?.id ? fertigAm(ich) : fertigAm(run.steps.find((s) => s.id === id) ?? ich)))
-      .filter((x): x is string => Boolean(x))
-      .sort()
-      .pop() ?? null;
 
   /** Frist in Arbeitstagen – unverändert wie gespeichert, `null` bei einer ungültigen Eingabe. */
   const fristTage = step && form.frist === String(step.fristTage) ? step.fristTage : fristLesen(form.frist);
@@ -2052,7 +2039,7 @@ function SchrittDialog({
       versandAnliegen: form.versandAnliegen,
       abweichung: step.abweichung || weichtAb,
     };
-    if (erledigt && form.istDatum !== (step.istDatum ?? '')) patch.istDatum = form.istDatum;
+    if (istNeu) patch.istDatum = istNeu;
     if (erledigt && form.nachweisNummer.trim() !== (step.nachweisNummer ?? '')) {
       patch.nachweisNummer = form.nachweisNummer.trim() || null;
     }
@@ -2061,18 +2048,14 @@ function SchrittDialog({
       const freigabe = form.freigabeDatum && form.freigabeDatum !== (patch.istDatum ?? step.istDatum) ? form.freigabeDatum : undefined;
       if (freigabe !== step.freigabeDatum) patch.freigabeDatum = freigabe;
     }
-    if (eingangAenderbar && form.eingangIst && form.eingangIst !== step.eingangIst) {
-      patch.eingangIst = form.eingangIst;
+    if (eingangNeu) {
+      patch.eingangIst = eingangNeu;
       patch.eingangGeschaetzt = false;
     }
     const aenderungen: Aenderung[] = [{ art: 'step', stepId: step.id, patch }];
     if (mitNachfolgern) {
-      const ich = { istDatum: patch.istDatum ?? step.istDatum, eingangIst: patch.eingangIst ?? step.eingangIst };
-      for (const n of nachfolgerMitAltemIst) {
-        const eingang = neuerEingangFuer(n, ich);
-        if (eingang && eingang !== n.eingangIst) {
-          aenderungen.push({ art: 'step', stepId: n.id, patch: { eingangIst: eingang, eingangGeschaetzt: false } });
-        }
+      for (const f of folgen) {
+        aenderungen.push({ art: 'step', stepId: f.stepId, patch: { eingangIst: f.neu, eingangGeschaetzt: false } });
       }
     }
     aenderungenAnwenden(run.id, aenderungen);
@@ -2177,7 +2160,7 @@ function SchrittDialog({
       einfuegen();
       return;
     }
-    if (erledigt && form.istDatum !== step.istDatum && nachfolgerMitAltemIst.length > 0) {
+    if (folgen.length > 0) {
       setFrage(true);
       return;
     }
@@ -2186,8 +2169,9 @@ function SchrittDialog({
 
   if (stepId && !step) return null;
 
-  if (frage && step) {
-    const n = nachfolgerMitAltemIst.length;
+  if (frage && step && folgen.length > 0) {
+    const n = folgen.length;
+    const eingangSatz = `von ${formatDate(step.eingangIst)} auf ${formatDate(eingangNeu)}`;
     return (
       <Modal
         titel="Eingang der Nachfolger ebenfalls anpassen?"
@@ -2207,13 +2191,25 @@ function SchrittDialog({
           </>
         }
       >
-        <p style={{ margin: 0 }}>
-          Das Ist ändert sich von {formatDate(step.istDatum)} auf {formatDate(form.istDatum)}.{' '}
-          {n === 1 ? 'Der nachfolgende Schritt' : 'Die nachfolgenden Schritte'}{' '}
-          {nachfolgerMitAltemIst.map((s) => `„${s.name}“`).join(', ')} {n === 1 ? 'ging' : 'gingen'} am{' '}
-          {formatDate(step.istDatum)} ein. Soll {n === 1 ? 'sein Eingang' : 'ihr Eingang'} ebenfalls angepasst werden?
-          Davon hängen Fristen und Soll-Termine ab.
-        </p>
+        <div className="stack" style={{ gap: 10 }}>
+          <p style={{ margin: 0 }}>
+            {istNeu
+              ? `Das Ist ändert sich von ${formatDate(step.istDatum)} auf ${formatDate(istNeu)}${eingangNeu ? `, der Eingang ${eingangSatz}` : ''}.`
+              : `Der Eingang ändert sich ${eingangSatz}.`}{' '}
+            Danach richtet sich der Eingang von {n} nachfolgenden {n === 1 ? 'Schritt' : 'Schritten'}:
+          </p>
+          <ul className="pli-liste">
+            {folgen.map((f) => (
+              <li key={f.stepId}>
+                „{f.name}“: {formatDate(f.bisher)} → {formatDate(f.neu)}
+                {f.istDavor ? ` – sein Ist (${formatDate(f.istDavor)}) liegt dann davor` : ''}
+              </li>
+            ))}
+          </ul>
+          <p style={{ margin: 0 }}>
+            {n === 1 ? 'Soll er' : 'Sollen sie'} ebenfalls angepasst werden? Davon hängen Fristen und Soll-Termine ab.
+          </p>
+        </div>
       </Modal>
     );
   }
