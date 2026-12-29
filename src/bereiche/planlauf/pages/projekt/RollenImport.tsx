@@ -41,7 +41,9 @@
  * stehen (`kopfzeileFinden`), nicht erkannte nennt die Vorschau, „Spalten
  * zuordnen …“ ordnet sie von Hand zu (gemerkt je Projekt,
  * `Project.importSpalten.funktionen`). Die Anschrift darf statt in Straße,
- * Nr., PLZ und Ort auch ganz in einer Spalte „Anschrift“ stehen.
+ * Nr., PLZ und Ort auch ganz in einer Spalte „Anschrift“ stehen. Zeilen ohne
+ * Namen werden nicht übernommen – die Vorschau nennt sie mit ihrer Nummer
+ * (`UebersprungeneZeilen`).
  */
 import { useMemo, useRef, useState } from 'react';
 import {
@@ -91,6 +93,7 @@ import { useToast } from '../../../../shared/toast';
 import { Callout, Modal, Select, alsKnopf } from '../../../../shared/ui';
 import { Icon } from '../../../../shared/icons';
 import { SpaltenZuordnen } from '../../components/SpaltenZuordnen';
+import { UebersprungeneZeilen, angabeDerZeile } from '../../components/UebersprungeneZeilen';
 import { FunktionsAuswahl, type FunktionsWahl } from '../../components/FunktionsAuswahl';
 
 /**
@@ -353,7 +356,7 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
       // Personen, für die eine frühere Zeile der Datei schon eine vollständige Anschrift nennt
       const anschriftGenannt = new Set<string>();
 
-      // Zeilen ohne Namen entfallen – vor der Buchführung über neue Gewerke, Funktionen und Seiten: Nennt eine
+      // Zeilen ohne Namen entfallen (die Vorschau nennt sie, `ohneNamen`) – vor der Buchführung über neue Gewerke, Funktionen und Seiten: Nennt eine
       // solche Zeile ein Gewerk oder eine Funktion zuerst, gälte die Zeile mit Namen sonst nicht mehr als erste
       // Nennung, und das Gewerk würde nicht angelegt.
       const mitName = zeilen.filter((zeile) => wert(zeile, 'nachname'));
@@ -744,6 +747,21 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
 
   // Personen, bei denen nur E-Mail oder nur Name eine bekannte trifft – je Person einmal, auch bei mehreren Zeilen
   const faelle = new Set(vorschau.flatMap((v) => (v.fall ? [v.fall.schluessel] : []))).size;
+  // Zeilen ohne Namen – `berechnen` lässt sie weg, die Vorschau nennt sie mit ihrer Nummer in der Datei
+  const ohneNamen =
+    roh && tabelle
+      ? roh.zeilen.flatMap((zeile, i) => {
+          const wert = (feld: string) => (roh.spalten[feld] !== undefined ? (zeile[roh.spalten[feld]] ?? '').trim() : '');
+          if (wert('nachname')) return [];
+          const funktion = [wert('funktion'), wert('gewerk')].filter(Boolean).join(' ');
+          return [
+            {
+              nummer: zeilenNummer(tabelle, tabelle.kopfIndex + 1 + i),
+              angabe: angabeDerZeile(zeile, [funktion, wert('vorname'), wert('firma'), wert('email')]),
+            },
+          ];
+        })
+      : [];
   const mitHinweis = vorschau.filter((v) => v.hinweis).length;
   const ohneWorkflowZeilen = vorschau.filter((v) => v.ohneWorkflow).length;
   const neuesGewerkZeilen = vorschau.filter((v) => v.neuesGewerk).length;
@@ -868,6 +886,8 @@ export function RollenImport({ project, onClose }: { project: Project; onClose: 
             onClose={() => setZuordnen(false)}
           />
         ) : null}
+
+        <UebersprungeneZeilen zeilen={ohneNamen} fehlt="Namen" keineUebrig={vorschau.length === 0} />
 
         {vorschau.length === 0 && !fehler ? (
           <Callout icon="i">
