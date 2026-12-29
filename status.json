@@ -1,17 +1,16 @@
 {
- "at": "2026-12-29T19:25:47Z",
+ "at": "2026-12-29T19:28:03Z",
  "runde": 21,
- "phase": "Mergen",
- "stufe": 5,
- "aktiv": [
-  {
-   "name": "chef",
-   "mit": "GitHub",
-   "tut": "Prüfung und Merge",
-   "seit": "2026-12-29T19:25:47Z"
-  }
- ],
+ "phase": "Fertig",
+ "stufe": 0,
+ "aktiv": [],
  "zuletzt": [
+  {
+   "zeit": "2026-12-29T19:28:03Z",
+   "von": "chef",
+   "an": "GitHub",
+   "text": "Runde 21 online"
+  },
   {
    "zeit": "2026-12-29T19:25:47Z",
    "von": "abnahme-nutzer",
@@ -77,13 +76,7 @@
    "von": "Chef",
    "an": "Entwickler",
    "text": "3 Punkte beauftragt"
-  },
-  {
-   "zeit": "2026-12-29T15:24:41Z",
-   "von": "Einstufer",
-   "an": "Chef",
-   "text": "18 Pakete bewertet"
   }
  ],
- "ergebnis": ""
+ "ergebnis": "R21: Import, Fristen online"
 }
