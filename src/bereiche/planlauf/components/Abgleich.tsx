@@ -13,7 +13,8 @@
  * Je Zeile steht, was die Übernahme ändert und was im Bestand verloren ginge.
  * Ist ein Element mit Verlust gewählt oder der Bestand neuer, fragt
  * `VerlustRueckfrage` vor der Übernahme nach (`rueckfrageElemente`) – mit allen
- * Änderungen des Elements und dem Angebot, vorher zu sichern.
+ * Änderungen des Elements und dem Angebot, vorher zu sichern. Die Kurzmeldung
+ * danach nennt auch offene Schritte, die dabei ihre Person verloren haben.
  */
 import { useMemo, useState } from 'react';
 import {
@@ -31,6 +32,7 @@ import {
   type BesetzungsFolge,
 } from '../domain/abgleich';
 import type { ID } from '../domain/types';
+import { neuOhnePerson } from '../domain/zustaendigkeitsMeldung';
 import { exportiereDaten } from '../store/storage';
 import { newId, useStore } from '../store/store';
 import { useToast } from '../../../shared/toast';
@@ -263,6 +265,9 @@ export function AbgleichDialog({
     sichtbar(p.projekt) || p.andereNummer !== null || p.gruppen.some(gruppeSichtbar);
   const nichtsZuZeigen = !abgleich.global.some(gruppeSichtbar) && !abgleich.projekte.some(projektSichtbar);
 
+  // Was der Sicherung fehlt, bleibt: nichts zu übernehmen, aber auch nicht „Keine Unterschiede“
+  const nurBestand = Object.values(abgleich.elemente).filter((e) => e.zustand === 'nur_bestand').length;
+
   const umschalten = (schluessel: string, an: boolean) => {
     setFehler([]);
     setGewaehlt((g) => {
@@ -337,7 +342,10 @@ export function AbgleichDialog({
     if (probe.mitgenommen) teile.push(`${probe.mitgenommen} als Abhängigkeit mitgenommen`);
     if (probe.kopien) teile.push(anzahl(probe.kopien, 'Projekt als Kopie', 'Projekte als Kopie'));
     if (probe.beendet) teile.push(`${anzahl(probe.beendet, 'Planlauf', 'Planläufe')} durch die Sicherung ersetzt`);
-    toast(`Abgleich übernommen – ${teile.join(', ')}.`);
+    const ohne = neuOhnePerson(data, probe.daten);
+    toast(
+      `Abgleich übernommen – ${teile.join(', ')}${ohne ? `; ${anzahl(ohne, 'offener Schritt', 'offene Schritte')} jetzt ohne zuständige Person` : ''}.`,
+    );
     onClose();
     onUebernommen?.();
   };
@@ -529,7 +537,11 @@ export function AbgleichDialog({
             Nur Unterschiede
           </label>
           <span className="ab-zahl">
-            {abgleich.unterschiede === 0 ? 'Keine Unterschiede' : anzahl(abgleich.unterschiede, 'Unterschied', 'Unterschiede')}
+            {abgleich.unterschiede
+              ? anzahl(abgleich.unterschiede, 'Unterschied', 'Unterschiede')
+              : nurBestand
+                ? `${anzahl(nurBestand, 'Element', 'Elemente')} nur im Bestand`
+                : 'Keine Unterschiede'}
           </span>
           <span className="spacer" />
           <button type="button" className="btn btn-sm btn-outline" onClick={() => setGewaehlt(new Set(vorbelegung(abgleich)))}>
@@ -564,8 +576,12 @@ export function AbgleichDialog({
         {nichtsZuZeigen ? (
           <EmptyState
             icon="check"
-            titel="Keine Unterschiede"
-            text="Die Sicherung enthält nichts, was vom Bestand in diesem Browser abweicht."
+            titel={nurBestand ? 'Nichts zu übernehmen' : 'Keine Unterschiede'}
+            text={
+              nurBestand
+                ? `${nurBestand === 1 ? '1 Element gibt es nur im Bestand – es bleibt' : `${nurBestand} Elemente gibt es nur im Bestand – sie bleiben`} unverändert. Zum Ansehen „Nur Unterschiede“ ausschalten.`
+                : 'Die Sicherung enthält nichts, was vom Bestand in diesem Browser abweicht.'
+            }
           />
         ) : (
           <>

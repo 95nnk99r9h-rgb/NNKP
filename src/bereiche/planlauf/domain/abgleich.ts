@@ -45,7 +45,7 @@
 import { artText } from '../../../gemeinsam/funktionskatalog';
 import { formatDate } from '../../../shared/dates';
 import { istErledigt } from './ablauf';
-import { kontaktName } from './engine';
+import { kontaktName, rolleFuerSchritt } from './engine';
 import { eintragBeginn, freieTageGliedern } from './feiertage';
 import { regelnVon } from './mailRegeln';
 import { pflichtenheftAufbereiten } from './pflichtenheft';
@@ -1888,6 +1888,8 @@ function ermitteln(bestand: AppData, sicherungRoh: AppData, getrennt: ReadonlySe
     ];
   }
 
+  umbenannteFunktionenHinweisen(elemente, bestand, s, sEinheiten);
+
   // Abhängigkeiten aus der Tabelle der Verweisfelder
   const sEinheitVonDoc = new Map<ID, ID>();
   for (const [id, e] of sEinheiten) for (const d of e.docs) sEinheitVonDoc.set(d.id, id);
@@ -1952,6 +1954,46 @@ function ermitteln(bestand: AppData, sicherungRoh: AppData, getrennt: ReadonlySe
     bEinheiten,
     sEinheiten,
   };
+}
+
+/**
+ * Schritte nennen ihre Funktion nur beim Namen. Heißt eine Funktion in der
+ * Sicherung anders als im Bestand, passen die Planläufe der Sicherung mit offenen
+ * Schritten dieses Namens nur zusammen mit ihr: Beide Elemente nennen einander als
+ * Hinweis. Mitgenommen wird nichts – die Auswahl bleibt bei der Person am Dialog.
+ */
+function umbenannteFunktionenHinweisen(elemente: Record<string, AbgleichElement>, bestand: AppData, s: AppData, sEinheiten: Map<ID, Einheit>) {
+  const bisher = new Map(bestand.roles.map((r) => [r.id, r]));
+  const umbenannt = new Map(s.roles.filter((r) => bisher.has(r.id) && norm(bisher.get(r.id)!.name) !== norm(r.name)).map((r) => [r.id, r]));
+  if (umbenannt.size === 0) return;
+  /** Funktion → Bezeichnungen der Einträge, die sie unter dem Namen der Sicherung nennen. */
+  const genanntVon = new Map<ID, string[]>();
+  for (const [id, einheit] of sEinheiten) {
+    const e = elemente[schluessel('eintrag', id)];
+    if (!e?.waehlbar) continue;
+    const rollen = s.roles.filter((r) => r.projectId === einheit.oben.projectId);
+    const gewerkVon = new Map(einheit.docs.map((x) => [x.id, x.gewerk]));
+    const genannt = new Set<ID>();
+    for (const run of einheit.runs) {
+      if (run.status !== 'laufend' || !istAktuellerLauf(run)) continue;
+      for (const st of run.steps) {
+        const rolle = istErledigt(st) ? undefined : rolleFuerSchritt(rollen, st.roleName, gewerkVon.get(run.documentId) ?? '');
+        if (rolle && umbenannt.has(rolle.id)) genannt.add(rolle.id);
+      }
+    }
+    for (const roleId of genannt) {
+      const rolle = umbenannt.get(roleId)!;
+      genanntVon.set(roleId, [...(genanntVon.get(roleId) ?? []), e.bezeichnung]);
+      e.hinweise.push(
+        `Nennt die Funktion „${funktionsName(rolle)}“, die im Bestand „${funktionsName(bisher.get(roleId)!)}“ heißt – bitte beide zusammen übernehmen, sonst kann offenen Schritten die zuständige Person fehlen.`,
+      );
+    }
+  }
+  for (const [roleId, namen] of genanntVon) {
+    elemente[schluessel('funktion', roleId)]?.hinweise.push(
+      `Heißt im Bestand „${funktionsName(bisher.get(roleId)!)}“. Den Namen der Sicherung ${namen.length === 1 ? 'nennt' : 'nennen'} ${namenListe(namen)} – bitte zusammen übernehmen, sonst kann offenen Schritten die zuständige Person fehlen.`,
+    );
+  }
 }
 
 /**
