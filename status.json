@@ -1,5 +1,5 @@
 {
- "at": "2026-12-29T11:49:36Z",
+ "at": "2026-12-29T14:13:36Z",
  "runde": 19,
  "phase": "Umsetzen",
  "stufe": 3,
@@ -7,17 +7,17 @@
   {
    "name": "Entwickler",
    "mit": "Chef",
-   "tut": "Abgleich, Terminmatrix",
-   "seit": "2026-12-29T11:49:36Z"
-  },
-  {
-   "name": "Chef",
-   "mit": "Entwickler",
-   "tut": "steuert Runde 19",
+   "tut": "Nr. 148, 150, 149",
    "seit": "2026-12-29T11:49:36Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-29T14:13:36Z",
+   "von": "Chef",
+   "an": "Entwickler",
+   "text": "Weiter nach Pause"
+  },
   {
    "zeit": "2026-12-29T11:49:36Z",
    "von": "Chef",
@@ -83,13 +83,7 @@
    "von": "Chef",
    "an": "Abnahme Code",
    "text": "Diff prüfen"
-  },
-  {
-   "zeit": "2026-12-29T10:07:51Z",
-   "von": "Entwickler schwer",
-   "an": "Chef",
-   "text": "Abgleich fertig"
   }
  ],
- "ergebnis": "R18: Alles ersetzen online"
+ "ergebnis": ""
 }
