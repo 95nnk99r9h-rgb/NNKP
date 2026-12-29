@@ -1,17 +1,29 @@
 {
- "at": "2026-12-29T15:19:49Z",
+ "at": "2026-12-29T15:24:41Z",
  "runde": 20,
- "phase": "Einstufen",
- "stufe": 3,
+ "phase": "Umsetzen",
+ "stufe": 4,
  "aktiv": [
   {
-   "name": "Einstufer",
+   "name": "Entwickler",
    "mit": "Chef",
-   "tut": "stuft Befunde ein",
-   "seit": "2026-12-29T15:19:49Z"
+   "tut": "Nr. 165, 166 und 1",
+   "seit": "2026-12-29T15:24:41Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-29T15:24:41Z",
+   "von": "Chef",
+   "an": "Entwickler",
+   "text": "3 Punkte beauftragt"
+  },
+  {
+   "zeit": "2026-12-29T15:24:41Z",
+   "von": "Einstufer",
+   "an": "Chef",
+   "text": "18 Pakete bewertet"
+  },
   {
    "zeit": "2026-12-29T15:19:49Z",
    "von": "Prüfer",
@@ -71,18 +83,6 @@
    "von": "Entwickler",
    "an": "Chef",
    "text": "3 Punkte umgesetzt"
-  },
-  {
-   "zeit": "2026-12-29T14:13:36Z",
-   "von": "Chef",
-   "an": "Entwickler",
-   "text": "Weiter nach Pause"
-  },
-  {
-   "zeit": "2026-12-29T11:49:36Z",
-   "von": "Chef",
-   "an": "Entwickler",
-   "text": "Runde 19 gestartet"
   }
  ],
  "ergebnis": ""
