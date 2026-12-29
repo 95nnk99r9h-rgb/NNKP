@@ -11,9 +11,11 @@
  * Gezählt wird, was danach bei einer anderen Person liegt – auch ein Schritt,
  * der vorher niemanden hatte; ein Schritt eines neuen Laufs ohne Gegenstück
  * nur, wenn er eine Person hat. Nach einem Neustart nennt die Meldung dazu
- * alle offenen Schritte ohne Person (`zustaendigkeitNachNeustart`).
+ * alle offenen Schritte ohne Person (`zustaendigkeitNachNeustart`). Nach einem
+ * Abgleich zählt `neuOhnePerson`, wie viele ihre Person verloren haben.
  */
 import { istErledigt } from './ablauf';
+import { schritteOhneZustaendige } from './besetzung';
 import { kontaktName, zustaendigkeitenNachziehen } from './engine';
 import { schritteOhnePerson } from './planlisteImport';
 import { istAktuellerLauf, type AppData, type Contact, type ID, type PlanRun, type RunStep } from './types';
@@ -117,6 +119,39 @@ export function zustaendigkeitNachNeustart(daten: AppData, neu: readonly { bishe
   ]
     .filter(Boolean)
     .join('; ');
+}
+
+/**
+ * Offene Schritte, die nach der Änderung niemanden mehr haben, vorher aber eine
+ * Person hatten – für die Kurzmeldung nach einem Abgleich. Was eine Lücke ist, sagt
+ * für beide Stände allein `schritteOhneZustaendige`; verglichen wird wie in
+ * `laufVergleiche` (ein neuer Lauf gegen den bisherigen seines Eintrags).
+ */
+export function neuOhnePerson(vorher: AppData, nachher: AppData): number {
+  const luecken = (d: AppData) => new Map(d.projects.flatMap((p) => [...schritteOhneZustaendige(d, p.id)]));
+  const danach = luecken(nachher);
+  if (danach.size === 0) return 0;
+  const davor = luecken(vorher);
+  const bisher = new Map(vorher.runs.map((r) => [r.id, r]));
+  const dokument = new Map(nachher.runs.map((r) => [r.id, r.documentId]));
+  const name = (s: RunStep) => s.name.trim().toLowerCase();
+  let anzahl = 0;
+  for (const [runId, schritte] of danach) {
+    const gleich = bisher.get(runId);
+    const lauf = gleich ?? vorher.runs.find((r) => r.documentId === dokument.get(runId) && istAktuellerLauf(r));
+    if (!lauf) continue;
+    const schonOhne = new Set(davor.get(lauf.id)?.map((x) => x.step.id));
+    const schluessel = gleich ? (s: RunStep) => s.id : name;
+    // Jeder Schritt mit Person zählt einmal – auch von mehreren gleichnamigen
+    const mitPerson = lauf.steps.filter((s) => s.contactId && !schonOhne.has(s.id)).map(schluessel);
+    for (const { step } of schritte) {
+      const i = mitPerson.indexOf(schluessel(step));
+      if (i < 0) continue;
+      mitPerson.splice(i, 1);
+      anzahl++;
+    }
+  }
+  return anzahl;
 }
 
 /**

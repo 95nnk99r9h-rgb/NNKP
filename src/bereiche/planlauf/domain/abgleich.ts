@@ -12,7 +12,8 @@
  * Eingabefelder – berechnete Termine, automatisch gesetzte Zuständigkeiten und
  * das Protokoll nicht. Fachliche Zuordnung: Funktionen über Projekt, Name und
  * Gewerk; eigene Kontakte (`eigen`) der Sicherung werden nie übernommen, ihre
- * Verweise zeigen auf den eigenen Kontakt im Bestand; Einträge gleicher
+ * Verweise zeigen auf den eigenen Kontakt im Bestand (Ausnahme: die Kopie eines
+ * nicht markierten Projekts, `kontakteDerKopie`); Einträge gleicher
  * Codierung mit anderer Kennung gelten als „vermutlich dasselbe“.
  *
  * `abgleichAnwenden` übernimmt die gewählten Elemente samt Abhängigkeiten
@@ -45,7 +46,7 @@
 import { artText } from '../../../gemeinsam/funktionskatalog';
 import { formatDate } from '../../../shared/dates';
 import { istErledigt } from './ablauf';
-import { kontaktName } from './engine';
+import { eigeneKontakteSichern, kontaktName, rolleFuerSchritt } from './engine';
 import { eintragBeginn, freieTageGliedern } from './feiertage';
 import { regelnVon } from './mailRegeln';
 import { pflichtenheftAufbereiten } from './pflichtenheft';
@@ -55,6 +56,7 @@ import {
   DOCUMENT_KIND_LABEL,
   GESCHAEFTSBEREICHE,
   NACHWEIS_LABEL,
+  STANDARD_BEARBEITER,
   PLANLAUF_MODUS_LABEL,
   RUN_STATUS_LABEL,
   SEITE_LABEL,
@@ -1765,7 +1767,7 @@ function ermitteln(bestand: AppData, sicherungRoh: AppData, getrennt: ReadonlySe
       bezeichnung: projekt.bezeichnung,
       projekt,
       andereNummer: andere ? { bestand: bp!.nummer, sicherung: sp!.nummer } : null,
-      kopieHinweise: andere ? kopieHinweise(sicherungRoh, pid) : [],
+      kopieHinweise: andere ? kopieHinweise(sicherungRoh, sp!) : [],
       gruppen: [],
     };
     projekte.push(eintrag);
@@ -1888,6 +1890,8 @@ function ermitteln(bestand: AppData, sicherungRoh: AppData, getrennt: ReadonlySe
     ];
   }
 
+  umbenannteFunktionenHinweisen(elemente, bestand, s, sEinheiten);
+
   // Abhängigkeiten aus der Tabelle der Verweisfelder
   const sEinheitVonDoc = new Map<ID, ID>();
   for (const [id, e] of sEinheiten) for (const d of e.docs) sEinheitVonDoc.set(d.id, id);
@@ -1952,6 +1956,46 @@ function ermitteln(bestand: AppData, sicherungRoh: AppData, getrennt: ReadonlySe
     bEinheiten,
     sEinheiten,
   };
+}
+
+/**
+ * Schritte nennen ihre Funktion nur beim Namen. Heißt eine Funktion in der
+ * Sicherung anders als im Bestand, passen die Planläufe der Sicherung mit offenen
+ * Schritten dieses Namens nur zusammen mit ihr: Beide Elemente nennen einander als
+ * Hinweis. Mitgenommen wird nichts – die Auswahl bleibt bei der Person am Dialog.
+ */
+function umbenannteFunktionenHinweisen(elemente: Record<string, AbgleichElement>, bestand: AppData, s: AppData, sEinheiten: Map<ID, Einheit>) {
+  const bisher = new Map(bestand.roles.map((r) => [r.id, r]));
+  const umbenannt = new Map(s.roles.filter((r) => bisher.has(r.id) && norm(bisher.get(r.id)!.name) !== norm(r.name)).map((r) => [r.id, r]));
+  if (umbenannt.size === 0) return;
+  /** Funktion → Bezeichnungen der Einträge, die sie unter dem Namen der Sicherung nennen. */
+  const genanntVon = new Map<ID, string[]>();
+  for (const [id, einheit] of sEinheiten) {
+    const e = elemente[schluessel('eintrag', id)];
+    if (!e?.waehlbar) continue;
+    const rollen = s.roles.filter((r) => r.projectId === einheit.oben.projectId);
+    const gewerkVon = new Map(einheit.docs.map((x) => [x.id, x.gewerk]));
+    const genannt = new Set<ID>();
+    for (const run of einheit.runs) {
+      if (run.status !== 'laufend' || !istAktuellerLauf(run)) continue;
+      for (const st of run.steps) {
+        const rolle = istErledigt(st) ? undefined : rolleFuerSchritt(rollen, st.roleName, gewerkVon.get(run.documentId) ?? '');
+        if (rolle && umbenannt.has(rolle.id)) genannt.add(rolle.id);
+      }
+    }
+    for (const roleId of genannt) {
+      const rolle = umbenannt.get(roleId)!;
+      genanntVon.set(roleId, [...(genanntVon.get(roleId) ?? []), e.bezeichnung]);
+      e.hinweise.push(
+        `Nennt die Funktion „${funktionsName(rolle)}“, die im Bestand „${funktionsName(bisher.get(roleId)!)}“ heißt – bitte beide zusammen übernehmen, sonst stimmt die Zuständigkeit offener Schritte nicht.`,
+      );
+    }
+  }
+  for (const [roleId, namen] of genanntVon) {
+    elemente[schluessel('funktion', roleId)]?.hinweise.push(
+      `Heißt im Bestand „${funktionsName(bisher.get(roleId)!)}“. Den Namen der Sicherung ${namen.length === 1 ? 'nennt' : 'nennen'} ${namenListe(namen)} – bitte zusammen übernehmen, sonst stimmt die Zuständigkeit offener Schritte nicht.`,
+    );
+  }
 }
 
 /**
@@ -2090,6 +2134,52 @@ function einheitUebernehmen(d: AppData, b: Einheit | undefined, s: Einheit, v: V
   return { daten: { ...d, documents, runs }, beendet };
 }
 
+/**
+ * Pflichtenheft einer Projektkopie: Anlagen und gewählte Personen verweisen auf
+ * die Kennungen der Kopie (`ids`: alt → neu), ebenso die Schlüssel im Stand der
+ * letzten Ausgabe und im Stand davor (`wf:<Workflow>`, `ap:<Abschnitt>|<Person>`)
+ * – sonst hielte der Änderungsindex jede für entfallen. Die Prüfsummen bleiben:
+ * Schritte und Angaben der Personen sind in der Kopie dieselben. `vorher`: wer in
+ * der Sicherung der eigene Kontakt war und in der Kopie eine gewöhnliche Person ist
+ * – das Kapitel Planlaufmanagement nennt sie nur noch, wenn sie dort gewählt ist.
+ */
+function pflichtenheftMitKennungen(ph: Pflichtenheft, ids: ReadonlyMap<ID, ID>, vorher: ID | null): Pflichtenheft {
+  const umhaengen = <S extends Pflichtenheft['stand'] | undefined>(stand: S): S =>
+    stand
+      ? (Object.fromEntries(
+          Object.entries(stand).map(([k, eintrag]) => {
+            const ab = k.startsWith('wf:') ? 3 : k.startsWith('ap:') ? k.lastIndexOf('|') + 1 : k.length;
+            return [k.slice(0, ab) + (ids.get(k.slice(ab)) ?? k.slice(ab)), eintrag];
+          }),
+        ) as S)
+      : stand;
+  return {
+    ...ph,
+    abschnitte: ph.abschnitte.map((a) => ({
+      ...a,
+      kontaktIds: [...(vorher && a.art === 'plm' ? [vorher] : []), ...a.kontaktIds.filter((id) => id !== vorher)].map((id) => ids.get(id) ?? id),
+    })),
+    workflows: ph.workflows.map((w) => ({ ...w, workflowId: ids.get(w.workflowId) ?? w.workflowId })),
+    ausgaben: ph.ausgaben.map((a) => (a.standVorher ? { ...a, standVorher: umhaengen(a.standVorher) } : a)),
+    stand: umhaengen(ph.stand),
+  };
+}
+
+/**
+ * Kontakte der Sicherung, die eine Projektkopie mitnimmt. Im markierten Projekt
+ * ohne den eigenen – dort führt KaPlan die angemeldete Person
+ * (`eigeneKontakteSichern`). Im nicht markierten legte ihn niemand an, deshalb
+ * geht er mit.
+ */
+const kontakteDerKopie = (sicherung: AppData, p: Project): Contact[] =>
+  sicherung.contacts.filter((c) => c.projectId === p.id && !(c.eigen && p.markiert));
+
+/** Trägt der Kontakt den Namen, der unter „Angemeldet als“ steht? */
+const istAngemeldet = (c: Contact, d: AppData): boolean => {
+  const name = (n: string) => norm(n).replace(/\s+/g, ' ');
+  return name(`${c.vorname} ${c.nachname}`) === name(d.bearbeiter?.name || STANDARD_BEARBEITER);
+};
+
 /** Übernimmt ein Projekt der Sicherung samt Inhalt mit neuen Kennungen. */
 function projektKopieren(d: AppData, sicherung: AppData, pid: ID, neueId: (prefix: string) => ID, v: Vermerk): AppData {
   const p = sicherung.projects.find((x) => x.id === pid);
@@ -2104,8 +2194,9 @@ function projektKopieren(d: AppData, sicherung: AppData, pid: ID, neueId: (prefi
   const imProjekt = <T extends { projectId: ID | null }>(x: T) => x.projectId === pid;
   const roles = sicherung.roles.filter(imProjekt).map((r) => ({ ...r, id: neu(r.id, 'rol'), projectId: projektId }));
   // Eine Funktion hat genau eine Person – ist sie in der Sicherung doppelt besetzt, bleibt die dort zuständige
-  const contacts = einfachBesetzt(sicherung.contacts.filter((c) => imProjekt(c) && !c.eigen))
-    .map((c) => ({ ...c, id: neu(c.id, 'con'), projectId: projektId }))
+  // Der eigene Kontakt der Sicherung bleibt es nur, wenn hier dieselbe Person angemeldet ist
+  const contacts = einfachBesetzt(kontakteDerKopie(sicherung, p))
+    .map((c) => ({ ...c, id: neu(c.id, 'con'), projectId: projektId, eigen: c.eigen && istAngemeldet(c, d) }))
     .map((c) => ({ ...c, zuordnungen: c.zuordnungen.map((z) => ({ ...z, roleId: ids.get(z.roleId) ?? z.roleId })) }));
   const templates = sicherung.templates.filter(imProjekt).map((t) => ({ ...t, id: neu(t.id, 'tpl'), projectId: projektId }));
   const docs = sicherung.documents.filter(imProjekt);
@@ -2117,7 +2208,7 @@ function projektKopieren(d: AppData, sicherung: AppData, pid: ID, neueId: (prefi
     parentId: x.parentId ? (ids.get(x.parentId) ?? null) : null,
     paketId: x.paketId ? (ids.get(x.paketId) ?? null) : null,
   }));
-  // Eigene und unbekannte Kontakte: ohne Verweis (der Name bleibt in Historie und Erinnerungen)
+  // Der eigene Kontakt eines markierten Projekts und unbekannte: ohne Verweis (der Name bleibt in Historie und Erinnerungen)
   const kontakt = (id: ID | null) => (id === null ? null : (ids.get(id) ?? null));
   const runs = sicherung.runs.filter(imProjekt).map((r) => ({
     ...r,
@@ -2133,7 +2224,7 @@ function projektKopieren(d: AppData, sicherung: AppData, pid: ID, neueId: (prefi
     })),
     protokoll: [...r.protokoll, protokollEintrag(v, `Aus ${v.quelle} übernommen (als Kopie des Projekts)`)],
   }));
-  return {
+  const daten: AppData = {
     ...d,
     projects: [...d.projects, { ...p, id: projektId }],
     roles: [...d.roles, ...roles],
@@ -2142,6 +2233,16 @@ function projektKopieren(d: AppData, sicherung: AppData, pid: ID, neueId: (prefi
     documents: [...d.documents, ...documents],
     runs: [...d.runs, ...runs],
   };
+  // Den eigenen Kontakt bekäme ein markiertes Projekt ohnehin mit der Übernahme – hier schon, damit das
+  // Pflichtenheft ihn unter seiner neuen Kennung kennt
+  const kopie = eigeneKontakteSichern(daten, neueId);
+  if (!p.pflichtenheft) return kopie;
+  const eigenerAlt = sicherung.contacts.find((c) => imProjekt(c) && c.eigen);
+  const eigenerNeu = kopie.contacts.find((c) => c.projectId === projektId && c.eigen);
+  if (eigenerAlt && eigenerNeu) ids.set(eigenerAlt.id, eigenerNeu.id);
+  const vorher = eigenerAlt && !p.markiert && !eigenerNeu ? eigenerAlt.id : null;
+  const pflichtenheft = pflichtenheftMitKennungen(pflichtenheftAufbereiten(p.pflichtenheft), ids, vorher);
+  return { ...kopie, projects: kopie.projects.map((x) => (x.id === projektId ? { ...x, pflichtenheft } : x)) };
 }
 
 /**
@@ -2303,9 +2404,9 @@ function einfachBesetzt(kontakte: Contact[]): Contact[] {
 }
 
 /** Was „Als Kopie übernehmen“ an doppelt besetzten Funktionen der Sicherung klärt (`einfachBesetzt`). */
-function kopieHinweise(sicherung: AppData, pid: ID): string[] {
+function kopieHinweise(sicherung: AppData, p: Project): string[] {
   const rollen = new Map(sicherung.roles.map((r) => [r.id, r]));
-  return [...besetzungen(sicherung.contacts.filter((c) => c.projectId === pid && !c.eigen))]
+  return [...besetzungen(kontakteDerKopie(sicherung, p))]
     .filter(([roleId, personen]) => personen.length > 1 && rollen.has(roleId))
     .map(
       ([roleId, [erste, ...weitere]]) =>

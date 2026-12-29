@@ -16,8 +16,11 @@
  * Schritt, den die Läufe davor nicht kennen, steht hinter dem Schritt, der im
  * Verlauf vor ihm kommt.
  *
- * Zelle: erledigter Schritt = Ist-Datum (Excel-Datum), offener = Soll-Datum mit
- * dem Zusatz „(Soll)“, übersprungen bzw. nicht im Verlauf = leer. Kommt ein
+ * Zelle: erledigter Schritt = Ist-Datum, offener = Soll-Datum mit dem Zusatz
+ * „(Soll)“, übersprungen bzw. nicht im Verlauf = leer. Beides sind Excel-Daten
+ * – der Zusatz steckt im Zahlenformat (`SOLL_FORMAT`), damit eine Spalte sich
+ * nach Datum ordnen und filtern lässt. Ein überfälliger Schritt steht rot wie
+ * die Frist der Kurzfassung (`ampelFuerSchritt`: nur anstehende). Kommt ein
  * Name in einem Verlauf mehrfach vor, gilt der letzte Schritt mit einem Datum –
  * in verschiedenen Zweigen desselben Blocks, die nebeneinander laufen, geht
  * dagegen der offene dem erledigten vor (`geltenderTermin`).
@@ -28,7 +31,8 @@
  */
 import { formatDate, today } from '../../../shared/dates';
 import { spalte, type Blatt, type Stil, type Zelle } from '../../../shared/xlsx';
-import { pfad } from './engine';
+import { aktuelleSchritte } from './ablauf';
+import { ampelFuerSchritt, pfad } from './engine';
 import { prognoseNachVerlauf, type Ausfuehrung } from './simulation';
 import { EXCEL, berichtBilden, paketDerZeile, projektKopf, type BerichtZeile } from './export';
 import {
@@ -42,9 +46,13 @@ import {
   type Project,
   type RunStep,
 } from './types';
+import { vorlaufVon } from './zaehlweise';
 
 /** Kennspalten wie in der Excel-Kurzfassung. */
 const KENN_KOPF = ['Planpaket', 'Plancode', 'Index/Ausgabe', 'Titel', 'Gewerk'];
+
+/** Zahlenformat eines Soll-Termins: „14.01.2027 (Soll)“. */
+const SOLL_FORMAT = 'dd\\.mm\\.yyyy "(Soll)"';
 
 /** Eine Schrittspalte: erkannt am Namen ohne Groß-/Kleinschreibung. */
 interface SchrittSpalte {
@@ -130,6 +138,7 @@ interface Termin {
   art: 'erledigt' | 'offen' | 'prognose';
   datum: ISODate;
   parallel: Parallel | null;
+  ueberfaellig?: boolean;
 }
 
 /** Termin eines Schritts im Verlauf; übersprungen bzw. ohne Datum null. */
@@ -161,9 +170,10 @@ function geltenderTermin(termine: Termin[]): Termin {
   return letzter;
 }
 
-/** Zelle eines Termins: Ist als Excel-Datum, sonst „TT.MM.JJJJ (Soll)“. */
-function terminZelle({ art, datum }: Termin, stil: Stil): Zelle {
-  return art === 'erledigt' ? { wert: datum, datum: true, stil } : { wert: `${formatDate(datum)} (Soll)`, stil };
+/** Zelle eines Termins als Excel-Datum: Ist „TT.MM.JJJJ“, sonst „TT.MM.JJJJ (Soll)“ – überfällig rot. */
+function terminZelle({ art, datum, ueberfaellig }: Termin, grund: Stil): Zelle {
+  const stil = art === 'erledigt' ? grund : { ...(ueberfaellig ? EXCEL.ueberfaellig : grund), zahlenformat: SOLL_FORMAT };
+  return { wert: datum, datum: true, stil };
 }
 
 /**
@@ -175,6 +185,7 @@ export function terminmatrixBlatt(data: AppData, project: Project, auswahl?: Set
   const { spalten, zeilen: inhalt, weiter: weiterVon } = terminmatrixBilden(data, project, auswahl);
   const kopf = [...KENN_KOPF, ...spalten.map((s) => s.titel)];
   const letzte = spalte(kopf.length - 1);
+  const vorlauf = vorlaufVon(project);
 
   const zeileVon = ({ zeile, run }: MatrixZeile): Zelle[] => {
     const grund: Stil = run.status === 'abgeschlossen' ? EXCEL.abgeschlossen : EXCEL.laufend;
@@ -185,7 +196,11 @@ export function terminmatrixBlatt(data: AppData, project: Project, auswahl?: Set
       const schluessel = schrittSchluessel(name);
       termine.set(schluessel, [...(termine.get(schluessel) ?? []), termin]);
     };
-    for (const s of pfad(run.steps)) merken(s.name, terminVon(s));
+    const anstehend = new Set(run.status === 'laufend' ? aktuelleSchritte(run).map((s) => s.id) : []);
+    for (const s of pfad(run.steps)) {
+      const termin = terminVon(s);
+      merken(s.name, termin && { ...termin, ueberfaellig: ampelFuerSchritt(s, vorlauf, anstehend.has(s.id)) === 'ueberfaellig' });
+    }
     // Nach einem Rücksprung: der weitere Weg mit dem voraussichtlichen Soll
     for (const a of weiterVon.get(run.id) ?? []) merken(a.name, { art: 'prognose', datum: a.soll, parallel: a.parallel });
     const zelle = (wert: string | null | undefined): Zelle => ({ wert, stil: grund });
@@ -208,7 +223,7 @@ export function terminmatrixBlatt(data: AppData, project: Project, auswahl?: Set
     [{ wert: projektKopf(project), stil: EXCEL.titel }],
     [
       {
-        wert: `Stand: ${formatDate(today())} · erledigte Schritte mit Ist-Datum, offene mit Soll-Datum „(Soll)“, übersprungene leer · gleichnamige Schritte paralleler Zweige: der offene zählt vor dem erledigten`,
+        wert: `Stand: ${formatDate(today())} · erledigte Schritte mit Ist-Datum, offene mit Soll-Datum „(Soll)“, überfällige rot, übersprungene leer · gleichnamige Schritte paralleler Zweige: der offene zählt vor dem erledigten`,
         stil: EXCEL.stand,
       },
     ],

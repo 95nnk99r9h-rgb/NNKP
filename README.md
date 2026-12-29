@@ -1917,15 +1917,17 @@ ein Filter gesetzt, sind die gezeigten Einträge vorgewählt. Vier Umfänge (Seg
 * **Terminmatrix** – nur Excel (*PDF* ist gesperrt: „Die Terminmatrix gibt es nur als Excel.“): je
   Plan bzw. Eintrag mit aktuellem Planlauf eine Zeile mit *Planpaket*, *Plancode*, *Index/Ausgabe*,
   *Titel* und *Gewerk*, je Schritt eine Spalte – erledigte Schritte mit dem Ist-Datum, offene mit
-  dem Soll-Datum und „(Soll)“, übersprungene leer; nach einem Rücksprung (siehe Langfassung) auch der
-  weitere Weg mit dem voraussichtlichen Soll. Die Zeilen sind gewählt und gegliedert wie die
+  dem Soll-Datum und „(Soll)“, überfällige rot wie in der Kurzfassung, übersprungene leer; nach einem
+  Rücksprung (siehe Langfassung) auch der weitere Weg mit dem voraussichtlichen Soll. Auch die
+  Soll-Termine sind echte Excel-Daten – „(Soll)“ steckt im Zahlenformat –, eine Spalte lässt sich also
+  nach Datum ordnen und filtern. Die Zeilen sind gewählt und gegliedert wie die
   Kurzfassung, laufende zuerst, abgeschlossene unter **Abgeschlossen (n)**; abgebrochene Planläufe
   fehlen, mitlaufende Pläne zeigen die Termine ihres Verzeichnisses. Die Spalten folgen dem ersten
   Auftreten der Schritte im Verlauf, gleichnamige teilen eine Spalte; stehen sie in parallelen Zweigen,
   zählt der noch offene vor dem erledigten (mehrere offene: das früheste Soll). Blatt *Terminmatrix* mit dem
   Projekt in A1 und in A2 „Stand: TT.MM.JJJJ · erledigte Schritte mit Ist-Datum, offene mit
-  Soll-Datum „(Soll)“, übersprungene leer · gleichnamige Schritte paralleler Zweige: der offene zählt vor
-  dem erledigten“; Dateiname „Planlauf-Terminmatrix-<Projekt>-<Datum>“
+  Soll-Datum „(Soll)“, überfällige rot, übersprungene leer · gleichnamige Schritte paralleler Zweige: der
+  offene zählt vor dem erledigten“; Dateiname „Planlauf-Terminmatrix-<Projekt>-<Datum>“
   (`domain/terminmatrix.ts`).
 
 Kurzfassung, Langfassung und Chronik jeweils als **Excel** (.xlsx, ohne zusätzliche
@@ -2026,11 +2028,20 @@ vorgewählt, wenn der Plan dadurch allein eingeordnet wird – sein Inhalt und s
 bleiben. **Eine Funktion hat auch nach dem Abgleich genau eine Person:** Nähme eine Person der
 Sicherung jemandem eine Funktion, ist sie nicht vorgewählt; gewählt löst sie die bisherige ab
 („übernimmt „…“ von …“), nur mitgenommen kommt sie ohne die Funktion. Der eigene Kontakt behält seine
-Funktion immer; war eine Funktion im Bestand schon doppelt besetzt, bleibt das stehen.
+Funktion immer; war eine Funktion im Bestand schon doppelt besetzt, bleibt das stehen. **Heißt eine
+Funktion in der Sicherung anders** als im Bestand und nennt ein laufender Planlauf der Sicherung sie an
+offenen Schritten, weisen Funktion und Eintrag aufeinander hin („… bitte zusammen übernehmen, sonst
+stimmt die Zuständigkeit offener Schritte nicht.“); mitgenommen wird nichts von selbst. Verlieren durch
+die Übernahme offene Schritte ihre Person, nennt die Kurzmeldung ihre Zahl („…; 2 offene Schritte jetzt
+ohne zuständige Person.“). Führt nur der Bestand etwas mehr, steht dort **Nichts zu übernehmen** mit der
+Zahl dieser Elemente, „Keine Unterschiede“ nur bei gleichem Stand.
 
 Einträge gleicher
 Codierung mit anderer Kennung gelten als „vermutlich dasselbe“, ein Projekt mit gleicher Kennung und
-anderer Projektnummer lässt sich als Kopie übernehmen. Ein Gewerk, das im Bestand gelöscht wurde
+anderer Projektnummer lässt sich als Kopie übernehmen. Das Pflichtenheft der Kopie verweist auf deren
+eigene Workflows und Personen, der Änderungsindex meldet deshalb nur, was sich wirklich geändert hat.
+Der eigene Kontakt eines nicht markierten Projekts geht mit – als eigener, wenn hier dieselbe Person
+angemeldet ist, sonst als gewöhnliche Person; in einem markierten führt KaPlan ohnehin die angemeldete. Ein Gewerk, das im Bestand gelöscht wurde
 und das Pläne nur noch als Angabe führen, holt der Abgleich nicht von selbst zurück – nur, wenn es
 gewählt wird oder mit dem Übernommenen hereinkommt: mit einer gewählten Funktion, einem neuen
 Eintrag oder einem als Kopie übernommenen Projekt, dessen Funktionen es nennen. Wäre der Stand
@@ -3356,7 +3367,7 @@ src/
         chronik.ts   Umfang „Chronik“ des Exports: Ereignisse eines Zeitraums aus Ausführungen,
                      E-Mails und Änderungsprotokoll (Art der Einträge), Filter, Excel und PDF
         terminmatrix.ts  Umfang „Terminmatrix“ des Exports (nur Excel): je Plan eine Zeile, je
-                     Schritt eine Spalte, Ist bzw. Soll
+                     Schritt eine Spalte, Ist bzw. Soll als Excel-Datum, Überfälliges rot
         importVorlagen.ts  Spalten und Schreibweisen der Excel-Vorlagen
         seed.ts      Funktionen aus dem Funktionskatalog, Standard-Prozessketten und Demodaten
         register.ts  Sicht für das Projektregister und Übernahme von dort
@@ -3380,7 +3391,8 @@ src/
         planlisteAktionen.ts  Sammelaktionen der Planliste als reine Funktionen: Eingang Soll setzen
                      bzw. verschieben, Planverzeichnis zuordnen, nächster Index, wer neu startet
         zustaendigkeitsMeldung.ts  Kurzmeldung, wer nach einer Änderung offene Schritte hat
-                     („2 offene Schritte jetzt bei …“)
+                     („2 offene Schritte jetzt bei …“), nach einem Abgleich, wie viele ihre
+                     Person verloren haben
       store/
         storage.ts   Persistenz (localStorage), Migration, Rohkopie vor der Umstellung, Sicherung
         katalogUmstellung.ts  Umstellung eines Bestands auf den Funktionskatalog (Stammdaten 7):
