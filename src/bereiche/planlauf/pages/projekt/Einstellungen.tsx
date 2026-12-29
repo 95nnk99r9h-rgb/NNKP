@@ -4,8 +4,10 @@
  */
 import { useState } from 'react';
 import { ArchivKnopf, useArchivierbar, useLoeschHinweis } from '../../../../gemeinsam/ProjektBereiche';
-import { type Project } from '../../domain/types';
+import { eigenstaendigeLaeufe } from '../../domain/engine';
+import type { DocumentKind, ID, Project } from '../../domain/types';
 import type { Route } from '../../lib/router';
+import { exportiereDaten } from '../../store/storage';
 import { useStore } from '../../store/store';
 import { tageEinheit } from '../../domain/zaehlweise';
 import { useToast } from '../../../../shared/toast';
@@ -17,19 +19,17 @@ import {
   Callout,
   Card,
   CardHeader,
-  ConfirmDialog,
   Field,
+  Modal,
   TextInput,
 } from '../../../../shared/ui';
 import { Icon } from '../../../../shared/icons';
 
 export function Einstellungen({ project, navigate }: { project: Project; navigate: (r: Route) => void }) {
-  const { updateProject, deleteProject } = useStore();
-  const toast = useToast();
+  const { updateProject } = useStore();
   const [projektDialog, setProjektDialog] = useState(false);
   const [loeschen, setLoeschen] = useState(false);
   const [exportOffen, setExportOffen] = useState(false);
-  const loeschHinweis = useLoeschHinweis('planlauf', project.id);
   // Die Karte steht nur, wenn es etwas zu archivieren gibt (nicht archiviert, dem Register bekannt)
   const archivierbar = useArchivierbar('planlauf', project.id);
 
@@ -158,17 +158,115 @@ export function Einstellungen({ project, navigate }: { project: Project; navigat
       {exportOffen ? <ExportDialog project={project} onClose={() => setExportOffen(false)} /> : null}
       {projektDialog ? <ProjektDialog project={project} onClose={() => setProjektDialog(false)} /> : null}
       {loeschen ? (
-        <ConfirmDialog
-          titel="Projekt löschen?"
-          text={`„${project.name}“ wird mit allen Plänen, Kontakten und Planläufen gelöscht.${loeschHinweis}`}
-          onConfirm={() => {
-            deleteProject(project.id);
-            toast('Projekt gelöscht.');
-            navigate({ view: 'projekte' });
-          }}
+        <ProjektLoeschenDialog
+          project={project}
           onClose={() => setLoeschen(false)}
+          onGeloescht={() => navigate({ view: 'projekte' })}
         />
       ) : null}
     </div>
+  );
+}
+
+/**
+ * Rückfrage „Projekt löschen?“: nennt in Zahlen, was mit dem Projekt entfällt
+ * (Einträge und Planläufe gezählt wie in seinem Reiter „Planläufe“), bietet an,
+ * den Bestand vorher zu sichern, und verweist auf das Archiv – der Hinweis
+ * entfällt, wenn das Projekt schon archiviert ist.
+ */
+function ProjektLoeschenDialog({
+  project,
+  onClose,
+  onGeloescht,
+}: {
+  project: Project;
+  onClose: () => void;
+  onGeloescht: () => void;
+}) {
+  const { data, deleteProject } = useStore();
+  const toast = useToast();
+  const loeschHinweis = useLoeschHinweis('planlauf', project.id);
+  const archivierbar = useArchivierbar('planlauf', project.id);
+
+  const imProjekt = (x: { projectId: ID | null }) => x.projectId === project.id;
+  const eintraege = (art: DocumentKind) => data.documents.filter((d) => imProjekt(d) && d.kind === art).length;
+  const laeufe = eigenstaendigeLaeufe(data.documents, data.runs).filter(imProjekt);
+  const laufend = laeufe.filter((r) => r.status === 'laufend').length;
+  // Der eigene Kontakt zählt nicht – er steht in jedem markierten Projekt
+  const personen = data.contacts.filter((c) => imProjekt(c) && !c.eigen).length;
+  const varianten = data.templates.filter(imProjekt).length;
+  const teil = (n: number, eins: string, mehr: string, zusatz = '') => (n > 0 ? [`${n} ${n === 1 ? eins : mehr}${zusatz}`] : []);
+  const umfang = [
+    ...teil(eintraege('paket'), 'Planpaket', 'Planpakete'),
+    ...teil(eintraege('verzeichnis'), 'Planverzeichnis', 'Planverzeichnisse'),
+    ...teil(eintraege('plan'), 'Plan', 'Pläne'),
+    ...teil(laeufe.length, 'Planlauf', 'Planläufe', laufend > 0 ? `, davon ${laufend} laufend` : ''),
+    ...teil(personen, 'Person', 'Personen'),
+    ...teil(varianten, 'Projektvariante eines Workflows', 'Projektvarianten von Workflows'),
+    ...(project.pflichtenheft ? ['das Pflichtenheft'] : []),
+  ];
+
+  return (
+    <Modal
+      titel="Projekt löschen?"
+      sub={[project.nummer, project.name].filter(Boolean).join(' ')}
+      onClose={onClose}
+      footer={
+        <>
+          <button
+            type="button"
+            className="btn btn-outline"
+            title="Den jetzigen Bestand vorher als JSON sichern"
+            onClick={() => {
+              exportiereDaten(data);
+              toast('Sicherung heruntergeladen.');
+            }}
+          >
+            <Icon name="export" size={14} /> Aktuellen Stand sichern
+          </button>
+          <span className="spacer" />
+          <button type="button" className="btn" onClick={onClose}>
+            Abbrechen
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary btn-rot"
+            onClick={() => {
+              deleteProject(project.id);
+              toast('Projekt gelöscht.');
+              onClose();
+              onGeloescht();
+            }}
+          >
+            <Icon name="loeschen" size={14} /> Projekt löschen
+          </button>
+        </>
+      }
+    >
+      <div className="stack" style={{ gap: 12 }}>
+        {umfang.length > 0 ? (
+          <div>
+            <p>„{project.name}“ wird gelöscht – mit:</p>
+            <ul className="list-disc pl-5 mt-1 flex flex-col gap-0.5">
+              {umfang.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <p>„{project.name}“ wird gelöscht. Es enthält noch keine Einträge und keine Personen.</p>
+        )}
+        <p>
+          <strong>Das lässt sich nicht rückgängig machen.</strong>
+          {loeschHinweis}
+        </p>
+        {archivierbar ? (
+          <Callout icon="i">
+            Soll das Projekt nur aus Übersicht und Seitenleiste verschwinden, genügt „Archivieren“ (Karte „Projekt
+            archivieren“) – es bleibt dann vollständig erhalten und lässt sich zurückholen.
+          </Callout>
+        ) : null}
+      </div>
+    </Modal>
   );
 }

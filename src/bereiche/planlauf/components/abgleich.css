@@ -85,6 +85,27 @@
 .ab-projekt > .callout {
   margin: 6px 0 8px;
 }
+/* „Ganzes Projekt wiederherstellen“: graue Kachel in der Karte des Projekts */
+.ab-wahl.ab-ganzes {
+  display: flex;
+  margin-top: 4px;
+  padding: 10px 12px;
+  border-radius: var(--rund);
+  background: var(--bg-subtle);
+}
+.ab-unvollstaendig {
+  margin-top: 6px;
+  font-size: 12.5px;
+}
+.ab-einzeln {
+  margin-top: 6px;
+}
+.ab-einzeln svg {
+  transition: transform 0.2s var(--ease-koralle);
+}
+.ab-einzeln[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
 .ab-gruppe {
   margin-top: 8px;
 }

@@ -15,6 +15,12 @@
  * `VerlustRueckfrage` vor der Übernahme nach (`rueckfrageElemente`) – mit allen
  * Änderungen des Elements und dem Angebot, vorher zu sichern. Die Kurzmeldung
  * danach nennt auch offene Schritte, die dabei ihre Person verloren haben.
+ *
+ * Ein im Bestand gelöschtes Projekt ist nicht vorgewählt: „Ganzes Projekt
+ * wiederherstellen“ wählt alles auf einmal, die einzelnen Elemente stehen
+ * zugeklappt unter „Einzeln auswählen“. Kommt ein Projekt, das der Bestand nicht
+ * führt, nur teilweise mit, steht dort und in der Fußzeile, was fehlt – die
+ * Abhängigkeiten reichen nur von einem Eintrag zu seinem Projekt, nicht umgekehrt.
  */
 import { useMemo, useState } from 'react';
 import {
@@ -78,6 +84,36 @@ function zuletztText(e: AbgleichElement): string {
 
 /** So viele Sätze zeigt die Zeile eines Elements – alle nennt die Rückfrage. */
 const VERLUST_IN_ZEILE = 5;
+
+/** Elemente eines Projekts nach Gruppen in Worten: „141 Funktionen, 11 Kontakte, 8 Einträge“ – leere Gruppen entfallen. */
+function umfangText(p: AbgleichProjekt, zaehlt: (e: AbgleichElement) => boolean): string {
+  const eins: Record<string, string> = { Funktionen: 'Funktion', Kontakte: 'Kontakt', Workflows: 'Workflow', Einträge: 'Eintrag' };
+  return p.gruppen
+    .map((g) => ({ g, n: g.elemente.filter((e) => e.waehlbar && zaehlt(e)).length }))
+    .filter(({ n }) => n > 0)
+    .map(({ g, n }) => anzahl(n, eins[g.titel] ?? g.titel, g.titel))
+    .join(', ');
+}
+
+/** Kästchen „Ganzes Projekt wiederherstellen“ – ist nur ein Teil gewählt, zeigt es den Zwischenzustand. */
+function GanzesProjekt({ stand, umfang, onChange }: { stand: 'alles' | 'teil' | 'nichts'; umfang: string; onChange: (an: boolean) => void }) {
+  return (
+    <label className="ab-wahl ab-ganzes">
+      <input
+        type="checkbox"
+        ref={(el) => {
+          if (el) el.indeterminate = stand === 'teil';
+        }}
+        checked={stand === 'alles'}
+        onChange={(ev) => onChange(ev.target.checked)}
+      />
+      <span className="ab-name">
+        <strong>Ganzes Projekt wiederherstellen</strong>
+        <span className="ab-zusatz"> · {umfang}</span>
+      </span>
+    </label>
+  );
+}
 
 /** Was im Bestand verloren ginge, als Liste. */
 function VerlustListe({ verlust, hoechstens = Infinity }: { verlust: string[]; hoechstens?: number }) {
@@ -230,6 +266,8 @@ export function AbgleichDialog({
   const [nurUnterschiede, setNurUnterschiede] = useState(true);
   const [fehler, setFehler] = useState<string[]>([]);
   const [rueckfrage, setRueckfrage] = useState(false);
+  /** Im Bestand gelöschte Projekte, deren Elemente zum einzelnen Auswählen aufgeklappt sind. */
+  const [aufgeklappt, setAufgeklappt] = useState<ID[]>([]);
   const abgleich = useMemo(() => abgleichErmitteln(data, sicherung.daten, getrennt), [data, sicherung.daten, getrennt]);
   const [gewaehlt, setGewaehlt] = useState<Set<string>>(() => new Set(vorbelegung(abgleich)));
 
@@ -254,10 +292,27 @@ export function AbgleichDialog({
     else haken.delete(e.schluessel);
     return besetzungNachAuswahl(abgleich.besetzung, e, new Set(alle).add(e.schluessel), haken);
   };
+  /** Im Bestand gelöscht – die Kopfzeile nennt sie beim Namen, statt ihre Elemente zu zählen. */
+  const geloeschte = abgleich.projekte.filter((p) => p.projekt.zustand === 'geloescht');
   // Ohne Projekte, die als Kopie kommen – dort gibt es nichts zu wählen
   const nichtVorgewaehlt = Object.values(abgleich.elemente).filter(
-    (e) => e.waehlbar && !e.vorbelegt && !(e.projectId !== null && kopien.includes(e.projectId)),
+    (e) =>
+      e.waehlbar &&
+      !e.vorbelegt &&
+      !(e.projectId !== null && (kopien.includes(e.projectId) || geloeschte.some((p) => p.projectId === e.projectId))),
   ).length;
+  /** Alle wählbaren Elemente eines Projekts samt Projektdaten. */
+  const wahlVon = (p: AbgleichProjekt) => [p.projekt, ...p.gruppen.flatMap((g) => g.elemente)].filter((e) => e.waehlbar);
+  /**
+   * Kommt ein Projekt, das der Bestand nicht führt, nur teilweise mit, bliebe es
+   * unvollständig: was fehlt, nach Gruppen – leer, wenn nichts oder alles kommt.
+   */
+  const fehltVon = (p: AbgleichProjekt) =>
+    (p.projekt.zustand === 'geloescht' || p.projekt.zustand === 'neu') && alle.has(p.projekt.schluessel)
+      ? umfangText(p, (e) => !alle.has(e.schluessel))
+      : '';
+  const unvollstaendigText = (p: AbgleichProjekt, fehlt: string) =>
+    `unvollständig ${p.projekt.zustand === 'geloescht' ? 'zurück' : 'in den Bestand'} – nicht gewählt: ${fehlt}.`;
 
   const sichtbar = (e: AbgleichElement) => !nurUnterschiede || e.waehlbar;
   const gruppeSichtbar = (g: AbgleichGruppe) => g.elemente.some(sichtbar);
@@ -278,11 +333,11 @@ export function AbgleichDialog({
     });
   };
 
-  const gruppeUmschalten = (g: AbgleichGruppe, an: boolean) => {
+  const elementeUmschalten = (elemente: AbgleichElement[], an: boolean) => {
     setFehler([]);
     setGewaehlt((alt) => {
       const neu = new Set(alt);
-      for (const e of g.elemente) {
+      for (const e of elemente) {
         if (!e.waehlbar) continue;
         if (an) neu.add(e.schluessel);
         else neu.delete(e.schluessel);
@@ -452,7 +507,7 @@ export function AbgleichDialog({
               type="checkbox"
               aria-label={`${g.titel}: alle wählen`}
               checked={alleAn}
-              onChange={(ev) => gruppeUmschalten(g, ev.target.checked)}
+              onChange={(ev) => elementeUmschalten(g.elemente, ev.target.checked)}
             />
           ) : null}
           <span>
@@ -467,6 +522,14 @@ export function AbgleichDialog({
   const projekt = (p: AbgleichProjekt) => {
     if (!projektSichtbar(p)) return null;
     const alsKopie = kopien.includes(p.projectId);
+    const geloescht = p.projekt.zustand === 'geloescht';
+    const wahl = wahlVon(p);
+    const dabei = wahl.filter((e) => alle.has(e.schluessel)).length;
+    const fehlt = fehltVon(p);
+    // Bei einem gelöschten Projekt stehen die Elemente erst auf Wunsch da – oft weit über hundert
+    const einzeln = geloescht && wahl.length > 1;
+    const offen = !einzeln || aufgeklappt.includes(p.projectId);
+    const listeId = `ab-einzeln-${p.projectId}`;
     return (
       <section className="ab-projekt" key={p.projectId}>
         <ul className="ab-liste ab-projekt-kopf">{zeile(p.projekt, alsKopie)}</ul>
@@ -493,7 +556,30 @@ export function AbgleichDialog({
             ))}
           </div>
         ) : (
-          p.gruppen.map((g) => gruppe(g, `${p.projectId}-${g.titel}`))
+          <>
+            {einzeln ? (
+              <GanzesProjekt
+                stand={dabei === wahl.length ? 'alles' : dabei > 0 ? 'teil' : 'nichts'}
+                umfang={umfangText(p, () => true)}
+                onChange={(an) => elementeUmschalten(wahl, an)}
+              />
+            ) : null}
+            {fehlt ? <div className="ab-hinweis ab-unvollstaendig">Kommt {unvollstaendigText(p, fehlt)}</div> : null}
+            {einzeln ? (
+              <button
+                type="button"
+                className="btn btn-sm btn-ghost ab-einzeln"
+                aria-expanded={offen}
+                aria-controls={listeId}
+                onClick={() =>
+                  setAufgeklappt((alt) => (offen ? alt.filter((id) => id !== p.projectId) : [...alt, p.projectId]))
+                }
+              >
+                <Icon name="chevron" size={13} /> Einzeln auswählen
+              </button>
+            ) : null}
+            <div id={listeId}>{offen ? p.gruppen.map((g) => gruppe(g, `${p.projectId}-${g.titel}`)) : null}</div>
+          </>
         )}
       </section>
     );
@@ -510,6 +596,15 @@ export function AbgleichDialog({
         klickDanebenSchliesst={false}
         footer={
           <>
+            {/* Auch hier – das Projekt selbst ist womöglich weit weggerollt */}
+            {abgleich.projekte.map((p) => {
+              const fehlt = fehltVon(p);
+              return fehlt ? (
+                <span className="ab-kopf-hinweis" role="status" key={p.projectId}>
+                  „{p.bezeichnung}“ kommt {unvollstaendigText(p, fehlt)}
+                </span>
+              ) : null;
+            })}
             <span className="ab-zahl">
               {anzahl(direkt, 'Element', 'Elemente')} gewählt
               {mitgenommen ? `, ${mitgenommen} mitgenommen` : ''}
@@ -550,6 +645,12 @@ export function AbgleichDialog({
           <button type="button" className="btn btn-sm btn-outline" onClick={() => setGewaehlt(new Set())}>
             Nichts wählen
           </button>
+          {geloeschte.length ? (
+            <span className="ab-kopf-hinweis">
+              Im Bestand gelöscht: {geloeschte.map((p) => `„${p.bezeichnung}“`).join(', ')} – zum Zurückholen beim Projekt „Ganzes
+              Projekt wiederherstellen“ wählen.
+            </span>
+          ) : null}
           {nichtVorgewaehlt ? (
             <span className="ab-kopf-hinweis">
               {nichtVorgewaehlt === 1
