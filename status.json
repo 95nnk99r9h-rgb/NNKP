@@ -1,23 +1,29 @@
 {
- "at": "2026-12-29T15:40:30Z",
+ "at": "2026-12-29T15:59:48Z",
  "runde": 20,
- "phase": "Abnahme",
+ "phase": "Merge",
  "stufe": 5,
  "aktiv": [
   {
-   "name": "Abnahme Code",
-   "mit": "Chef",
-   "tut": "liest den Code",
-   "seit": "2026-12-29T15:40:30Z"
-  },
-  {
-   "name": "Abnahme Nutzer",
-   "mit": "Chef",
-   "tut": "prüft im Browser",
-   "seit": "2026-12-29T15:40:30Z"
+   "name": "Chef",
+   "mit": "GitHub",
+   "tut": "wartet auf Prüfung",
+   "seit": "2026-12-29T15:59:48Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-29T15:59:48Z",
+   "von": "Abnahme Nutzer",
+   "an": "Chef",
+   "text": "Noten 5, 5 und 4"
+  },
+  {
+   "zeit": "2026-12-29T15:59:48Z",
+   "von": "Abnahme Code",
+   "an": "Chef",
+   "text": "Noten 4, 4 und 5"
+  },
   {
    "zeit": "2026-12-29T15:40:30Z",
    "von": "Entwickler",
@@ -77,18 +83,6 @@
    "von": "Chef",
    "an": "GitHub",
    "text": "Runde 19 ist online"
-  },
-  {
-   "zeit": "2026-12-29T14:49:08Z",
-   "von": "Nutzer-Abnahme",
-   "an": "Chef",
-   "text": "alles gut: 5, 5, 5"
-  },
-  {
-   "zeit": "2026-12-29T14:40:35Z",
-   "von": "Nutzer-Abnahme",
-   "an": "Chef",
-   "text": "Kopie: Person fehlt"
   }
  ],
  "ergebnis": ""
