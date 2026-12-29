@@ -1,17 +1,41 @@
 {
- "at": "2026-12-29T09:48:34Z",
+ "at": "2026-12-29T10:07:51Z",
  "runde": 17,
- "phase": "Umsetzen",
- "stufe": 4,
+ "phase": "Abnehmen",
+ "stufe": 5,
  "aktiv": [
   {
-   "name": "Entwickler schwer",
+   "name": "Abnahme Code",
    "mit": "Chef",
-   "tut": "Abgleich ohne Verlust",
-   "seit": "2026-12-29T09:48:34Z"
+   "tut": "Pakete 144 und 145",
+   "seit": "2026-12-29T10:07:51Z"
+  },
+  {
+   "name": "Abnahme Nutzer",
+   "mit": "Chef",
+   "tut": "Pakete 144 und 145",
+   "seit": "2026-12-29T10:07:51Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-29T10:07:51Z",
+   "von": "Chef",
+   "an": "Abnahme Nutzer",
+   "text": "im Browser prüfen"
+  },
+  {
+   "zeit": "2026-12-29T10:07:51Z",
+   "von": "Chef",
+   "an": "Abnahme Code",
+   "text": "Diff prüfen"
+  },
+  {
+   "zeit": "2026-12-29T10:07:51Z",
+   "von": "Entwickler schwer",
+   "an": "Chef",
+   "text": "Abgleich fertig"
+  },
   {
    "zeit": "2026-12-29T09:48:34Z",
    "von": "Chef",
@@ -65,24 +89,6 @@
    "von": "Planlaufmanager",
    "an": "Chef",
    "text": "8 Befunde gemeldet"
-  },
-  {
-   "zeit": "2026-12-29T09:16:45Z",
-   "von": "Chef",
-   "an": "Projektleiter",
-   "text": "weiter nach der Pause"
-  },
-  {
-   "zeit": "2026-12-29T09:16:45Z",
-   "von": "Chef",
-   "an": "Planlaufmanager",
-   "text": "weiter nach der Pause"
-  },
-  {
-   "zeit": "2026-12-28T08:55:01Z",
-   "von": "Einsteiger",
-   "an": "Chef",
-   "text": "9 Befunde gemeldet"
   }
  ],
  "ergebnis": ""
