@@ -1,23 +1,23 @@
 {
- "at": "2026-12-29T14:22:32Z",
+ "at": "2026-12-29T14:40:35Z",
  "runde": 19,
- "phase": "Abnahme",
- "stufe": 4,
+ "phase": "Umsetzen",
+ "stufe": 3,
  "aktiv": [
   {
-   "name": "Code-Abnahme",
+   "name": "Entwickler",
    "mit": "Chef",
-   "tut": "liest den Diff",
-   "seit": "2026-12-29T14:22:32Z"
-  },
-  {
-   "name": "Nutzer-Abnahme",
-   "mit": "Chef",
-   "tut": "prüft im Browser",
-   "seit": "2026-12-29T14:22:32Z"
+   "tut": "bessert Nr. 149 nach",
+   "seit": "2026-12-29T14:40:35Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-29T14:40:35Z",
+   "von": "Nutzer-Abnahme",
+   "an": "Chef",
+   "text": "Kopie: Person fehlt"
+  },
   {
    "zeit": "2026-12-29T14:22:32Z",
    "von": "Entwickler",
@@ -83,12 +83,6 @@
    "von": "Abnahme Code",
    "an": "Chef",
    "text": "Noten 3 und 5"
-  },
-  {
-   "zeit": "2026-12-29T10:07:51Z",
-   "von": "Chef",
-   "an": "Abnahme Nutzer",
-   "text": "im Browser prüfen"
   }
  ],
  "ergebnis": ""
