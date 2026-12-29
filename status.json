@@ -1,17 +1,29 @@
 {
- "at": "2026-12-29T09:20:29Z",
+ "at": "2026-12-29T09:22:50Z",
  "runde": 17,
- "phase": "Testen",
- "stufe": 1,
+ "phase": "Prüfen",
+ "stufe": 2,
  "aktiv": [
   {
-   "name": "Projektleiter",
+   "name": "Prüfer",
    "mit": "Chef",
-   "tut": "Berichte und Druck",
-   "seit": "2026-12-28T08:45:27Z"
+   "tut": "26 Befunde nachstellen",
+   "seit": "2026-12-29T09:22:50Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-29T09:22:50Z",
+   "von": "Chef",
+   "an": "Prüfer",
+   "text": "26 Befunde"
+  },
+  {
+   "zeit": "2026-12-29T09:22:50Z",
+   "von": "Projektleiter",
+   "an": "Chef",
+   "text": "9 Befunde gemeldet"
+  },
   {
    "zeit": "2026-12-29T09:20:29Z",
    "von": "Planlaufmanager",
@@ -71,18 +83,6 @@
    "von": "Chef",
    "an": "Entwickler",
    "text": "3 Pakete"
-  },
-  {
-   "zeit": "2026-12-28T04:42:30Z",
-   "von": "Chef",
-   "an": "GitHub",
-   "text": "Runde 15 online"
-  },
-  {
-   "zeit": "2026-12-28T04:40:24Z",
-   "von": "Abnahme Code",
-   "an": "Chef",
-   "text": "überall Note 5"
   }
  ],
  "ergebnis": ""
