@@ -1,23 +1,29 @@
 {
- "at": "2026-12-29T11:02:59Z",
- "runde": 17,
- "phase": "Abnehmen",
- "stufe": 5,
+ "at": "2026-12-29T11:13:44Z",
+ "runde": 18,
+ "phase": "Umsetzen",
+ "stufe": 3,
  "aktiv": [
   {
-   "name": "Abnahme Code",
-   "mit": "Chef",
-   "tut": "Abgleich, 2. Prüfung",
-   "seit": "2026-12-29T11:02:59Z"
+   "name": "Chef",
+   "mit": "Entwickler",
+   "tut": "steuert Runde 18",
+   "seit": "2026-12-29T11:13:44Z"
   },
   {
-   "name": "Abnahme Nutzer",
+   "name": "Entwickler",
    "mit": "Chef",
-   "tut": "Abgleich, 2. Prüfung",
-   "seit": "2026-12-29T11:02:59Z"
+   "tut": "Alles ersetzen",
+   "seit": "2026-12-29T11:13:44Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-29T11:13:44Z",
+   "von": "Chef",
+   "an": "Entwickler",
+   "text": "Runde 18 gestartet"
+  },
   {
    "zeit": "2026-12-29T11:02:59Z",
    "von": "Chef",
@@ -83,13 +89,7 @@
    "von": "Entwickler",
    "an": "Chef",
    "text": "PDF fertig"
-  },
-  {
-   "zeit": "2026-12-29T09:36:49Z",
-   "von": "Chef",
-   "an": "Entwickler",
-   "text": "Paket 145"
   }
  ],
- "ergebnis": ""
+ "ergebnis": "R17: Abgleich, PDF online"
 }
