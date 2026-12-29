@@ -1,17 +1,23 @@
 {
- "at": "2026-12-29T14:49:08Z",
- "runde": 19,
- "phase": "Merge",
- "stufe": 5,
+ "at": "2026-12-29T14:51:39Z",
+ "runde": 20,
+ "phase": "Testen",
+ "stufe": 1,
  "aktiv": [
   {
    "name": "Chef",
-   "mit": "GitHub",
-   "tut": "prüft den Build",
+   "mit": "Tester",
+   "tut": "startet Runde 20",
    "seit": "2026-12-29T14:49:08Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-29T14:51:39Z",
+   "von": "Chef",
+   "an": "GitHub",
+   "text": "Runde 19 ist online"
+  },
   {
    "zeit": "2026-12-29T14:49:08Z",
    "von": "Nutzer-Abnahme",
@@ -77,13 +83,7 @@
    "von": "Chef",
    "an": "Entwickler schwer",
    "text": "Mängel beheben"
-  },
-  {
-   "zeit": "2026-12-29T10:21:27Z",
-   "von": "Abnahme Nutzer",
-   "an": "Chef",
-   "text": "Noten 3 und 5"
   }
  ],
- "ergebnis": ""
+ "ergebnis": "R19: Abgleich, Kopie online"
 }
