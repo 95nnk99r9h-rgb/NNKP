@@ -146,14 +146,22 @@ function abschlussInfoVon(step: RunStep, kontext: AbschlussKontext | undefined, 
  *   die Person laut Besetzung – ist die Funktion unbesetzt, bleibt die bisherige.
  * Ohne eine solche Änderung bleibt alles, auch wenn die Besetzung inzwischen eine
  * andere ist. Wer den Abschluss vermerkt hat und wann, ändert sich nie; an
- * offenen Schritten gilt die Wahl wie eingegeben.
+ * offenen Schritten gilt die Wahl wie eingegeben. Geliefert werden stets nur diese
+ * vier Felder – der Aufrufer schreibt sie unmittelbar an den Schritt.
  */
 export function zustaendigkeitBerichtigen(
   step: RunStep,
   wahl: Pick<RunStep, 'roleName' | 'contactId' | 'contactManuell'>,
   kontext: Pick<AbschlussKontext, 'rollen' | 'kontakte' | 'gewerk'>,
 ): Pick<RunStep, 'roleName' | 'contactId' | 'contactManuell' | 'abschlussInfo'> {
-  if (!istErledigt(step)) return { ...wahl, abschlussInfo: step.abschlussInfo };
+  if (!istErledigt(step)) {
+    return {
+      roleName: wahl.roleName,
+      contactId: wahl.contactId,
+      contactManuell: wahl.contactManuell,
+      abschlussInfo: step.abschlussInfo,
+    };
+  }
   const andereFunktion = wahl.roleName !== step.roleName;
   const andereWahl = wahl.contactManuell !== step.contactManuell || (wahl.contactManuell && wahl.contactId !== step.contactId);
   const person = wahl.contactManuell

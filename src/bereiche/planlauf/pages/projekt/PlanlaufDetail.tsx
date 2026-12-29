@@ -2060,7 +2060,11 @@ function SchrittDialog({
     const patch: Partial<RunStep> = {
       name: form.name.trim(),
       typ: form.typ,
-      ...zustaendigkeitBerichtigen(step, form, { rollen, kontakte, gewerk }),
+      ...zustaendigkeitBerichtigen(
+        step,
+        { roleName: form.roleName, contactId: form.contactId, contactManuell: form.contactManuell },
+        { rollen, kontakte, gewerk },
+      ),
       fristTage,
       sollManuell: form.sollManuell,
       sollDatum: form.sollManuell ? form.sollDatum : step.sollDatum,
