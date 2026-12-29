@@ -463,7 +463,7 @@ als Excel“ mit den Blättern „Ausführungen“, „Verzug je Seite“, „Er
 aufgefangene Posten und nicht gezählte Zeitgewinne (…)“ –, „Ursache der Nacharbeit“, „Basisplan“,
 „Ausführungen“, „Erinnerungen“, „Protokoll“; leere Kapitel fehlen, Abgewähltes merkt sich die
 Seite; „Welche Kapitel soll die PDF enthalten? Der Kopf mit Projekt, Stand, Basisplan, Ende und Gesamtverzug steht immer darin.“ – der Kopf nennt „Basisplan vom … · geplantes Ende …“ bzw. „Ohne Basisplan“, „Ende“ bzw. „Ende voraussichtlich“ und „Gesamtverzug …“), dann „PDF erstellen“ (`nachweisHtml` mit `NACHWEIS_STIL` über `druckeHtml`, Logo oben
-rechts über `logoImSeitenrand` und `DRUCK_LOGO` aus `src/shared/print.ts`; Meldung
+rechts über `logoImSeitenrand` und `DRUCK_LOGO` aus `src/shared/print.ts` (mit `print-color-adjust: exact`, sonst fehlte es ohne „Hintergrundgrafiken“); Meldung
 „Druckdialog geöffnet – dort „Als PDF sichern“ wählen.“). Führt der Lauf an einem Schritt des Regelwegs im Basisplan vorbei
 (Antwort ohne Nacharbeit, die ihn überspringt, oder Ausstieg aus einem Block
 nach vorn), entsteht ein Zeitgewinn in Höhe seiner Frist im Basisplan („Schritt
@@ -616,6 +616,17 @@ Feiertage … und …“; die verschobenen Soll-Termine stehen dort nie.
   (`gewerkNennungen`: was vorher niemand mit dieser Kennung nannte – eine
   gewählte Funktion, ein neuer Eintrag oder ein als Kopie übernommenes Projekt,
   dessen Funktionen das Gewerk führen; es steht dann wieder in der Gewerkeliste).
+  Jedes Element nennt seine Änderungen (`unterschiede`) und, was im Bestand verloren
+  ginge (`verlust`, „Im Bestand ginge verloren:“, in der Zeile höchstens fünf Sätze,
+  sonst „… und … weitere Angaben“), dazu „(neuer)“, wenn der Bestand neuer ist
+  (`bestandNeuer`; `laufZuletzt` übergeht Protokollzeilen nach `vonAusserhalb`). Kopfzeile:
+  „1 Element ist nicht vorgewählt – bitte prüfen.“ bzw. „… Elemente sind nicht vorgewählt –
+  bitte einzeln prüfen.“ Vor der Übernahme fragt `VerlustRueckfrage` nach den Elementen aus
+  `rueckfrageElemente`: „Neueres im Bestand überschreiben?“ mit „Aktuellen Stand sichern“,
+  „Zurück zur Auswahl“ und „Trotzdem übernehmen“. Fehlt der Sicherung das Pflichtenheft,
+  bleibt das des Bestands (`case 'projekt'` in `abgleichAnwenden`). Wer eine Funktion behält,
+  sagt `werBehaelt` – für die Übernahme (`besetzungKlaeren`) und die Anzeige
+  (`besetzungNachAuswahl`: „übernimmt …“, „Kommt ohne …“).
   Ohne Unterschiede: „Keine Unterschiede“. Übernommen wird über `datenAbgleichen`;
   Läufe gleicher Kennung vereinigen Protokoll, Historie und Erinnerungen.
   Stammt der gespeicherte Stand aus einer neueren Fassung, sind beide Wege
@@ -694,7 +705,7 @@ Feiertage … und …“; die verschobenen Soll-Termine stehen dort nie.
   Tasten selbst. Ein Klick neben den Dialog (`mousedown` auf dem Overlay, mit `preventDefault` –
   der Fokus bleibt stehen) schließt ihn ebenfalls, außer bei `klickDanebenSchliesst={false}`:
   „Sicherung abgleichen“ (`src/bereiche/planlauf/components/Abgleich.tsx`, ein breiter `Modal`
-  mit `klasse="ab-modal"`) bleibt dann offen, damit eine aufwendige Auswahl nicht verloren geht;
+  mit `klasse="ab-modal"`) und seine Rückfrage bleiben dann offen, damit eine aufwendige Auswahl nicht verloren geht;
   ebenso alle Dialoge mit längeren Eingaben – der Dialog einer E-Mail-Vorlage
   (`src/bereiche/planlauf/pages/Vorlagen.tsx`), „E-Mail für Outlook vorbereiten“
   (`EmailDialog.tsx`), der Eintragsdialog der Planliste (`Plaene.tsx`), die Vorschau beider
@@ -1185,7 +1196,7 @@ Verwendet werden ausschließlich die von Vite bereitgestellten Werte:
 | Meldung | Ursache |
 | --- | --- |
 | „Kopieren nicht möglich – bitte Text manuell markieren.“ | `navigator.clipboard.writeText` wurde abgelehnt (fehlende Berechtigung oder unsicherer Kontext), `src/bereiche/planlauf/components/EmailDialog.tsx`. |
-| „Druckdialog geöffnet – dort ‚Als PDF sichern‘ wählen.“ | Kein Fehler: Der PDF-Export läuft über den Druckdialog des Browsers (`src/shared/print.ts`). |
+| „Druckdialog geöffnet – dort ‚Als PDF sichern‘ wählen.“ | Kein Fehler: Der PDF-Export läuft über den Druckdialog des Browsers (`src/shared/print.ts`); der vorgeschlagene Dateiname ist der der Excel-Datei (`titelAlsDateiname` in `src/bereiche/planlauf/pages/projekt/ExportDialog.tsx`). |
 | Konsole: „Daten konnten nicht lokal gespeichert werden: …“ | `localStorage.setItem` schlug aus einem anderen Grund als vollem Speicher fehl – etwa gesperrt (privates Fenster), `src/bereiche/planlauf/store/storage.ts`; `speichereDaten` liefert dann `gesperrt`. Bei vollem Speicher liefert es ohne diese Meldung `voll`, wenn der Bestand auch nach dem einzelnen Räumen aller Rohkopien (`…vor-fassung-…`, `…vor-einspielen-…`, auch die anderer Bereiche; `nachRaeumenSpeichern` in `src/shared/speicher.ts`) nicht passt – die Kopien werden dann zurückgestellt. |
 | Hinweisleiste „Nicht gespeichert – bitte Sicherung herunterladen.“ | Derselbe Fall in der Oberfläche (`speicherZustand`), mit „Der Speicher des Browsers ist voll“ bzw. „Der Browser lässt das Speichern nicht zu (etwa durch Datenschutzeinstellungen)“ (`src/bereiche/planlauf/components/Hinweisleisten.tsx`). |
 | Hinweisleiste „Der gespeicherte Stand ließ sich nicht laden.“ | `ladeDaten` konnte den gespeicherten Text nicht lesen oder aufbereiten (`ladefehler`). Angezeigt werden Demodaten, gespeichert wird nicht; „Mit Demodaten neu beginnen?“ ersetzt den Stand erst nach Rückfrage. |

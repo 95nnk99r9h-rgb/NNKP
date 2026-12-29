@@ -68,10 +68,14 @@ Wer die Runden anhalten will, legt eine leere Datei `docs/verbesserung/PAUSE` an
     *Empfehlung: Einzahl; im Katalog „1, 2, 3 (STE)“ ergänzen; Anhänge je Workflow nennen. Den Text bitte bestätigen, er gilt nur für neue Pflichtenhefte.*
 21. **Beispielfirmen im Katalog.** Jedes neue Pflichtenheft führt unter „Planersteller“ sechs Firmen aus dem Muster, auch wenn sie nicht beteiligt sind.
     Soll die Liste leer beginnen? *Empfehlung: ja, nur mit der Zeile „weitere Firmen nach Abstimmung mit PLM“; vorhandene Pflichtenhefte bleiben.*
+22. **Prüfbericht ohne geprüften Punkt.** Sind alle Prüfpunkte „übersprungen“, heißt der Bericht „Formal in Ordnung“. Soll dort „nicht geprüft“ stehen?
+    *Empfehlung: ja; bis dahin nur ein Hinweis im Dialog (Nr. 147).*
+23. **Vorwahl im Abgleich.** Soll ein geänderter Planlauf vorgewählt sein, wenn die Sicherung neuer ist und im Bestand nichts verloren ginge?
+    *Empfehlung: ja, aber erst, wenn sich die Rückfrage aus Runde 17 bewährt hat.*
 
 ## Offen
 
-Schwierigkeit und Risiko nach der Einstufung in Runde 1 (Nr. 1 bis 15), Runde 2 (Nr. 16 bis 34), Runde 3 (ab Nr. 39), Runde 5 (ab Nr. 62) Runde 9 (ab Nr. 88), Runde 13 (ab Nr. 111) und Runde 15 (ab Nr. 126). Pfade ab `src/bereiche/planlauf/`.
+Schwierigkeit und Risiko nach der Einstufung in Runde 1 (Nr. 1 bis 15), Runde 2 (Nr. 16 bis 34), Runde 3 (ab Nr. 39), Runde 5 (ab Nr. 62) Runde 9 (ab Nr. 88), Runde 13 (ab Nr. 111) Runde 15 (ab Nr. 126) und Runde 17 (ab Nr. 146). Pfade ab `src/bereiche/planlauf/`.
 
 | Nr. | Punkt | Nutzen | Schwierigkeit | Risiko | Stand |
 | --- | --- | --- | --- | --- | --- |
@@ -189,6 +193,20 @@ Schwierigkeit und Risiko nach der Einstufung in Runde 1 (Nr. 1 bis 15), Runde 2 
 | 141 | Terminrechner setzt „(Projektvariante)“ selbst zusammen statt über `workflowName` (`pages/Terminrechner.tsx`) | 1 | leicht | niedrig | Abnahme Runde 16 |
 | 142 | Pflichtenheft, Kleinigkeiten: Beim Verschieben mit der Tastatur läuft der Pfeil nach einigen Schritten aus dem Bild (früher auch, jetzt etwas eher; mit Nr. 133); der Sprung zu den Anlagen landet am ersten Kästchen statt am fehlenden Workflow; Projektvariante und Original heißen in den Titelfeldern der Anlage und im Änderungsindex gleich | 2 | leicht | niedrig | Abnahme Runde 16 |
 | 143 | Umbenennen einer Funktion auf eine schon vergebene Bezeichnung: Fällt die Person dadurch aus dem Kapitel des Pflichtenhefts, sagt es nur die Prüfliste, nicht die Kurzmeldung | 2 | leicht | niedrig | Abnahme Runde 16 |
+| 146 | „Alles ersetzen“ stellt den Stand der Datei nicht her: Namen, Kontaktdaten und Besetzungen kommen aus dem Projektregister zurück, auch wenn nur das Planlaufmanagement das Projekt führt – README und Dialog versprechen das Gegenteil. Dort muss die Sicherung gelten, bei geteilten Projekten bleibt der gemeinsame Stand, und der Dialog sagt es (`src/gemeinsam/useRegisterAbgleich.ts`). Dazu nennt der Dialog jüngste Änderung und entfallende Projekte, der Dateiname die Uhrzeit | 5 | schwer (alle drei Bereiche) | mittel | bestätigt, vorgesehen für Runde 18 |
+| 147 | Prüfbericht, Texte: Hinweis bei lauter übersprungenen Punkten, bei „Erneute Vorlage bis“ vor dem Prüftag und bei „0 von 3 Unterlagen mangelhaft“; am Planverzeichnis „Ausgabe“ statt „Index“ (`INDEX_LABEL`). Ergebnis und Erstellung bleiben; mit Frage 22 | 2 | leicht | niedrig | bestätigt, vorgesehen für Runde 18 |
+| 148 | Abgleich, Funktion und Besetzung: Umbenannte Funktion und Plan nennen einander; die Kurzmeldung zählt neu entstandene Schritte ohne Person (auch, wenn nur die abgelöste Person gewählt ist); statt „Keine Unterschiede“ steht da, wie viele Elemente es nur im Bestand gibt | 3 | mittel | niedrig | bestätigt |
+| 149 | „Als Kopie übernehmen“: Das Pflichtenheft der Kopie nennt weiter die Kennungen der alten Projektvarianten, der Änderungsindex meldet falsche Änderungen (`projektKopieren` in `domain/abgleich.ts`; Muster `pflichtenheftAufKopien`) | 2 | mittel | mittel | bestätigt |
+| 150 | Terminmatrix: Soll-Termine sind Text („14.01.2027 (Soll)“) und lassen sich nicht nach Datum ordnen; Datum mit Zahlenformat, Überfälliges rot (`domain/terminmatrix.ts`) | 3 | leicht bis mittel | niedrig | bestätigt |
+| 151 | Excel gedruckt: Kopfzeile auf jeder Seite und Seitenzahl (`wiederholteZeilen`, `fusszeile` in `src/shared/xlsx.ts` ungenutzt); sehr kleine Schrift durch Einpassen auf Seitenbreite | 2 | leicht | niedrig | nur an der Datei geprüft |
+| 152 | PDF-Umbruch: Tageszeile der Chronik und Gruppenzeile der Kurzfassung stehen allein am Seitenende; langer Plancode schneidet rechts ab, mit drei Terminspalten schrumpft die Schrift; der Plan fehlt auf Folgeseiten der Langfassung. Mit Nr. 96 | 2 | leicht | niedrig | bestätigt |
+| 153 | Nach dem Druck liegt der Tastaturfokus im unsichtbaren Druckrahmen, Escape wirkt nicht (`src/shared/print.ts`) | 2 | leicht (alle Bereiche) | mittel | bestätigt ohne sichtbaren Druckdialog – dort zuerst prüfen |
+| 154 | Abgleich: Ein Projekt gleicher Nummer mit anderer Kennung kommt ohne Hinweis ein zweites Mal hinzu. Mit Nr. 6 | 3 | mittel | niedrig | bestätigt |
+| 155 | Chronik: Eine Änderung der freien Tage steht je Planlauf einmal da; eine Zeile mit der Zahl der Planläufe genügt | 2 | mittel | niedrig | bestätigt |
+| 156 | Kleines an Sicherung und Export: „Zurücksetzen“ mit Zahl und Angebot zu sichern; Meldung nach dem Sichern (auch in der Rückfrage des Abgleichs); ein Doppelklick auf „Excel“ öffnet den Planlauf dahinter | 2 | leicht | niedrig | bestätigt |
+| 157 | Abgleich, Restpunkte: Viele Änderungen stehen in der Zeile als Fließtext – Liste mit Kürzung, Verlust zuerst; bei reiner Einordnung klingen „Ersetzt auch …“ und „eigener Planlauf: nein → ja“ nach Verlust; je Klick wird die Auswahl für jeden Kontakt kopiert (`folgeVon` in `components/Abgleich.tsx`); der Vergleichsteil von `domain/abgleich.ts` gehört in eine eigene Datei | 2 | leicht | niedrig | Abnahme Runde 17 |
+| 158 | Abgleich: Unterscheidet sich ein Lauf nur in Verzugszuordnung oder Ursache der Nacharbeit eines früheren Durchlaufs, gilt er als gleich; die Angabe der Sicherung lässt sich nicht übernehmen, obwohl sie den Terminnachweis verändert | 2 | mittel | mittel | Abnahme Runde 17 |
+| 159 | Abgleich: Ein selbst geänderter Text einer E-Mail-Vorlage wird ohne Rückfrage ersetzt, wenn man sie wählt; Vorlagen haben keinen Änderungszeitpunkt | 2 | mittel | niedrig | aus Runde 17 |
 
 Weitere Ideen aus einer früheren Durchsicht stehen in `docs/OPTIMIERUNG.md` (nicht neu geprüft).
 
@@ -209,4 +227,4 @@ Reihum, der am längsten zurückliegende zuerst. „Zuletzt“ nennt die Runde.
 | Terminnachweis, Terminrechner, Prognose | 9 |
 | Workflows und Workflow-Editor | 14 |
 | Pflichtenheft und Plancodierung | 16 |
-| Export, Druck, Prüfbericht, Sicherung und Abgleich | – |
+| Export, Druck, Prüfbericht, Sicherung und Abgleich | 17 |

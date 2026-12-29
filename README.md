@@ -1312,7 +1312,8 @@ erstellen** öffnet den Druckdialog; der Dialog bleibt offen, bis man ihn mit *S
 vermerkt wird nur der Tag (siehe oben).
 
 Die **PDF** (A4 hoch, Dateiname „Prüfbericht_<Plannummer>_Index_<Index>_<n>.Durchlauf“, oben rechts
-auf jeder Seite das Logo von Mailänder Consult) enthält Kopf und Angaben (Projekt, Unterlage,
+auf jeder Seite das Logo von Mailänder Consult – auch, wenn im Druckdialog „Hintergrundgrafiken“ nicht
+angehakt ist) enthält Kopf und Angaben (Projekt, Unterlage,
 Gewerk, Planverfasser, Eingang PLM, Formal geprüft), das Ergebnis mit den Zahlen der Prüfpunkte
 (bei mehreren Unterlagen auch der mangelhaften), *1 Eingereichte Unterlagen* (je Unterlage „in
 Ordnung“ oder „mangelhaft“), *2 Formale Prüfpunkte*, wenn nicht in Ordnung *3 Zur Nachbesserung
@@ -1714,7 +1715,8 @@ vorwärts ohne „späteste“; liegen bis zur eingegebenen Übergabe nur noch W
 einmal 1 Arbeitstag.“) – und nennt Übergabe und frühestes Ende, wenn der Planer ab
 heute die volle Frist bekommt („Bei voller Frist ab heute: Übergabe am …, Ende des Planlaufs
 frühestens am …“; `planerstellungKnapp` in `domain/terminrechner.ts`). Die verbleibende Zeit zählt
-in Arbeitstagen ab heute. Das Ergebnis lässt sich drucken – mit diesen Hinweisen.
+in Arbeitstagen ab heute. Das Ergebnis lässt sich drucken – mit diesen Hinweisen; als Dateiname
+schlägt der Druckdialog „Terminrechner – <Workflow>“ vor.
 
 ### Fristen & Erinnerungen
 Ein eigener Menüpunkt direkt unter **Übersicht** (Symbol Uhr, auch in der eingeklappten
@@ -1922,8 +1924,11 @@ ein Filter gesetzt, sind die gezeigten Einträge vorgewählt. Vier Umfänge (Seg
   (`domain/terminmatrix.ts`).
 
 Kurzfassung, Langfassung und Chronik jeweils als **Excel** (.xlsx, ohne zusätzliche
-Programmbibliothek erzeugt) und als **PDF** über den Druckdialog des Browsers („Als PDF sichern“). Das PDF der Kurzfassung sieht aus wie die
-Planlaufliste im Programm – ohne Schaltflächen für E-Mail, Erledigt oder Auf-/Zuklappen.
+Programmbibliothek erzeugt) und als **PDF** über den Druckdialog des Browsers („Als PDF sichern“), der
+denselben Dateinamen vorschlägt wie für die Excel-Datei. Das PDF der Kurzfassung sieht aus wie die
+Planlaufliste im Programm – ohne Schaltflächen für E-Mail, Erledigt oder Auf-/Zuklappen. Der Fuß von Kurz- und
+Langfassung nennt die Fristregel: Eingang (Abschluss des vorherigen Schritts) + Frist in Arbeitstagen; Vorrang
+hat ein Soll von Hand, dann am ersten Schritt im ersten Durchlauf das Eingang Soll.
 
 Die **Kurzfassung in Excel** nennt in A1 das Projekt mit Projektnummer („Projekt: 2026-014 ·
 Ausbaustrecke Nordkreuz“) und in A2 den Stand („Stand: TT.MM.JJJJ“). Darunter steht je Zeile der
@@ -1997,7 +2002,27 @@ vergleicht Sicherung und Bestand je Element – übergreifend Gewerke, Funktione
 Workflows, je Projekt Projektdaten, Funktionen, Kontakte, Projekt-Workflows und Einträge samt Plänen
 und Planläufen – und kennzeichnet sie als neu, geändert, gleich, nur im Bestand oder im Bestand
 gelöscht. Gewählte Elemente werden samt Abhängigkeiten übernommen; bei Läufen gleicher Kennung
-werden Protokoll, frühere Durchläufe und Erinnerungen beider Seiten vereinigt. Einträge gleicher
+werden Protokoll, frühere Durchläufe und Erinnerungen beider Seiten vereinigt. Die Schritte kommen
+aus der Sicherung – gemischt werden sie nicht. Ein Pflichtenheft, das der Sicherung fehlt, bleibt im
+Bestand samt seinen Ausgaben.
+
+Vorgewählt ist nur Neues; Geändertes und im Bestand Gelöschtes wählt man selbst. Oben steht, wie viele
+Elemente nicht vorgewählt sind. **Jede Zeile nennt, was sich ändert** – kurze Angaben mit altem und neuem Wert, an Planläufen je
+Schritt, am Projekt die freien Tage mit Datum, am Pflichtenheft die Kapitel beim Namen – und
+gesondert, was **im Bestand verloren ginge**: etwa ein erledigter Schritt, der wieder offen wäre,
+eine Freigabe-Nr., ein späterer Durchlauf, ein ersetzter Kapiteltext. Ist der Bestand neuer, steht
+„(neuer)“ an seinem Zeitpunkt; geänderte freie Tage und eine neue Besetzung zählen dabei nicht als
+Änderung des Planlaufs. Ginge mit der Auswahl etwas verloren oder ist der Bestand neuer, fragt
+KaPlan vor der Übernahme **Neueres im Bestand überschreiben?**, nennt alles je Element und bietet
+**Aktuellen Stand sichern** an; *Zurück zur Auswahl* übernimmt nichts und behält die Auswahl. Bringt
+ein neues Verzeichnis der Sicherung einen Plan mit, der im Bestand an anderer Stelle steht, ist es nur
+vorgewählt, wenn der Plan dadurch allein eingeordnet wird – sein Inhalt und sein Planlauf also gleich
+bleiben. **Eine Funktion hat auch nach dem Abgleich genau eine Person:** Nähme eine Person der
+Sicherung jemandem eine Funktion, ist sie nicht vorgewählt; gewählt löst sie die bisherige ab
+(„übernimmt „…“ von …“), nur mitgenommen kommt sie ohne die Funktion. Der eigene Kontakt behält seine
+Funktion immer; war eine Funktion im Bestand schon doppelt besetzt, bleibt das stehen.
+
+Einträge gleicher
 Codierung mit anderer Kennung gelten als „vermutlich dasselbe“, ein Projekt mit gleicher Kennung und
 anderer Projektnummer lässt sich als Kopie übernehmen. Ein Gewerk, das im Bestand gelöscht wurde
 und das Pläne nur noch als Angabe führen, holt der Abgleich nicht von selbst zurück – nur, wenn es
@@ -2234,7 +2259,8 @@ aller Ausgaben nach der ersten, jüngste Ausgabe zuerst, innerhalb einer Ausgabe
 des Dokuments). Der Kopf dieser Tabelle und der der Ansprechpartner steht auf jeder Folgeseite. Ab der ersten Ausgabe nennen das Deckblatt und der Fuß jeder Seite (links, außer
 auf dem Deckblatt) die Ausgabe – „Ausgabe 2 vom 30.11.2026“ (`ausgabeText`); ein Vorabzug trägt
 stattdessen seinen Vermerk. Oben rechts steht auf jeder Seite, auch auf dem Deckblatt, das
-Logo von Mailänder Consult (dasselbe wie im Kopf der Protokolle der Projektsteuerung). Als
+Logo von Mailänder Consult (dasselbe wie im Kopf der Protokolle der Projektsteuerung), auch ohne
+„Hintergrundgrafiken“ im Druckdialog. Als
 Dateinamen schlägt der Druckdialog „Pflichtenheft_<Projektname>“ vor (Leerzeichen als „_“, ein
 Vorabzug mit „_Vorabzug“ am Ende). Der Kopf der Anlagen nennt das Projekt, bei Fahrweg darunter den Streckenabschnitt –
 bei mehreren Strecken ihre Nummern („Strecken 4000, 4280, 4312“, ab etwa 14 gekürzt); die

@@ -3,6 +3,24 @@
 Neueste Runde oben. Je Runde: Datum, Schwerpunkt, Befunde (gemeldet / bestätigt), umgesetzte Punkte
 mit den Noten der beiden Abnahmen, Zurückgenommenes mit Grund, Pull Request.
 
+## Runde 17 – 29.12.2026
+
+**Schwerpunkt:** Export, Druck, Prüfbericht, Sicherung und Abgleich (zum ersten Mal getestet).
+
+**Befunde:** 26 gemeldet; 22 bestätigt, davon einer gewollt, drei nur teilweise, einer weitgehend verworfen.
+
+| Umgesetzt | Code | Nutzer |
+| --- | --- | --- |
+| Abgleich mit einer Sicherung verliert nichts still: Jede Änderung ist genannt, vor einem Verlust fragt KaPlan nach; ein Pflichtenheft, das der Sicherung fehlt, bleibt; eine Funktion bekommt keine zweite Person | 4 | 5 |
+| PDF: Logo auf Prüfbericht und Pflichtenheft auch ohne „Hintergrundgrafiken“, sprechende Dateinamen für Export und Terminrechner, richtige Fristregel im Fuß | 5 | 5 |
+
+**Nachgebessert:** Einmal, der Abgleich (zuerst 3 und 3): Die Rückfrage nannte nur einen Teil dessen, was ersetzt
+wird, und ein neues Verzeichnis überschrieb einen vorhandenen Plan ohne Angabe. Nach der zweiten Abnahme noch eine
+Bedingung der Vorwahl ergänzt (Kleinigkeit der Code-Abnahme).
+
+**Zurückgenommen:** nichts. **Offen:** Backlog Nr. 146 bis 159 neu, Fragen 22 und 23 neu. „Alles ersetzen“ (Nr. 146)
+ist für Runde 18 vorgesehen.
+
 ## Runde 16 – 28.12.2026
 
 **Schwerpunkt:** Pflichtenheft, zweiter Teil (aus dem Backlog, ohne neue Tests).
