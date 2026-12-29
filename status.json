@@ -1,17 +1,29 @@
 {
- "at": "2026-12-29T09:32:52Z",
+ "at": "2026-12-29T09:36:49Z",
  "runde": 17,
- "phase": "Einstufen",
- "stufe": 3,
+ "phase": "Umsetzen",
+ "stufe": 4,
  "aktiv": [
   {
-   "name": "Einstufer",
+   "name": "Entwickler",
    "mit": "Chef",
-   "tut": "Nutzen und Risiko",
-   "seit": "2026-12-29T09:32:52Z"
+   "tut": "PDF: Logo, Dateiname",
+   "seit": "2026-12-29T09:36:49Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-29T09:36:49Z",
+   "von": "Chef",
+   "an": "Entwickler",
+   "text": "Paket 145"
+  },
+  {
+   "zeit": "2026-12-29T09:36:49Z",
+   "von": "Einstufer",
+   "an": "Chef",
+   "text": "Auswahl vorgeschlagen"
+  },
   {
    "zeit": "2026-12-29T09:32:52Z",
    "von": "Chef",
@@ -71,18 +83,6 @@
    "von": "Chef",
    "an": "Nutzer-Abnahme",
    "text": "neuer Stand bereit"
-  },
-  {
-   "zeit": "2026-12-28T08:16:59Z",
-   "von": "Chef",
-   "an": "Entwickler",
-   "text": "Nachbesserung 1"
-  },
-  {
-   "zeit": "2026-12-28T04:58:05Z",
-   "von": "Chef",
-   "an": "Abnahme",
-   "text": "3 Pakete"
   }
  ],
  "ergebnis": ""
