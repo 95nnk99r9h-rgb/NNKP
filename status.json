@@ -1,15 +1,9 @@
 {
- "at": "2026-12-29T20:25:39Z",
+ "at": "2026-12-29T20:33:10Z",
  "runde": 22,
  "phase": "Abnahme",
  "stufe": 5,
  "aktiv": [
-  {
-   "name": "abnahme-code",
-   "mit": "entwickler",
-   "tut": "Liest den Diff",
-   "seit": "2026-12-29T20:25:39Z"
-  },
   {
    "name": "abnahme-nutzer",
    "mit": "entwickler",
@@ -18,6 +12,12 @@
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-29T20:33:10Z",
+   "von": "abnahme-code",
+   "an": "chef",
+   "text": "Ein Fehler sperrt"
+  },
   {
    "zeit": "2026-12-29T20:25:39Z",
    "von": "chef",
@@ -82,12 +82,6 @@
    "zeit": "2026-12-29T19:31:52Z",
    "von": "chef",
    "an": "tester-projektleiter",
-   "text": "Test Runde 22"
-  },
-  {
-   "zeit": "2026-12-29T19:31:52Z",
-   "von": "chef",
-   "an": "tester-planlaufmanager",
    "text": "Test Runde 22"
   }
  ],
