@@ -23,30 +23,44 @@
  * Sicherung ersetzt“. Ein Pflichtenheft, das der Sicherung fehlt, bleibt. Danach
  * prüft eine Konsistenzprüfung den Stand; bei einem Verstoß wird nichts übernommen.
  *
- * Was dabei verloren ginge (`AbgleichElement.verlust`: Erledigtes, Nachweise,
- * höhere Durchläufe, freie Tage, Ausgaben des Pflichtenhefts, gefüllte Felder …)
- * und ob der Bestand neuer ist (`bestandNeuer`), steht an jedem Element; vor der
- * Übernahme fragt der Dialog danach (`rueckfrageElemente`). Schritte beider
- * Seiten werden nicht gemischt – das ergäbe Verläufe, die es nie gab.
+ * Jedes Element nennt alles, was sich im Bestand änderte, und jede Änderung nur
+ * einmal (`Vergleich`): was verloren ginge (`verlust`: Erledigtes, Nachweise,
+ * höhere Durchläufe, freie Tage, Ausgaben und Kapiteltexte des Pflichtenhefts,
+ * gefüllte Felder …) und das Übrige (`unterschiede`) – auch an Einträgen, die im
+ * Bestand an anderer Stelle stehen. Ob etwas `geaendert` ist, entscheiden die
+ * Vergleichsformen (`form…`), nicht diese Texte. Bei einem Verlust und wenn der
+ * Bestand neuer ist (`bestandNeuer`), fragt der Dialog vor der Übernahme
+ * (`rueckfrageElemente`). Schritte beider Seiten werden nicht gemischt – das
+ * ergäbe Verläufe, die es nie gab.
  *
  * Eine Funktion hat genau eine Person: Nimmt eine Person der Sicherung jemandem
  * im Bestand die Funktion (`uebernimmt`), ist sie nicht vorgewählt; gewählt löst
- * sie die bisherige ab, nur mitgenommen kommt sie ohne die Funktion
- * (`besetzungKlaeren`).
+ * sie die bisherige ab, nur mitgenommen kommt sie ohne die Funktion. Wer sie
+ * behält, sagt allein `werBehaelt` – für die Übernahme (`besetzungKlaeren`) und
+ * für die Anzeige zur jeweiligen Auswahl (`besetzungNachAuswahl`).
  *
  * Beide Funktionen sind rein; der Store übernimmt das Ergebnis über
  * `datenAbgleichen` (ohne Vergleichsprotokoll).
  */
+import { artText } from '../../../gemeinsam/funktionskatalog';
 import { formatDate } from '../../../shared/dates';
 import { istErledigt } from './ablauf';
 import { kontaktName } from './engine';
 import { eintragBeginn, freieTageGliedern } from './feiertage';
 import { regelnVon } from './mailRegeln';
+import { pflichtenheftAufbereiten } from './pflichtenheft';
 import { vonAusserhalb } from './protokoll';
+import { tageText } from './zaehlweise';
 import {
   DOCUMENT_KIND_LABEL,
+  GESCHAEFTSBEREICHE,
   NACHWEIS_LABEL,
+  PLANLAUF_MODUS_LABEL,
+  RUN_STATUS_LABEL,
   SEITE_LABEL,
+  STEP_STATUS_LABEL,
+  STEP_TYPE_LABEL,
+  VERSAND_ANLIEGEN_LABEL,
   funktionsName,
   hatEigenenPlanlauf,
   eingangSollDesLaufs,
@@ -125,13 +139,13 @@ export interface AbgleichElement {
   /** Zuletzt geändert (ISO-Zeitstempel) – null: unbekannt. */
   zuletztBestand: string | null;
   zuletztSicherung: string | null;
-  /** Abweichungen der Sicherung gegenüber dem Bestand (Feldnamen bzw. kurze Sätze). */
+  /** Was die Übernahme im Bestand ändert, ohne das unter `verlust` (Feldnamen mit Werten, kurze Sätze). */
   unterschiede: string[];
   /** Was im Bestand bei einer Übernahme verloren ginge (kurze Sätze); leer = nichts. */
   verlust: string[];
   /** Der Bestand ist neuer als die Sicherung – die Übernahme nähme spätere Änderungen zurück. */
   bestandNeuer: boolean;
-  /** Nur Kontakte: Funktionen, die im Bestand eine andere Person hat – ausdrücklich gewählt gehen sie über. */
+  /** Nur Kontakte: Funktionen, die im Bestand eine andere Person hat und die für sich allein gewählt übergehen – für die ganze Auswahl `besetzungNachAuswahl`. */
   uebernimmt: { funktion: string; von: string }[];
   /** Hinweise zur Übernahme (Zuordnung, Folgen). */
   hinweise: string[];
@@ -167,6 +181,8 @@ export interface Abgleich {
   elemente: Record<string, AbgleichElement>;
   /** Anzahl der Elemente mit Unterschied (neu, geändert, im Bestand gelöscht). */
   unterschiede: number;
+  /** Wer welche Funktion hat – für `besetzungNachAuswahl`. */
+  besetzung: Besetzungen;
 }
 
 /** Was übernommen wird. */
@@ -398,16 +414,54 @@ function wertText(wert: unknown): string {
 
 const gefuellt = (w: unknown): boolean => w !== null && w !== undefined && (typeof w !== 'string' || w.trim() !== '');
 
-/** Felder, die im Bestand gefüllt und in der Sicherung leer sind: „Telefon entfällt: 0711 …“. */
-function entfallendeFelder<T extends object>(
-  bestand: T,
-  sicherung: T,
-  felder: (keyof T & string)[],
-  namen: Record<string, string> = FELDNAMEN,
-): string[] {
-  return felder
-    .filter((f) => gefuellt(bestand[f]) && !gefuellt(sicherung[f]))
-    .map((f) => `${namen[f] ?? f} entfällt: ${wertText(bestand[f])}`);
+/**
+ * Was eine Übernahme an einem Element des Bestands ändert. Jede Änderung steht
+ * in genau einer der beiden Listen: `verlust`, was nur im Bestand steht und
+ * verloren ginge, `unterschiede` alles Übrige.
+ */
+interface Vergleich {
+  unterschiede: string[];
+  verlust: string[];
+}
+
+type Felder = Record<string, unknown>;
+
+/** Wie `felderVergleich` Felder nennt – die Schlüssel von `werte` und `ohne` sind die Namen, nicht die Felder. */
+interface Benennung {
+  namen?: Record<string, string>;
+  /** Wert in Worten, leer = ohne Angabe. Ohne Eintrag steht ein Text oder eine Zahl für sich, alles andere nur mit seinem Namen. */
+  werte?: Record<string, (x: Felder) => string>;
+  /** Felder, bei denen Leeren ein Verlust ist. */
+  verlust?: string[];
+  /** Namen, die schon anders genannt sind oder von selbst folgen. */
+  ohne?: ReadonlySet<string>;
+}
+
+const nurName = () => '';
+
+/** Nennt, wovon die Rede ist: vor jedem Verlust, vor den übrigen Änderungen einmal. Leer = eindeutig, dann unverändert. */
+const mitNamen = (v: Vergleich, name: string): Vergleich =>
+  name
+    ? { unterschiede: v.unterschiede.length ? [`${name}: ${v.unterschiede.join('; ')}`] : [], verlust: v.verlust.map((x) => `${name}: ${x}`) }
+    : v;
+
+/** Nennt jedes abweichende Feld einmal: „Titel: Alt → Neu“, geleert „Telefon entfällt: 0711 …“. */
+function felderVergleich(b: Felder, s: Felder, { namen = FELDNAMEN, werte = {}, verlust = [], ohne: weg }: Benennung = {}): Vergleich {
+  const jeName = new Map<string, string[]>();
+  for (const feld of new Set([...Object.keys(b), ...Object.keys(s)])) {
+    if (stabil(b[feld]) === stabil(s[feld])) continue;
+    const name = namen[feld] ?? feld;
+    if (!weg?.has(name)) jeName.set(name, [...(jeName.get(name) ?? []), feld]);
+  }
+  const v: Vergleich = { unterschiede: [], verlust: [] };
+  for (const [name, felder] of jeName) {
+    const einfach = felder.length === 1 && [b, s].every((x) => ['string', 'number', 'undefined'].includes(typeof (x[felder[0]] ?? undefined)));
+    const text = (x: Felder) => (werte[name] ? werte[name](x) : einfach && gefuellt(x[felder[0]]) ? wertText(x[felder[0]]) : '');
+    const [alt, neu] = [text(b), text(s)];
+    if (alt && !neu && felder.some((f) => verlust.includes(f))) v.verlust.push(`${name} entfällt: ${alt}`);
+    else v.unterschiede.push(alt === neu ? name : `${name}: ${alt || '–'} → ${neu || '–'}`);
+  }
+  return v;
 }
 
 /** Ersetzt Objekte gleicher Kennung an ihrer Stelle und hängt neue an. */
@@ -586,29 +640,13 @@ function abbilden(sicherung: AppData, z: Zuordnung): AppData {
 
 const formProjekt = (p: Project) => ohne(p, 'geaendertAm', 'markiert');
 /** Ein Pflichtenheft, das der Sicherung fehlt, bleibt im Bestand (`case 'projekt'`) – es ist dann kein Unterschied. */
-const projektUnterschiede = (b: Project, s: Project): string[] =>
-  feldUnterschiede(s.pflichtenheft ? formProjekt(b) : ohne(formProjekt(b), 'pflichtenheft'), formProjekt(s));
+const projektGeaendert = (b: Project, s: Project): boolean =>
+  feldUnterschiede(s.pflichtenheft ? formProjekt(b) : ohne(formProjekt(b), 'pflichtenheft'), formProjekt(s)).length > 0;
 const formFunktion = (r: Role | StandardRolle) => ohne(r, 'id', 'geaendertAm');
 const formKontakt = (c: Contact) => ({
   ...ohne(c, 'geaendertAm'),
   zuordnungen: c.zuordnungen.map(stabil).sort(),
 });
-/** Abweichende Felder eines Kontakts mit ihren Werten: „Telefon: 0711 1 → 0711 2“. */
-function kontaktUnterschiede(b: Contact, s: Contact, funktion: (id: ID) => string): string[] {
-  const felderB: Record<string, unknown> = formKontakt(b);
-  const felderS: Record<string, unknown> = formKontakt(s);
-  const wert = (c: Contact, feld: string) =>
-    feld === 'zuordnungen'
-      ? c.zuordnungen.map((z) => funktion(z.roleId)).sort((x, y) => x.localeCompare(y, 'de')).join(', ') || '–'
-      : wertText((c as unknown as Record<string, unknown>)[feld]);
-  return [...new Set([...Object.keys(felderB), ...Object.keys(felderS)])]
-    .filter((feld) => stabil(felderB[feld]) !== stabil(felderS[feld]))
-    .map((feld) => {
-      const name = FELDNAMEN[feld] ?? feld;
-      const [alt, neu] = [wert(b, feld), wert(s, feld)];
-      return alt === neu ? name : `${name}: ${alt} → ${neu}`;
-    });
-}
 const formWorkflow = (t: ProcessTemplate) => ohne(t, 'geaendertAm');
 const formVorlage = (t: EmailTemplate) => ohne(t);
 const formEintrag = (d: PlanDocument) => ({
@@ -673,57 +711,41 @@ const SCHRITT_FELDNAMEN: Record<string, string> = {
   versandAnliegen: 'Versand',
 };
 
-/** Welche Schritte eines Laufs in der Sicherung wie anders stehen – mit ihren Namen, gleichartige zusammengefasst. */
-function schritteUnterschiede(b: PlanRun, s: PlanRun): string[] {
-  const formen = (r: PlanRun) => new Map(formLauf(r).steps.map((f, i) => [r.steps[i].id, { step: r.steps[i], form: f as Record<string, unknown> }]));
-  const [bSchritte, sSchritte] = [formen(b), formen(s)];
-  const gruppen = new Map<string, string[]>();
-  const merke = (gruppe: string, name: string) => gruppen.set(gruppe, [...(gruppen.get(gruppe) ?? []), name]);
-  const einzeln: string[] = [];
-  for (const { step, form } of sSchritte.values()) {
-    const alt = bSchritte.get(step.id);
-    if (!alt) {
-      merke('Schritt nur in der Sicherung', step.name);
-      continue;
-    }
-    if (step.durchlauf !== alt.step.durchlauf) {
-      merke(`in der Sicherung ${step.durchlauf > alt.step.durchlauf ? 'weiterer' : 'früherer'} Durchlauf`, step.name);
-    } else if (istErledigt(step) !== istErledigt(alt.step)) {
-      merke(`in der Sicherung ${istErledigt(step) ? 'erledigt' : 'offen'}`, step.name);
-    } else {
-      // Dass ein offener Schritt ansteht (Status, fester Eingang), folgt aus den erledigten davor
-      const steht = !istErledigt(step) && step.status !== alt.step.status;
-      const felder = feldUnterschiede(alt.form, form, SCHRITT_FELDNAMEN).filter(
-        (f) => !steht || (f !== FELDNAMEN.status && f !== SCHRITT_FELDNAMEN.eingangIst),
-      );
-      if (felder.length) einzeln.push(`„${step.name}“ (${felder.join(', ')})`);
-    }
-  }
-  for (const { step } of bSchritte.values()) if (!sSchritte.has(step.id)) merke('Schritt nur im Bestand', step.name);
-  const texte = [...gruppen].map(([gruppe, namen]) => `${gruppe}: ${namenListe(namen)}`);
-  if (einzeln.length) {
-    const rest = einzeln.length - 4;
-    texte.push(`anders: ${einzeln.slice(0, 4).join(', ')}${rest > 0 ? ` und ${anzahl(rest, 'weiterer Schritt', 'weitere Schritte')}` : ''}`);
-  }
-  return texte.length ? texte : ['Reihenfolge bzw. Stand der Schritte'];
+const inWorten = <T extends string>(labels: Record<T, string>, wert: unknown): string => labels[wert as T] ?? '';
+
+/** Werte der Schrittfelder in Worten – im Workflow wie im Planlauf. */
+const SCHRITT_WERTE: Record<string, (x: Felder) => string> = {
+  [SCHRITT_FELDNAMEN.typ]: (x) => inWorten(STEP_TYPE_LABEL, x.typ),
+  [SCHRITT_FELDNAMEN.fristTage]: (x) => tageText(Number(x.fristTage)),
+  [SCHRITT_FELDNAMEN.nachweis]: (x) => inWorten(NACHWEIS_LABEL, x.nachweis),
+  [SCHRITT_FELDNAMEN.versandAnliegen]: (x) => inWorten(VERSAND_ANLIEGEN_LABEL, x.versandAnliegen),
+  [SCHRITT_FELDNAMEN.naechster]: nurName,
+};
+
+/** Haben die gemeinsamen Schritte eine andere Reihenfolge? */
+function andereReihenfolge(b: { id: ID }[], s: { id: ID }[]): boolean {
+  const [inB, inS] = [b, s].map((l) => new Set(l.map((x) => x.id)));
+  return stabil(b.filter((x) => inS.has(x.id)).map((x) => x.id)) !== stabil(s.filter((x) => inB.has(x.id)).map((x) => x.id));
 }
 
-/** Was die Sicherung an einem Lauf gegenüber dem Bestand ändern würde. */
-function laufUnterschiede(b: PlanRun, s: PlanRun): string[] {
-  const u = feldUnterschiede(formLauf(b), formLauf(s)).flatMap((f) => (f === FELDNAMEN.steps ? schritteUnterschiede(b, s) : [f]));
+/** Erinnerungen eines Laufs der Sicherung, die der Bestand nicht kennt? */
+const neueErinnerungen = (b: PlanRun, s: PlanRun): boolean => {
   const bSchritte = new Map(b.steps.map((x) => [x.id, x]));
-  let historie = false;
-  let erinnerungen = false;
-  for (const st of s.steps) {
-    const bt = bSchritte.get(st.id);
-    const bh = new Set((bt?.historie ?? []).map(historieSchluessel));
-    if (st.historie.some((h) => !bh.has(historieSchluessel(h)))) historie = true;
-    const be = new Set((bt?.erinnerungen ?? []).map(erinnerungSchluessel));
-    if (st.erinnerungen.some((e) => !be.has(erinnerungSchluessel(e)))) erinnerungen = true;
-  }
-  if (historie) u.push('frühere Durchläufe');
-  if (erinnerungen) u.push('Erinnerungen');
-  return u;
+  return s.steps.some((st) => {
+    const da = new Set((bSchritte.get(st.id)?.erinnerungen ?? []).map(erinnerungSchluessel));
+    return st.erinnerungen.some((e) => !da.has(erinnerungSchluessel(e)));
+  });
+};
+
+/** Gleicher Stand: gleiche Eingaben, und die Sicherung kennt weder frühere Durchläufe noch Erinnerungen, die dem Bestand fehlen. */
+function laufGleich(b: PlanRun, s: PlanRun): boolean {
+  if (feldUnterschiede(formLauf(b), formLauf(s)).length > 0) return false;
+  const bSchritte = new Map(b.steps.map((x) => [x.id, x]));
+  const neueHistorie = s.steps.some((st) => {
+    const da = new Set((bSchritte.get(st.id)?.historie ?? []).map(historieSchluessel));
+    return st.historie.some((h) => !da.has(historieSchluessel(h)));
+  });
+  return !neueHistorie && !neueErinnerungen(b, s);
 }
 
 /* ------------------------------------------------------------------ */
@@ -771,44 +793,26 @@ const einheitZuletzt = (e: Omit<Einheit, 'oben'> | undefined): string | null =>
 const laufName = (r: PlanRun) =>
   `${/^Planlauf\s/.test(r.name) ? r.name : `Planlauf „${r.name}“`}${r.index ? ` (Index ${r.index})` : ''}`;
 
-/** Läufe des Bestands, die bei Übernahme der Einheit als „durch Sicherung ersetzt“ enden (nennt `einheitVerlust`). */
+/** Läufe des Bestands, die bei Übernahme der Einheit als „durch Sicherung ersetzt“ enden (nennt `einheitVergleich`). */
 function endendeLaeufe(b: Einheit, s: Einheit): PlanRun[] {
   const sDocs = new Set(s.docs.map((d) => d.id));
   const sRuns = new Set(s.runs.map((r) => r.id));
   return b.runs.filter((r) => istAktuellerLauf(r) && !sRuns.has(r.id) && sDocs.has(r.documentId));
 }
 
-/** Was die Übernahme der Einheit am Bestand ändern würde. `woanders`: Einträge und Läufe außerhalb der Einheit (Kennungen). */
-function einheitUnterschiede(b: Einheit, s: Einheit, vermerke: Map<string, Loeschvermerk>, woanders: ReadonlySet<ID>): string[] {
-  const geloescht = (art: 'eintrag' | 'lauf', id: ID) => {
-    const v = vermerke.get(`${art}:${id}`);
-    return v ? ` (im Bestand gelöscht am ${v.am.slice(8, 10)}.${v.am.slice(5, 7)}.${v.am.slice(0, 4)})` : '';
-  };
-  const u: string[] = [];
+/** Weicht die Einheit der Sicherung vom Bestand ab? */
+function einheitGeaendert(b: Einheit, s: Einheit): boolean {
   const bDocs = new Map(b.docs.map((d) => [d.id, d]));
-  for (const d of s.docs) {
-    const alt = bDocs.get(d.id);
-    if (!alt) u.push(`${eintragName(d)} ${woanders.has(d.id) ? 'im Bestand an anderer Stelle' : `nur in der Sicherung${geloescht('eintrag', d.id)}`}`);
-    else {
-      const felder = feldUnterschiede(formEintrag(alt), formEintrag(d));
-      if (felder.length) u.push(`${d.id === s.oben.id ? DOCUMENT_KIND_LABEL[d.kind] : eintragName(d)}: ${felder.join(', ')}`);
-    }
-  }
   const bRuns = new Map(b.runs.map((r) => [r.id, r]));
-  for (const r of s.runs) {
-    const alt = bRuns.get(r.id);
-    if (!alt) u.push(`${laufName(r)} ${woanders.has(r.id) ? 'im Bestand an anderer Stelle' : `nur in der Sicherung${geloescht('lauf', r.id)}`}`);
-    else {
-      const felder = laufUnterschiede(alt, r);
-      if (felder.length) u.push(`${laufName(r)}: ${felder.join(', ')}`);
-    }
-  }
-  for (const r of endendeLaeufe(b, s)) u.push(`${laufName(r)} nur im Bestand`);
-  return u;
+  return (
+    s.docs.some((d) => !bDocs.has(d.id) || feldUnterschiede(formEintrag(bDocs.get(d.id)!), formEintrag(d)).length > 0) ||
+    s.runs.some((r) => !bRuns.has(r.id) || !laufGleich(bRuns.get(r.id)!, r)) ||
+    endendeLaeufe(b, s).length > 0
+  );
 }
 
 /* ------------------------------------------------------------------ */
-/* Was im Bestand verloren ginge                                       */
+/* Was die Übernahme ändert – und was im Bestand verloren ginge        */
 /* ------------------------------------------------------------------ */
 
 const STAMMDATEN_NAMEN: Partial<Record<keyof ProjektStammdaten, string>> = {
@@ -823,15 +827,11 @@ const STAMMDATEN_NAMEN: Partial<Record<keyof ProjektStammdaten, string>> = {
   sharepointZentral: 'Zentraler SharePoint-Ordner',
 };
 
-/** Freie Tage, die der Sicherung fehlen, mit ihren Daten: „3 freie Tage entfallen: 24.12.2026, …“. */
-function freieTageVerlust(b: Project, s: Project): string[] {
-  const bleiben = new Set(s.settings.feiertage ?? []);
-  const alle = b.settings.feiertage ?? [];
-  const weg = new Set(alle.filter((d) => !bleiben.has(d)));
-  if (weg.size === 0) return [];
-  // Gegliedert wie in den Einstellungen; von einem Zeitraum nur, was entfällt
-  const eintraege = freieTageGliedern(alle, b.settings.freieTageNamen)
-    .map((e) => ({ ...e, tage: e.tage.filter((d) => weg.has(d)) }))
+/** Freie Tage eines Projekts mit ihren Daten: „24.12.2026 bis 06.01.2027 (Betriebsruhe), …“ – von allen nur die aus `davon`. */
+function freieTageText(p: Project, davon: ReadonlySet<ISODate>): string {
+  // Gegliedert wie in den Einstellungen; von einem Zeitraum nur, was gefragt ist
+  const eintraege = freieTageGliedern(p.settings.feiertage ?? [], p.settings.freieTageNamen)
+    .map((e) => ({ ...e, tage: e.tage.filter((d) => davon.has(d)) }))
     .filter((e) => e.tage.length > 0)
     .sort((x, y) => eintragBeginn(x).localeCompare(eintragBeginn(y)))
     .map((e) => {
@@ -841,95 +841,256 @@ function freieTageVerlust(b: Project, s: Project): string[] {
     });
   const gezeigt = eintraege.length > 13 ? eintraege.slice(0, 12) : eintraege;
   const rest = eintraege.length - gezeigt.length;
-  return [
-    `${weg.size === 1 ? '1 freier Tag entfällt' : `${weg.size} freie Tage entfallen`}: ${gezeigt.join(', ')}${rest ? ` und ${rest} weitere` : ''}`,
-  ];
+  return `${gezeigt.join(', ')}${rest ? ` und ${rest} weitere` : ''}`;
 }
 
-/** Was dem Pflichtenheft der Sicherung gegenüber dem des Bestands fehlt. */
-function pflichtenheftVerlust(b: Pflichtenheft, s: Pflichtenheft): string[] {
-  const u: string[] = [];
-  const ausgaben = b.ausgaben.filter((a) => !s.ausgaben.some((x) => x.id === a.id));
-  if (ausgaben.length) {
-    u.push(`${ausgaben.length === 1 ? 'Ausgabe' : `${ausgaben.length} Ausgaben`} vom ${ausgaben.map((a) => formatDate(a.datum)).join(', ')} ${ausgaben.length === 1 ? 'entfällt' : 'entfallen'}`);
+/** Freie Tage verschieben Termine – entfallende wie hinzukommende stehen mit Datum da. */
+function freieTageVergleich(b: Project, s: Project): Vergleich {
+  const [alt, neu] = [b, s].map((p) => new Set(p.settings.feiertage ?? []));
+  const weg = new Set([...alt].filter((d) => !neu.has(d)));
+  const dazu = new Set([...neu].filter((d) => !alt.has(d)));
+  const [namenB, namenS] = [b, s].map((p) =>
+    Object.fromEntries(Object.entries(p.settings.freieTageNamen ?? {}).filter(([d]) => alt.has(d) && neu.has(d))),
+  );
+  return {
+    verlust: weg.size ? [`${weg.size === 1 ? '1 freier Tag entfällt' : `${weg.size} freie Tage entfallen`}: ${freieTageText(b, weg)}`] : [],
+    unterschiede: [
+      ...(dazu.size ? [`${dazu.size === 1 ? '1 freier Tag kommt' : `${dazu.size} freie Tage kommen`} hinzu: ${freieTageText(s, dazu)}`] : []),
+      ...(stabil(namenB) !== stabil(namenS) ? ['Bezeichnung freier Tage'] : []),
+    ],
+  };
+}
+
+const PFLICHTENHEFT_NAMEN: Record<string, string> = {
+  titel: 'Titel auf dem Deckblatt',
+  deckblatt: 'Text auf dem Deckblatt',
+  titelbild: 'Titelbild',
+  aufgestellt: 'Unterschrift „Aufgestellt“',
+  freigegeben: 'Unterschrift „Freigegeben“',
+  gewerkNamen: 'Bezeichnungen der Gewerke',
+  zeilenNamen: 'Bezeichnungen der Ansprechpartner',
+  workflowHinweis: 'Hinweis unter den Ablaufdiagrammen',
+};
+
+const entfaellt = (n: number) => (n === 1 ? 'entfällt' : 'entfallen');
+const hinzu = (n: number) => (n === 1 ? 'kommt hinzu' : 'kommen hinzu');
+
+/**
+ * Beide Pflichtenhefte im Vergleich, Kapitel beim Namen. Ein gefüllter Text, den
+ * die Sicherung ersetzt, ist ein Verlust, auch wenn das Projekt dort jünger ist:
+ * Darin steckt Handarbeit, und der Zeitpunkt des Projekts sagt nichts über sie.
+ */
+function pflichtenheftVergleich(b: Pflichtenheft, s: Pflichtenheft): Vergleich {
+  const unterschrift = (feld: string) => (x: Felder) => {
+    const u = x[feld] as Pflichtenheft['aufgestellt'] | undefined;
+    return u ? [u.name, u.funktion, u.ort, u.datum ? formatDate(u.datum) : ''].filter(Boolean).join(', ') : '';
+  };
+  // Kapitel, Anlagen und Ausgaben folgen einzeln
+  const deckblatt = (p: Pflichtenheft) => ohne(p, 'abschnitte', 'workflows', 'plancodierung', 'ausgaben', 'stand');
+  const v = felderVergleich(deckblatt(b), deckblatt(s), {
+    namen: PFLICHTENHEFT_NAMEN,
+    werte: {
+      [PFLICHTENHEFT_NAMEN.titelbild]: nurName,
+      [PFLICHTENHEFT_NAMEN.aufgestellt]: unterschrift('aufgestellt'),
+      [PFLICHTENHEFT_NAMEN.freigegeben]: unterschrift('freigegeben'),
+    },
+    verlust: ['titel', 'deckblatt', 'aufgestellt', 'freigegeben', 'workflowHinweis'],
+  });
+  if (b.titelbild && !s.titelbild) {
+    v.unterschiede = v.unterschiede.filter((x) => x !== PFLICHTENHEFT_NAMEN.titelbild);
+    v.verlust.push('Titelbild entfällt');
   }
-  const abschnitte = new Map(s.abschnitte.map((a) => [a.schluessel, a]));
-  const kapitel = b.abschnitte.filter((a) => !abschnitte.has(a.schluessel));
-  if (kapitel.length) u.push(`Kapitel ${namenListe(kapitel.map((a) => a.titel))} ${kapitel.length === 1 ? 'entfällt' : 'entfallen'}`);
-  const ohneText = b.abschnitte.filter((a) => gefuellt(a.text) && abschnitte.has(a.schluessel) && !gefuellt(abschnitte.get(a.schluessel)!.text));
-  if (ohneText.length) u.push(`Text in ${namenListe(ohneText.map((a) => a.titel))} entfällt`);
-  const anlagen = b.workflows.filter((w) => !s.workflows.some((x) => x.workflowId === w.workflowId));
-  if (anlagen.length) u.push(`Anlage ${namenListe(anlagen.map((w) => w.titel))} ${anlagen.length === 1 ? 'entfällt' : 'entfallen'}`);
-  if (b.titelbild && !s.titelbild) u.push('Titelbild entfällt');
-  return u.map((text) => `Pflichtenheft: ${text}`);
+
+  // Kapitel
+  const [altK, neuK] = [b, s].map((p) => new Map(p.abschnitte.map((a) => [a.schluessel, a])));
+  const liste = (l: { titel: string }[]) => namenListe(l.map((a) => a.titel), 12);
+  const gemeinsam = [...altK.values()].flatMap((alt) => (neuK.has(alt.schluessel) ? [{ alt, neu: neuK.get(alt.schluessel)!, titel: alt.titel }] : []));
+  const texte = gemeinsam.filter(({ alt, neu }) => alt.text !== neu.text);
+  const weg = b.abschnitte.filter((a) => !neuK.has(a.schluessel));
+  const dazu = s.abschnitte.filter((a) => !altK.has(a.schluessel));
+  const geleert = texte.filter(({ alt, neu }) => gefuellt(alt.text) && !gefuellt(neu.text));
+  const ersetzt = texte.filter(({ alt, neu }) => gefuellt(alt.text) && gefuellt(neu.text));
+  const neuerText = texte.filter(({ alt }) => !gefuellt(alt.text));
+  if (weg.length) v.verlust.push(`Kapitel ${liste(weg)} ${entfaellt(weg.length)}`);
+  if (geleert.length) v.verlust.push(`Text in ${liste(geleert)} entfällt`);
+  if (ersetzt.length) v.verlust.push(`Text in ${liste(ersetzt)} wird ersetzt`);
+  if (neuerText.length) v.unterschiede.push(`Text in ${liste(neuerText)} kommt hinzu`);
+  if (dazu.length) v.unterschiede.push(`Kapitel ${liste(dazu)} ${hinzu(dazu.length)}`);
+  for (const { alt, neu, titel } of gemeinsam) {
+    const form = (a: Pflichtenheft['abschnitte'][number]) => ohne({ ...a, funktionen: a.funktionen.join(', ') }, 'id', 'schluessel', 'text');
+    const felder = felderVergleich(form(alt), form(neu), {
+      namen: { ...FELDNAMEN, art: 'Art', ebene: 'Gliederung', funktionen: 'Funktionen', kontaktIds: 'Personen' },
+    }).unterschiede;
+    if (felder.length) v.unterschiede.push(`Kapitel „${titel}“ (${felder.join(', ')})`);
+  }
+  const kennungen = (p: Pflichtenheft) => p.abschnitte.map((a) => ({ id: a.schluessel }));
+  if (andereReihenfolge(kennungen(b), kennungen(s))) v.unterschiede.push('Reihenfolge der Kapitel');
+
+  // Anlagen: Workflows und Plancodierung
+  const [altW, neuW] = [b, s].map((p) => new Map(p.workflows.map((w) => [w.workflowId, w])));
+  const anlagenWeg = b.workflows.filter((w) => !neuW.has(w.workflowId));
+  const anlagenDazu = s.workflows.filter((w) => !altW.has(w.workflowId));
+  const anlagenAnders = b.workflows.filter((w) => neuW.has(w.workflowId) && neuW.get(w.workflowId)!.titel !== w.titel);
+  if (anlagenWeg.length) v.verlust.push(`Anlage ${liste(anlagenWeg)} ${entfaellt(anlagenWeg.length)}`);
+  if (anlagenDazu.length) v.unterschiede.push(`Anlage ${liste(anlagenDazu)} ${hinzu(anlagenDazu.length)}`);
+  if (anlagenAnders.length) v.unterschiede.push(`Titel der Anlage ${liste(anlagenAnders)}`);
+  if (andereReihenfolge(b.workflows.map((w) => ({ id: w.workflowId })), s.workflows.map((w) => ({ id: w.workflowId })))) {
+    v.unterschiede.push('Reihenfolge der Anlagen');
+  }
+  // Kategorien über die Kennung, ersatzweise den Namen – zwei für sich erstellte Pflichtenhefte haben verschiedene Kennungen
+  const katB = b.plancodierung.kategorien;
+  const katS = s.plancodierung.kategorien.map((k) => ({ ...k, id: (katB.find((x) => x.id === k.id) ?? katB.find((x) => x.name === k.name))?.id ?? k.id }));
+  const kategorien = (l: { name: string }[]) => `Plancodierung: Kategorie ${namenListe(l.map((k) => k.name), 12)}`;
+  const katWeg = katB.filter((k) => !katS.some((x) => x.id === k.id));
+  const katDazu = katS.filter((k) => !katB.some((x) => x.id === k.id));
+  const katAnders = katB.filter((k) => katS.some((x) => x.id === k.id && stabil(x) !== stabil(k)));
+  if (katWeg.length) v.verlust.push(`${kategorien(katWeg)} ${entfaellt(katWeg.length)}`);
+  if (katDazu.length) v.unterschiede.push(`${kategorien(katDazu)} ${hinzu(katDazu.length)}`);
+  if (katAnders.length) v.unterschiede.push(`${kategorien(katAnders)} geändert`);
+  if (andereReihenfolge(katB, katS)) v.unterschiede.push('Plancodierung: Reihenfolge der Kategorien');
+  v.unterschiede.push(...felderVergleich({ hinweis: b.plancodierung.hinweis }, { hinweis: s.plancodierung.hinweis }, { namen: { hinweis: 'Plancodierung: Hinweis' } }).unterschiede);
+
+  // Ausgaben – der Stand der letzten folgt ihnen
+  const datum = (l: Pflichtenheft['ausgaben']) => `${l.length === 1 ? 'Ausgabe' : `${l.length} Ausgaben`} vom ${l.map((a) => formatDate(a.datum)).join(', ')}`;
+  const [altA, neuA] = [b, s].map((p) => new Map(p.ausgaben.map((a) => [a.id, a])));
+  const ausgabenWeg = b.ausgaben.filter((a) => !neuA.has(a.id));
+  const ausgabenDazu = s.ausgaben.filter((a) => !altA.has(a.id));
+  const ausgabenAnders = b.ausgaben.filter((a) => neuA.has(a.id) && stabil(ohne(a, 'standVorher')) !== stabil(ohne(neuA.get(a.id)!, 'standVorher')));
+  if (ausgabenWeg.length) v.verlust.unshift(`${datum(ausgabenWeg)} ${entfaellt(ausgabenWeg.length)}`);
+  if (ausgabenDazu.length) v.unterschiede.push(`${datum(ausgabenDazu)} ${hinzu(ausgabenDazu.length)}`);
+  if (ausgabenAnders.length) v.unterschiede.push(`Änderungsindex der ${datum(ausgabenAnders)}`);
+  if (!ausgabenWeg.length && !ausgabenDazu.length && stabil(b.stand) !== stabil(s.stand)) v.unterschiede.push('Stand der letzten Ausgabe');
+
+  return { unterschiede: v.unterschiede.map((x) => `Pflichtenheft: ${x}`), verlust: v.verlust.map((x) => `Pflichtenheft: ${x}`) };
 }
 
-function projektVerlust(b: Project, s: Project): string[] {
-  const strecken = b.stammdaten.strecken.length - s.stammdaten.strecken.length;
-  return [
-    ...freieTageVerlust(b, s),
-    ...(b.pflichtenheft && s.pflichtenheft ? pflichtenheftVerlust(b.pflichtenheft, s.pflichtenheft) : []),
-    ...entfallendeFelder(b, s, ['nummer', 'gNummer', 'name', 'beschreibung']),
-    ...entfallendeFelder(
-      b.stammdaten,
-      s.stammdaten,
-      Object.keys(STAMMDATEN_NAMEN) as (keyof ProjektStammdaten & string)[],
-      STAMMDATEN_NAMEN as Record<string, string>,
-    ),
-    ...(strecken > 0 ? [`${strecken === 1 ? '1 Strecke entfällt' : `${strecken} Strecken entfallen`}`] : []),
-    ...entfallendeFelder(b.settings, s.settings, ['absenderName', 'absenderEmail'], {
-      absenderName: 'Name des Absenders',
-      absenderEmail: 'E-Mail des Absenders',
+const strecken = (x: Felder) =>
+  ((x.strecken ?? []) as ProjektStammdaten['strecken'])
+    .map((k) => [k.nummer, k.bezeichnung, k.kmVon || k.kmBis ? `km ${k.kmVon || '–'} bis ${k.kmBis || '–'}` : ''].filter(Boolean).join(' '))
+    .join('; ');
+
+function projektVergleich(b: Project, s: Project): Vergleich {
+  const wegStrecken = b.stammdaten.strecken.length - s.stammdaten.strecken.length;
+  const teile: Vergleich[] = [
+    freieTageVergleich(b, s),
+    // Ein Pflichtenheft, das der Sicherung fehlt, bleibt im Bestand (`case 'projekt'`)
+    b.pflichtenheft && s.pflichtenheft
+      ? pflichtenheftVergleich(pflichtenheftAufbereiten(b.pflichtenheft), pflichtenheftAufbereiten(s.pflichtenheft))
+      : { unterschiede: s.pflichtenheft ? ['Pflichtenheft kommt hinzu'] : [], verlust: [] },
+    felderVergleich(ohne(formProjekt(b), 'pflichtenheft', 'stammdaten', 'settings'), ohne(formProjekt(s), 'pflichtenheft', 'stammdaten', 'settings'), {
+      verlust: ['nummer', 'gNummer', 'name', 'beschreibung'],
     }),
-    ...(b.importSpalten && !s.importSpalten ? ['Spaltenzuordnung der Importe entfällt'] : []),
+    felderVergleich({ ...b.stammdaten }, { ...s.stammdaten }, {
+      namen: { ...(STAMMDATEN_NAMEN as Record<string, string>), strecken: 'Strecken' },
+      werte: {
+        Strecken: strecken,
+        [STAMMDATEN_NAMEN.geschaeftsbereich!]: (x) =>
+          GESCHAEFTSBEREICHE.find((g) => g.id === x.geschaeftsbereich)?.label ?? String(x.geschaeftsbereich ?? ''),
+      },
+      verlust: Object.keys(STAMMDATEN_NAMEN),
+      ohne: new Set(wegStrecken > 0 ? ['Strecken'] : []),
+    }),
+    {
+      unterschiede: [],
+      verlust:
+        wegStrecken > 0
+          ? [`${wegStrecken === 1 ? '1 Strecke' : `${wegStrecken} Strecken`} ${entfaellt(wegStrecken)}: ${strecken({ ...b.stammdaten })} → ${strecken({ ...s.stammdaten }) || '–'}`]
+          : [],
+    },
+    felderVergleich(ohne(b.settings, 'feiertage', 'freieTageNamen'), ohne(s.settings, 'feiertage', 'freieTageNamen'), {
+      namen: {
+        erinnerungVorlaufTage: 'Vorlaufzeit „Demnächst fällig“',
+        fristenInArbeitstagen: 'Zählweise der Fristen',
+        absenderName: 'Name des Absenders',
+        absenderEmail: 'E-Mail des Absenders',
+      },
+      werte: { 'Vorlaufzeit „Demnächst fällig“': (x) => tageText(Number(x.erinnerungVorlaufTage)) },
+      verlust: ['absenderName', 'absenderEmail'],
+    }),
   ];
+  const v: Vergleich = { unterschiede: teile.flatMap((x) => x.unterschiede), verlust: teile.flatMap((x) => x.verlust) };
+  // Nichts davon anders als gezeigt, etwa nur Kennungen im Pflichtenheft: dann wenigstens der Name des Felds
+  if (!v.unterschiede.length && !v.verlust.length) v.unterschiede = feldUnterschiede(formProjekt(b), formProjekt(s));
+  return v;
 }
 
-const funktionVerlust = <T extends Role | StandardRolle>(b: T, s: T): string[] => [
-  ...entfallendeFelder<Role | StandardRolle>(b, s, ['kuerzel', 'beschreibung']),
-  ...(b.seite && !s.seite ? [`Seite entfällt: ${SEITE_LABEL[b.seite]}`] : []),
+const funktionVergleich = (b: Role | StandardRolle, s: Role | StandardRolle): Vergleich =>
+  felderVergleich(formFunktion(b), formFunktion(s), {
+    werte: {
+      [FELDNAMEN.seite]: (x) => inWorten(SEITE_LABEL, x.seite),
+      [FELDNAMEN.art]: (x) => artText(String(x.art ?? '')),
+      [FELDNAMEN.farbe]: nurName,
+    },
+    verlust: ['kuerzel', 'beschreibung', 'seite'],
+  });
+
+const PERSON_ANGABEN = [
+  'anrede',
+  'vorname',
+  'nachname',
+  'firma',
+  'email',
+  'telefon',
+  'mobil',
+  'oe',
+  'anschrift',
+  'sharepointEingang',
+  'sharepointAusgang',
+  'notiz',
 ];
 
-/** `sKontakte`: Kontakte der Sicherung – hat dort jemand anderes die Funktion, steht er dabei. */
-function kontaktVerlust(b: Contact, s: Contact, sKontakte: Contact[], funktion: (id: ID) => string): string[] {
-  const hat = (c: Contact, id: ID) => c.zuordnungen.some((z) => z.roleId === id);
-  return [
-    ...b.zuordnungen
-      .filter((z) => !hat(s, z.roleId))
-      .map((z) => {
-        const jetzt = sKontakte.find((c) => hat(c, z.roleId));
-        return `Funktion „${funktion(z.roleId)}“ entfällt${jetzt ? ` – in der Sicherung bei ${kontaktName(jetzt)}` : ''}`;
-      }),
-    ...entfallendeFelder(b, s, [
-      'anrede',
-      'vorname',
-      'nachname',
-      'firma',
-      'email',
-      'telefon',
-      'mobil',
-      'oe',
-      'anschrift',
-      'sharepointEingang',
-      'sharepointAusgang',
-      'notiz',
-    ]),
-  ];
+/**
+ * `sKontakte`: Kontakte der Sicherung – hat dort jemand anderes die Funktion, steht er dabei. Welche
+ * Funktionen hinzukommen, hängt an der ganzen Auswahl (`besetzungNachAuswahl`) und steht hier nicht.
+ */
+function kontaktVergleich(b: Contact, s: Contact, sKontakte: Contact[], funktion: (id: ID) => string): Vergleich {
+  const felder = felderVergleich(ohne(b, 'zuordnungen', 'geaendertAm'), ohne(s, 'zuordnungen', 'geaendertAm'), { verlust: PERSON_ANGABEN });
+  const gewerk = (c: Contact, id: ID) => stabil(c.zuordnungen.filter((z) => z.roleId === id).map(stabil).sort());
+  const gemeinsam = [...new Set(b.zuordnungen.map((z) => z.roleId))].filter((id) => hatFunktion(s, id));
+  return {
+    unterschiede: [
+      ...felder.unterschiede,
+      ...gemeinsam.filter((id) => gewerk(b, id) !== gewerk(s, id)).map((id) => `Gewerk zur Funktion „${funktion(id)}“`),
+    ],
+    verlust: [
+      ...b.zuordnungen
+        .filter((z) => !hatFunktion(s, z.roleId))
+        .map((z) => {
+          const jetzt = sKontakte.find((c) => hatFunktion(c, z.roleId));
+          return `Funktion „${funktion(z.roleId)}“ entfällt${jetzt ? ` – in der Sicherung bei ${kontaktName(jetzt)}` : ''}`;
+        }),
+      ...felder.verlust,
+    ],
+  };
 }
 
-function workflowVerlust(b: ProcessTemplate, s: ProcessTemplate): string[] {
-  const schritte = new Map(s.steps.map((x) => [x.id, x]));
-  const u = entfallendeFelder(b, s, ['beschreibung']);
-  const weg = b.steps.filter((x) => !schritte.has(x.id));
-  if (weg.length) u.push(`Schritt ${namenListe(weg.map((x) => x.name))} ${weg.length === 1 ? 'entfällt' : 'entfallen'}`);
+function workflowVergleich(b: ProcessTemplate, s: ProcessTemplate): Vergleich {
+  const v = felderVergleich(ohne(formWorkflow(b), 'steps'), ohne(formWorkflow(s), 'steps'), { verlust: ['beschreibung'] });
+  const [alt, neu] = [b, s].map((t) => new Map(t.steps.map((x) => [x.id, x])));
+  const liste = (l: { name: string }[]) => namenListe(l.map((x) => x.name), 12);
+  const weg = b.steps.filter((x) => !neu.has(x.id));
+  const dazu = s.steps.filter((x) => !alt.has(x.id));
+  if (weg.length) v.verlust.push(`Schritt ${liste(weg)} ${entfaellt(weg.length)}`);
+  if (dazu.length) v.unterschiede.push(`Schritt ${liste(dazu)} ${hinzu(dazu.length)}`);
+  const namen: Record<string, string> = { ...SCHRITT_FELDNAMEN, beschreibung: 'Hinweis zum Schritt' };
   for (const x of b.steps) {
-    const neu = schritte.get(x.id);
-    if (!neu) continue;
-    if (gefuellt(x.beschreibung) && !gefuellt(neu.beschreibung)) u.push(`Hinweis zu „${x.name}“ entfällt: ${wertText(x.beschreibung)}`);
-    const regeln = regelnVon(x).length - regelnVon(neu).length;
-    if (regeln > 0) u.push(`${regeln === 1 ? '1 E-Mail-Regel' : `${regeln} E-Mail-Regeln`} an „${x.name}“ ${regeln === 1 ? 'entfällt' : 'entfallen'}`);
+    const y = neu.get(x.id);
+    if (!y) continue;
+    const genannt = new Set<string>();
+    if (gefuellt(x.beschreibung) && !gefuellt(y.beschreibung)) {
+      v.verlust.push(`Hinweis zu „${x.name}“ entfällt: ${wertText(x.beschreibung)}`);
+      genannt.add(namen.beschreibung);
+    }
+    const regeln = regelnVon(x).length - regelnVon(y).length;
+    if (regeln > 0) {
+      v.verlust.push(`${regeln === 1 ? '1 E-Mail-Regel' : `${regeln} E-Mail-Regeln`} an „${x.name}“ ${entfaellt(regeln)}`);
+      genannt.add(namen.mails);
+    }
+    const felder = felderVergleich({ ...x }, { ...y }, { namen, werte: SCHRITT_WERTE, ohne: genannt }).unterschiede;
+    if (felder.length) v.unterschiede.push(`„${x.name}“ (${felder.join(', ')})`);
   }
-  return u;
+  if (andereReihenfolge(b.steps, s.steps)) v.unterschiede.push('Reihenfolge der Schritte');
+  return v;
 }
 
 /** Eine Ausführung eines Schritts – der laufende oder ein früherer Durchlauf – in gemeinsamer Form. */
@@ -937,97 +1098,294 @@ interface Ausfuehrung {
   durchlauf: number;
   status: RunStep['status'];
   ist: ISODate | null;
+  antwort: string | null;
   nummer: string | null;
   freigabeDatum?: ISODate;
   pruefberichtErstellt?: ISODate;
   sollVonHand: ISODate | null;
+  sollGrund?: string;
+  sollSeite?: RunStep['sollSeite'];
   bemerkung: string;
   verzugZuordnung: RunStep['verzugZuordnung'];
   nacharbeitSeite: RunStep['nacharbeitSeite'];
+  /** Was nur frühere bzw. nur der laufende Durchlauf führen – verglichen wird es mit seinesgleichen. */
+  eigene: Felder;
 }
+
+const AUSFUEHRUNG_NAMEN: Record<string, string> = {
+  ...SCHRITT_FELDNAMEN,
+  ist: SCHRITT_FELDNAMEN.istDatum,
+  antwort: SCHRITT_FELDNAMEN.gewaehlteAntwortId,
+  nummer: SCHRITT_FELDNAMEN.nachweisNummer,
+  sollVonHand: SCHRITT_FELDNAMEN.sollDatum,
+  eingang: SCHRITT_FELDNAMEN.eingangIst,
+  kontaktName: 'Person',
+  antwortNacharbeit: SCHRITT_FELDNAMEN.gewaehlteAntwortId,
+};
+
+const AUSFUEHRUNG_WERTE: Record<string, (x: Felder) => string> = {
+  ...SCHRITT_WERTE,
+  [AUSFUEHRUNG_NAMEN.status]: (x) => inWorten(STEP_STATUS_LABEL, x.status),
+  [AUSFUEHRUNG_NAMEN.antwort]: (x) => wertText(x.antwort ?? ''),
+  [AUSFUEHRUNG_NAMEN.sollVonHand]: (x) => (x.sollVonHand ? `${wertText(x.sollVonHand)}${x.sollGrund ? ` (${wertText(x.sollGrund)})` : ''}` : ''),
+  [AUSFUEHRUNG_NAMEN.nacharbeitSeite]: (x) => inWorten(SEITE_LABEL, x.nacharbeitSeite),
+  [AUSFUEHRUNG_NAMEN.seite]: (x) => inWorten(SEITE_LABEL, x.seite),
+};
+
+/** Felder eines Schritts, die zu einer Ausführung gehören – alle übrigen zum Schritt selbst. */
+const FELDER_DER_AUSFUEHRUNG = [
+  'durchlauf',
+  'blockDurchgang',
+  'status',
+  'istDatum',
+  'eingangIst',
+  'abschlussInfo',
+  'gewaehlteAntwortId',
+  'nachweisNummer',
+  'freigabeDatum',
+  'pruefberichtErstellt',
+  'sollDatum',
+  'sollManuell',
+  'sollGrund',
+  'sollSeite',
+  'bemerkung',
+  'verzugZuordnung',
+  'nacharbeitSeite',
+];
 
 /** Alle Ausführungen eines Schritts, über Durchlauf und Durchgang durch den Block erkannt (wie `laufVereinigen`). */
 const ausfuehrungen = (s: RunStep): Map<string, Ausfuehrung> =>
   new Map([
     ...s.historie.map((h): [string, Ausfuehrung] => [
       `${h.durchlauf}|${h.blockDurchgang}`,
-      { ...h, nummer: h.nachweisNummer, sollVonHand: h.sollManuell ? h.soll : null },
+      {
+        ...h,
+        nummer: h.nachweisNummer,
+        sollVonHand: h.sollManuell ? h.soll : null,
+        eigene: {
+          name: h.name,
+          roleName: h.roleName,
+          seite: h.seite,
+          kontaktName: h.kontaktName,
+          eingang: h.eingang,
+          fristTage: h.fristTage,
+          antwortNacharbeit: h.antwortNacharbeit,
+        },
+      },
     ]),
     [
       `${s.durchlauf}|${s.blockDurchgang}`,
-      { ...s, ist: s.istDatum, nummer: s.nachweisNummer, sollVonHand: s.sollManuell ? s.sollDatum : null },
+      {
+        ...s,
+        ist: s.istDatum,
+        antwort: s.antworten.find((a) => a.id === s.gewaehlteAntwortId)?.text ?? null,
+        nummer: s.nachweisNummer,
+        sollVonHand: s.sollManuell ? s.sollDatum : null,
+        eigene: {
+          eingangIst: s.eingangGeschaetzt ? null : s.eingangIst,
+          abschlussInfo: s.abschlussInfo,
+          gewaehlteAntwortId: s.gewaehlteAntwortId,
+        },
+      },
     ],
   ]);
 
-/** „ (erledigt am 28.12.2026, Prüfbericht-Nr. PB-77)“ – leer, solange die Ausführung offen ist. */
+/** Die vergleichbaren Felder zweier Ausführungen: die gemeinsamen und die eigenen, wenn beide sie führen. */
+function ausfuehrungsFelder(a: Ausfuehrung, n: Ausfuehrung): [Felder, Felder] {
+  const beide = Object.keys(a.eigene).every((k) => k in n.eigene);
+  const form = (x: Ausfuehrung): Felder => ({
+    status: x.status,
+    ist: x.ist,
+    antwort: x.antwort,
+    nummer: x.nummer,
+    freigabeDatum: x.freigabeDatum,
+    pruefberichtErstellt: x.pruefberichtErstellt,
+    sollVonHand: x.sollVonHand,
+    sollGrund: x.sollVonHand ? x.sollGrund : undefined,
+    sollSeite: x.sollVonHand ? x.sollSeite : undefined,
+    bemerkung: x.bemerkung,
+    verzugZuordnung: x.verzugZuordnung,
+    nacharbeitSeite: x.nacharbeitSeite,
+    ...(beide ? x.eigene : {}),
+  });
+  return [form(a), form(n)];
+}
+
+/** „ (erledigt am 28.12.2026, Antwort „Ja“, Prüfbericht-Nr. PB-77)“ – leer, solange die Ausführung offen ist. */
 function abschlussAngabe(a: Ausfuehrung, nachweis: Nachweis): string {
   if (!istErledigt(a)) return '';
   const teile = [
     `${a.status === 'uebersprungen' ? 'übersprungen' : 'erledigt'}${a.ist ? ` am ${formatDate(a.ist)}` : ''}`,
-    nachweisText(nachweis, a.nummer, a.freigabeDatum),
+    a.antwort ? `Antwort „${wertText(a.antwort)}“` : '',
+    nachweisText(nachweis, a.nummer, a.freigabeDatum) || (a.nummer ? `Nr. ${a.nummer}` : ''),
   ];
   return ` (${teile.filter(Boolean).join(', ')})`;
 }
 
-/** Was an einem Schritt verloren ginge: `alt` im Bestand, `neu` nach der Übernahme. */
-function schrittVerlust(alt: RunStep, neu: RunStep | undefined): string[] {
-  const x = `„${alt.name}“`;
-  const vorher = ausfuehrungen(alt);
-  if (!neu) {
-    const letzte = [...vorher.values()].filter(istErledigt).pop();
-    return [`Schritt ${x} entfällt${letzte ? abschlussAngabe(letzte, alt.nachweis) : ''}`];
-  }
-  const nachher = ausfuehrungen(neu);
-  const u: string[] = [];
-  for (const [schl, a] of vorher) {
-    const n = nachher.get(schl);
-    if (!n) {
-      // Ein offener Durchlauf ohne Nachfolger ist kein Verlust, wenn die Sicherung schon weiter ist
-      if (istErledigt(a) || a.durchlauf > neu.durchlauf) u.push(`${x}: ${a.durchlauf}. Durchlauf entfällt${abschlussAngabe(a, alt.nachweis)}`);
-      continue;
+/**
+ * Was sich an einer Ausführung ändert: `a` im Bestand, `n` nach der Übernahme.
+ * Dass ein offener Schritt ansteht (Status, fester Eingang), folgt aus den
+ * erledigten davor; dass er erledigt ist, sagt `schrittVergleich`.
+ */
+function ausfuehrungVergleich(a: Ausfuehrung, n: Ausfuehrung, wo: string, wiederOffen: string, nachweis: Nachweis): Vergleich {
+  const N = AUSFUEHRUNG_NAMEN;
+  const verlust: string[] = [];
+  const genannt = new Set<string>();
+  if (istErledigt(a) && !istErledigt(n)) {
+    verlust.push(`${wiederOffen}${abschlussAngabe(a, nachweis)}`);
+    for (const f of ['ist', 'antwort', 'nummer', 'freigabeDatum']) genannt.add(N[f]);
+  } else {
+    if (a.nummer && a.nummer !== n.nummer) {
+      const art = nachweis === 'keine' ? N.nummer : NACHWEIS_LABEL[nachweis];
+      verlust.push(n.nummer ? `${art} an ${wo}: ${n.nummer} statt ${a.nummer}` : `${art} an ${wo} entfällt: ${a.nummer}`);
+      genannt.add(N.nummer);
     }
-    const wo = vorher.size > 1 ? `${x} (${a.durchlauf}. Durchlauf)` : x;
-    if (istErledigt(a) && !istErledigt(n)) {
-      u.push(`${a.durchlauf < neu.durchlauf ? `${x}: Abschluss im ${a.durchlauf}. Durchlauf entfällt` : `${x} wäre wieder offen`}${abschlussAngabe(a, alt.nachweis)}`);
-    } else {
-      if (a.nummer && a.nummer !== n.nummer) {
-        const art = alt.nachweis === 'keine' ? 'Nummer des Nachweises' : NACHWEIS_LABEL[alt.nachweis];
-        u.push(n.nummer ? `${art} an ${wo}: ${n.nummer} statt ${a.nummer}` : `${art} an ${wo} entfällt: ${a.nummer}`);
-      }
-      if (a.freigabeDatum && a.freigabeDatum !== n.freigabeDatum) {
-        u.push(`Freigabedatum an ${wo}${n.freigabeDatum ? `: ${formatDate(n.freigabeDatum)} statt ${formatDate(a.freigabeDatum)}` : ` entfällt: ${formatDate(a.freigabeDatum)}`}`);
-      }
+    if (a.freigabeDatum && a.freigabeDatum !== n.freigabeDatum) {
+      verlust.push(
+        `Freigabedatum an ${wo}${n.freigabeDatum ? `: ${formatDate(n.freigabeDatum)} statt ${formatDate(a.freigabeDatum)}` : ` entfällt: ${formatDate(a.freigabeDatum)}`}`,
+      );
+      genannt.add(N.freigabeDatum);
     }
-    if (a.pruefberichtErstellt && (!n.pruefberichtErstellt || n.pruefberichtErstellt < a.pruefberichtErstellt)) {
-      u.push(`Vermerk „Prüfbericht erstellt am ${formatDate(a.pruefberichtErstellt)}“ an ${wo} entfällt`);
-    }
-    if (a.sollVonHand && !n.sollVonHand) u.push(`Soll von Hand an ${wo} entfällt: ${formatDate(a.sollVonHand)}`);
-    if (gefuellt(a.bemerkung) && !gefuellt(n.bemerkung)) u.push(`Bemerkung zu ${wo} entfällt: ${wertText(a.bemerkung)}`);
-    if (a.verzugZuordnung?.length && !n.verzugZuordnung?.length) u.push(`Zuordnung des Verzugs an ${wo} entfällt`);
-    if (a.nacharbeitSeite && !n.nacharbeitSeite) u.push(`Ursache der Nacharbeit an ${wo} entfällt: ${SEITE_LABEL[a.nacharbeitSeite]}`);
   }
-  if (alt.durchlauf === neu.durchlauf && alt.contactManuell && alt.contactId && !neu.contactManuell && !istErledigt(neu) && !istErledigt(alt)) {
-    u.push(`Von Hand gesetzte Person an ${x} entfällt`);
+  if (a.pruefberichtErstellt && (!n.pruefberichtErstellt || n.pruefberichtErstellt < a.pruefberichtErstellt)) {
+    verlust.push(`Vermerk „Prüfbericht erstellt am ${formatDate(a.pruefberichtErstellt)}“ an ${wo} entfällt`);
+    genannt.add(N.pruefberichtErstellt);
   }
-  return u;
+  const entfaelltAn = (name: string, ort: string, wert = '') => {
+    verlust.push(`${name} ${ort} ${wo} entfällt${wert ? `: ${wert}` : ''}`);
+    genannt.add(name);
+  };
+  if (a.sollVonHand && !n.sollVonHand) entfaelltAn(N.sollVonHand, 'an', formatDate(a.sollVonHand));
+  if (gefuellt(a.bemerkung) && !gefuellt(n.bemerkung)) entfaelltAn(N.bemerkung, 'zu', wertText(a.bemerkung));
+  if (a.verzugZuordnung?.length && !n.verzugZuordnung?.length) entfaelltAn(N.verzugZuordnung, 'an');
+  if (a.nacharbeitSeite && !n.nacharbeitSeite) entfaelltAn(N.nacharbeitSeite, 'an', SEITE_LABEL[a.nacharbeitSeite]);
+  if (!istErledigt(a) || !istErledigt(n)) {
+    if (a.status !== n.status) for (const f of ['status', 'eingangIst', 'abschlussInfo']) genannt.add(N[f]);
+    if (istErledigt(n)) genannt.add(N.ist);
+  }
+  const [alt, neu] = ausfuehrungsFelder(a, n);
+  return { verlust, unterschiede: felderVergleich(alt, neu, { namen: N, werte: AUSFUEHRUNG_WERTE, ohne: genannt }).unterschiede };
 }
 
-/** Was an einem Lauf verloren ginge: `alt` im Bestand, `neu` nach der Übernahme (`einheitUebernehmen`). */
-function laufVerlust(alt: PlanRun, neu: PlanRun): string[] {
-  const u: string[] = [];
-  if (alt.status !== neu.status) {
-    if (alt.status === 'abgebrochen') u.push(`Abbruch${alt.abbruchDatum ? ` vom ${formatDate(alt.abbruchDatum)}` : ''} entfällt`);
-    else if (alt.status === 'abgeschlossen') u.push('wäre nicht mehr abgeschlossen');
+/** Was sich an einem Schritt ändert: `alt` im Bestand, `neu` nach der Übernahme. */
+interface SchrittVergleich extends Vergleich {
+  /** Die Sicherung ist hier weiter: „in der Sicherung erledigt“, „in der Sicherung weiterer Durchlauf“. */
+  weiter: string;
+  /** Abweichungen früherer Durchläufe, als ganze Sätze. */
+  frueher: string[];
+}
+
+function schrittVergleich(alt: RunStep, neu: RunStep, formen: [Felder, Felder], person: (id: ID | null) => string): SchrittVergleich {
+  const x = `„${alt.name}“`;
+  const [vorher, nachher] = [ausfuehrungen(alt), ausfuehrungen(neu)];
+  const jetzt = `${alt.durchlauf}|${alt.blockDurchgang}`;
+  const v: SchrittVergleich = { unterschiede: [], verlust: [], weiter: '', frueher: [] };
+
+  const genannt = new Set(FELDER_DER_AUSFUEHRUNG.map((f) => SCHRITT_FELDNAMEN[f] ?? f));
+  if (alt.durchlauf === neu.durchlauf && alt.contactManuell && alt.contactId && !neu.contactManuell && !istErledigt(neu) && !istErledigt(alt)) {
+    genannt.add(SCHRITT_FELDNAMEN.contactId);
   }
-  if (alt.ersetztDurch && !neu.ersetztDurch) u.push(`Vermerk „ersetzt durch ${alt.ersetztDurch.index || '–'}“ entfällt`);
-  const schritte = new Map(neu.steps.map((s) => [s.id, s]));
-  for (const s of alt.steps) u.push(...schrittVerlust(s, schritte.get(s.id)));
+  const amSchritt = felderVergleich(formen[0], formen[1], {
+    namen: SCHRITT_FELDNAMEN,
+    werte: { ...SCHRITT_WERTE, [SCHRITT_FELDNAMEN.contactId]: (f) => (f.contactManuell ? person(f.contactId as ID | null) : '') },
+    ohne: genannt,
+  }).unterschiede;
+  // Das Kennzeichen „Abweichung“ folgt den Angaben – für sich steht es nur, wenn sonst nichts anders ist
+  v.unterschiede.push(...(amSchritt.length > 1 ? amSchritt.filter((f) => f !== SCHRITT_FELDNAMEN.abweichung) : amSchritt));
+
+  for (const [schl, a] of vorher) {
+    const wo = vorher.size > 1 ? `${x} (${a.durchlauf}. Durchlauf)` : x;
+    let n = nachher.get(schl);
+    if (!n) {
+      // Ein offener Durchlauf ohne Nachfolger ist für sich kein Verlust, wenn die Sicherung schon weiter ist – nur, was an ihm eingetragen war
+      if (istErledigt(a) || a.durchlauf > neu.durchlauf) v.verlust.push(`${x}: ${a.durchlauf}. Durchlauf entfällt${abschlussAngabe(a, alt.nachweis)}`);
+      n = { ...a, sollVonHand: null, bemerkung: '', verzugZuordnung: [], nacharbeitSeite: null, pruefberichtErstellt: undefined };
+    }
+    const wiederOffen = a.durchlauf < neu.durchlauf ? `${x}: Abschluss im ${a.durchlauf}. Durchlauf entfällt` : `${x} wäre wieder offen`;
+    const e = ausfuehrungVergleich(a, n, wo, wiederOffen, alt.nachweis);
+    v.verlust.push(...e.verlust);
+    const erledigt = !istErledigt(a) && istErledigt(n) ? 'in der Sicherung erledigt' : '';
+    if (schl === jetzt) {
+      v.unterschiede.push(...e.unterschiede);
+      v.weiter = erledigt;
+    } else if (erledigt || e.unterschiede.length) v.frueher.push(`${wo}: ${[erledigt, ...e.unterschiede].filter(Boolean).join(', ')}`);
+  }
+  if (genannt.has(SCHRITT_FELDNAMEN.contactId)) v.verlust.push(`Von Hand gesetzte Person an ${x} entfällt`);
+  if (neu.durchlauf > alt.durchlauf || (neu.durchlauf === alt.durchlauf && neu.blockDurchgang > alt.blockDurchgang)) {
+    v.weiter = 'in der Sicherung weiterer Durchlauf';
+  }
+  if (neu.historie.some((h) => !vorher.has(`${h.durchlauf}|${h.blockDurchgang}`))) v.frueher.push(`${x}: frühere Durchläufe der Sicherung`);
+  return v;
+}
+
+/** Was sich an einem Lauf ändert: `alt` im Bestand, `neu` nach der Übernahme (`einheitUebernehmen`). `name`: siehe `mitNamen`. */
+function laufVergleich(alt: PlanRun, neu: PlanRun, person: (id: ID | null) => string, name: string): Vergleich {
+  const v: Vergleich = { unterschiede: [], verlust: [] };
+  const namen: Record<string, string> = { ...FELDNAMEN, bemerkung: 'Bemerkung zum Planlauf', eingangSollFest: 'festgehaltenes Eingang Soll' };
+  const genannt = new Set<string>();
+  if (alt.status !== neu.status) {
+    if (alt.status === 'abgebrochen') {
+      v.verlust.push(`Abbruch${alt.abbruchDatum ? ` vom ${formatDate(alt.abbruchDatum)}` : ''} entfällt`);
+      genannt.add(FELDNAMEN.abbruchArt);
+    } else if (alt.status === 'abgeschlossen') v.verlust.push(`${name ? '' : 'Planlauf '}wäre nicht mehr abgeschlossen`);
+    if (v.verlust.length && neu.status === 'laufend') genannt.add(FELDNAMEN.status);
+  }
+  if (alt.ersetztDurch && !neu.ersetztDurch) {
+    v.verlust.push(`Vermerk „ersetzt durch ${alt.ersetztDurch.index || '–'}“ entfällt`);
+    genannt.add(FELDNAMEN.ersetztDurch);
+  }
   // Neu festgelegter Basisplan mit eigenem Grund; ein verlegter folgt dem Eingang Soll
   if (alt.basis && (!neu.basis || (alt.basis.grund !== neu.basis.grund && neuerAls(alt.basis.festgelegtAm, neu.basis.festgelegtAm)))) {
-    u.push(`Basisplan entfällt${alt.basis.planEnde ? `: geplantes Ende ${formatDate(alt.basis.planEnde)}` : ''}${alt.basis.grund ? ` (${alt.basis.grund})` : ''}`);
+    v.verlust.push(
+      `Basisplan entfällt${alt.basis.planEnde ? `: geplantes Ende ${formatDate(alt.basis.planEnde)}` : ''}${alt.basis.grund ? ` (${alt.basis.grund})` : ''}`,
+    );
+    genannt.add(FELDNAMEN.basis);
   }
-  if (gefuellt(alt.bemerkung) && !gefuellt(neu.bemerkung)) u.push(`Bemerkung zum Planlauf entfällt: ${wertText(alt.bemerkung)}`);
-  return u;
+  if (gefuellt(alt.bemerkung) && !gefuellt(neu.bemerkung)) {
+    v.verlust.push(`${namen.bemerkung} entfällt: ${wertText(alt.bemerkung)}`);
+    genannt.add(namen.bemerkung);
+  }
+  const [formAlt, formNeu] = [formLauf(alt), formLauf(neu)];
+  const amLauf = felderVergleich(ohne(formAlt, 'steps'), ohne(formNeu, 'steps'), {
+    namen,
+    werte: {
+      [FELDNAMEN.status]: (x) => inWorten(RUN_STATUS_LABEL, x.status),
+      [FELDNAMEN.templateName]: (x) => String(x.templateName ?? ''),
+      [FELDNAMEN.abbruchArt]: (x) => [x.abbruchDatum ? formatDate(x.abbruchDatum as ISODate) : '', wertText(x.abbruchGrund ?? '')].filter((w) => w && w !== '–').join(', '),
+      [FELDNAMEN.ersetztDurch]: (x) => (x.ersetztDurch as PlanRun['ersetztDurch'])?.index ?? '',
+      [FELDNAMEN.documentId]: nurName,
+    },
+    ohne: genannt,
+  }).unterschiede;
+  if (amLauf.length) v.unterschiede.push(`${name ? '' : 'Planlauf: '}${amLauf.join(', ')}`);
+
+  // Schritte: Wo die Sicherung nur weiter ist, stehen gleichartige zusammen
+  const nachher = new Map(neu.steps.map((s, i) => [s.id, { schritt: s, form: formNeu.steps[i] as Felder }]));
+  const vorher = new Set(alt.steps.map((s) => s.id));
+  const weiter = new Map<string, string[]>();
+  const merke = (gruppe: string, eintrag: string) => weiter.set(gruppe, [...(weiter.get(gruppe) ?? []), eintrag]);
+  const einzeln: string[] = [];
+  const frueher: string[] = [];
+  alt.steps.forEach((s, i) => {
+    const n = nachher.get(s.id);
+    if (!n) {
+      const letzte = [...ausfuehrungen(s).values()].filter(istErledigt).pop();
+      v.verlust.push(`Schritt „${s.name}“ entfällt${letzte ? abschlussAngabe(letzte, s.nachweis) : ''}`);
+      return;
+    }
+    const e = schrittVergleich(s, n.schritt, [formAlt.steps[i] as Felder, n.form], person);
+    v.verlust.push(...e.verlust);
+    const angaben = e.unterschiede.length ? ` (${e.unterschiede.join(', ')})` : '';
+    if (e.weiter) merke(e.weiter, `„${s.name}“${angaben}`);
+    else if (angaben) einzeln.push(`„${s.name}“${angaben}`);
+    frueher.push(...e.frueher);
+  });
+  for (const s of neu.steps) if (!vorher.has(s.id)) merke('Schritt nur in der Sicherung', `„${s.name}“`);
+  v.unterschiede.push(...[...weiter].map(([gruppe, eintraege]) => `${gruppe}: ${eintraege.join(', ')}`), ...einzeln, ...frueher);
+  if (andereReihenfolge(alt.steps, neu.steps)) v.unterschiede.push('Reihenfolge der Schritte');
+  if (neueErinnerungen(alt, neu)) v.unterschiede.push('Erinnerungen der Sicherung kommen hinzu');
+  if (!v.unterschiede.length && !v.verlust.length) v.unterschiede.push('Stand der Schritte');
+  return mitNamen(v, name);
 }
 
 /** Einträge und Läufe des Bestands zum Nachschlagen – einmal je Abgleich. */
@@ -1036,16 +1394,23 @@ interface Nachschlag {
   runs: Map<ID, PlanRun>;
   laeufeVon: Map<ID, PlanRun[]>;
   vermerke: Map<string, Loeschvermerk>;
+  /** Name eines Eintrags bzw. einer Person – aus dem Bestand, sonst aus der Sicherung. */
+  eintrag: (id: unknown) => string;
+  person: (id: ID | null) => string;
 }
 
-function bestandNachschlagen(bestand: AppData, vermerke: Map<string, Loeschvermerk>): Nachschlag {
+function bestandNachschlagen(bestand: AppData, sicherung: AppData, vermerke: Map<string, Loeschvermerk>): Nachschlag {
   const laeufeVon = new Map<ID, PlanRun[]>();
   for (const r of bestand.runs) laeufeVon.set(r.documentId, [...(laeufeVon.get(r.documentId) ?? []), r]);
+  const eintraege = new Map([...sicherung.documents, ...bestand.documents].map((d) => [d.id, d]));
+  const personen = new Map([...sicherung.contacts, ...bestand.contacts].map((c) => [c.id, c]));
   return {
     docs: new Map(bestand.documents.map((d) => [d.id, d])),
     runs: new Map(bestand.runs.map((r) => [r.id, r])),
     laeufeVon,
     vermerke,
+    eintrag: (id) => (eintraege.has(id as ID) ? eintragName(eintraege.get(id as ID)!) : ''),
+    person: (id) => (id !== null && personen.has(id) ? kontaktName(personen.get(id)!) : ''),
   };
 }
 
@@ -1068,56 +1433,84 @@ function betroffene(b: Einheit | undefined, s: Einheit, n: Nachschlag) {
   return { docs, runs, woanders };
 }
 
+const EINTRAG_VERLUST = ['nummer', 'titel', 'index', 'gewerk', 'planungsphase', 'eingangSoll', 'datum', 'bemerkung', 'parentId', 'paketId'];
+
 /**
- * Was die Übernahme einer Eintragseinheit im Bestand kostet – ermittelt an der
+ * Was die Übernahme einer Eintragseinheit im Bestand ändert – ermittelt an der
  * Übernahme selbst (`einheitUebernehmen`), damit Anzeige und Ergebnis nicht
- * auseinanderlaufen.
+ * auseinanderlaufen. Einträge und Läufe, die im Bestand an anderer Stelle
+ * stehen, zählen ebenso; jeder Satz nennt sie beim Namen.
+ *
+ * `nurEingeordnet`: An ihnen ändert sich allein, dass ein Plan ohne
+ * Planverzeichnis in das der Sicherung kommt – kein Inhalt, kein Planlauf.
  */
-function einheitVerlust(
+function einheitVergleich(
   bestand: AppData,
   b: Einheit | undefined,
   s: Einheit,
-  { docs, runs }: Pick<ReturnType<typeof betroffene>, 'docs' | 'runs'>,
+  { docs, runs, woanders }: ReturnType<typeof betroffene>,
   n: Nachschlag,
-): string[] {
+): Vergleich & { nurEingeordnet: boolean } {
   const probe = einheitUebernehmen(
     { ...bestand, documents: [...docs.values()], runs: [...runs.values()] },
     b,
     s,
     { zeitpunkt: '', bearbeiter: '', heute: '', quelle: '' },
   ).daten;
-  const verlust: string[] = [];
-  const nameVon = (id: ID | null) => (id && n.docs.has(id) ? eintragName(n.docs.get(id)!) : '');
-  const neueDocs = new Map(probe.documents.map((d) => [d.id, d]));
-  for (const alt of docs.values()) {
-    const neu = neueDocs.get(alt.id)!;
-    if (neu === alt) continue;
+  const v: Vergleich = { unterschiede: [], verlust: [] };
+  const fremd = new Set(woanders.docs.map((d) => d.id));
+  let nurEingeordnet = true;
+  const geloescht = (art: 'eintrag' | 'lauf', id: ID) => {
+    const vermerk = n.vermerke.get(`${art}:${id}`);
+    return vermerk ? ` (im Bestand gelöscht am ${formatDate(vermerk.am.slice(0, 10))})` : '';
+  };
+  const merke = (e: Vergleich) => {
+    v.unterschiede.push(...e.unterschiede);
+    v.verlust.push(...e.verlust);
+  };
+
+  for (const neu of probe.documents) {
+    const alt = docs.get(neu.id);
+    if (alt === neu) continue;
+    if (!alt) {
+      // Eine neue Einheit nennt ihren Umfang schon im Zusatz („3 Pläne“)
+      if (b) v.unterschiede.push(`${eintragName(neu)} nur in der Sicherung${geloescht('eintrag', neu.id)}`);
+      continue;
+    }
     // Ein im Bestand gelöschtes Planpaket kommt nicht mit – die Zuordnung wird geleert (verweiseBereinigen)
     const paketFehlt = neu.paketId && !n.docs.has(neu.paketId) && n.vermerke.has(`eintrag:${neu.paketId}`);
-    const mitNamen = { ...alt, parentId: nameVon(alt.parentId), paketId: nameVon(alt.paketId) };
-    const texte = entfallendeFelder(mitNamen, paketFehlt ? { ...neu, paketId: null } : neu, [
-      'nummer',
-      'titel',
-      'index',
-      'gewerk',
-      'planungsphase',
-      'eingangSoll',
-      'datum',
-      'bemerkung',
-      'parentId',
-      'paketId',
-    ]);
-    verlust.push(...texte.map((t) => (alt.id === s.oben.id ? t : `${eintragName(alt)}: ${t}`)));
+    const [formAlt, formNeu]: [Felder, Felder] = [formEintrag(alt), formEintrag(paketFehlt ? { ...neu, paketId: null } : neu)];
+    const e = felderVergleich(formAlt, formNeu, {
+      werte: {
+        [FELDNAMEN.kind]: (x) => inWorten(DOCUMENT_KIND_LABEL, x.kind),
+        [FELDNAMEN.parentId]: (x) => n.eintrag(x.parentId),
+        [FELDNAMEN.paketId]: (x) => n.eintrag(x.paketId),
+        [FELDNAMEN.planlaufModus]: (x) => inWorten(PLANLAUF_MODUS_LABEL, x.planlaufModus),
+        [FELDNAMEN.eigenerLauf]: (x) => (x.eigenerLauf ? 'ja' : 'nein'),
+      },
+      verlust: EINTRAG_VERLUST,
+    });
+    if (paketFehlt) e.unterschiede.push(`Planpaket: ${n.eintrag(neu.paketId)}${geloescht('eintrag', neu.paketId!)} – nur, wenn es mitgewählt ist`);
+    merke(mitNamen(e, alt.id === s.oben.id ? '' : eintragName(alt)));
+    if (fremd.has(alt.id) && (alt.parentId || feldUnterschiede(ohne(formAlt, 'parentId', 'eigenerLauf'), ohne(formNeu, 'parentId', 'eigenerLauf')).length > 0)) {
+      nurEingeordnet = false;
+    }
   }
+
   const sRuns = new Set(s.runs.map((r) => r.id));
-  const mehrere = runs.size > 1;
   for (const neu of probe.runs) {
     const alt = runs.get(neu.id);
-    if (!alt || alt === neu) continue;
-    if (!sRuns.has(neu.id)) verlust.push(`${laufName(alt)} endet als „durch Sicherung ersetzt“`);
-    else verlust.push(...laufVerlust(alt, neu).map((t) => (mehrere ? `${laufName(alt)}: ${t}` : t)));
+    if (alt === neu) continue;
+    if (!alt) {
+      if (b || fremd.has(neu.documentId)) v.unterschiede.push(`${laufName(neu)} nur in der Sicherung${geloescht('lauf', neu.id)}`);
+      if (fremd.has(neu.documentId)) nurEingeordnet = false;
+      continue;
+    }
+    nurEingeordnet = false;
+    if (!sRuns.has(neu.id)) v.verlust.push(`${laufName(alt)} endet als „durch Sicherung ersetzt“`);
+    else merke(laufVergleich(alt, neu, n.person, runs.size > 1 || alt.documentId !== s.oben.id ? laufName(alt) : ''));
   }
-  return verlust;
+  return { ...v, nurEingeordnet: nurEingeordnet && v.verlust.length === 0 };
 }
 
 /* ------------------------------------------------------------------ */
@@ -1155,10 +1548,13 @@ interface Vorlage {
   zusatz?: string;
   bestand: boolean;
   sicherung: boolean;
-  unterschiede: string[];
-  verlust?: string[];
+  /** Weicht die Sicherung vom Bestand ab? */
+  geaendert: boolean;
+  vergleich?: Vergleich;
   /** Ersetzt auch Einträge, die im Bestand an anderer Stelle stehen – deren Zeitpunkt zählt mit. */
   ersetztWoanders?: boolean;
+  /** Ändert an ihnen mehr als ihre Einordnung in ein Planverzeichnis – dann nicht vorgewählt. */
+  aendertWoanders?: boolean;
   zuletztBestand: string | null;
   zuletztSicherung: string | null;
 }
@@ -1203,10 +1599,11 @@ function ermitteln(bestand: AppData, sicherungRoh: AppData, getrennt: ReadonlySe
         : 'neu'
       : !v.sicherung
         ? 'nur_bestand'
-        : v.unterschiede.length
+        : v.geaendert
           ? 'geaendert'
           : 'gleich';
     const waehlbar = zustand === 'neu' || zustand === 'geaendert' || zustand === 'geloescht';
+    const bestandNeuer = (zustand === 'geaendert' || (waehlbar && !!v.ersetztWoanders)) && neuerAls(v.zuletztBestand, v.zuletztSicherung);
     const e: AbgleichElement = {
       schluessel: schluessel(v.art, v.id),
       art: v.art,
@@ -1218,15 +1615,17 @@ function ermitteln(bestand: AppData, sicherungRoh: AppData, getrennt: ReadonlySe
       geloescht: vermerk,
       zuletztBestand: v.zuletztBestand,
       zuletztSicherung: v.zuletztSicherung,
-      unterschiede: v.unterschiede,
-      verlust: v.verlust ?? [],
-      bestandNeuer: (zustand === 'geaendert' || (waehlbar && !!v.ersetztWoanders)) && neuerAls(v.zuletztBestand, v.zuletztSicherung),
+      unterschiede: v.vergleich?.unterschiede ?? [],
+      verlust: v.vergleich?.verlust ?? [],
+      bestandNeuer,
       uebernimmt: [],
       hinweise: [],
       vermutlichDasselbe: null,
       waehlbar,
-      // Neue Elemente sind vorbelegt – außer in einem Projekt, das vermutlich ein anderes ist
-      vorbelegt: zustand === 'neu' && !andereNummer,
+      // Neue Elemente sind vorbelegt – außer in einem Projekt, das vermutlich ein anderes ist, oder wenn
+      // sie einen Eintrag ersetzen, der im Bestand an anderer Stelle steht. Kommt ein Plan ohne
+      // Planverzeichnis nur in ein neues, bleibt es dabei: Inhalt und Planlauf sind dieselben.
+      vorbelegt: zustand === 'neu' && !andereNummer && !v.aendertWoanders && !bestandNeuer,
       abhaengigkeiten: [],
     };
     elemente[e.schluessel] = e;
@@ -1241,9 +1640,8 @@ function ermitteln(bestand: AppData, sicherungRoh: AppData, getrennt: ReadonlySe
     form: (x: T) => Record<string, unknown>,
     name: (x: T) => string,
     projectId: (x: T) => ID | null,
-    verlust: (b: T, s: T) => string[] = () => [],
+    vergleich: (b: T, s: T) => Vergleich = (x, y) => ({ unterschiede: feldUnterschiede(form(x), form(y)), verlust: [] }),
     andereNummer = false,
-    unterschiede: (b: T, s: T) => string[] = (x, y) => feldUnterschiede(form(x), form(y)),
   ): AbgleichElement[] {
     const zuletzt = (x: T) => (x as { geaendertAm?: string }).geaendertAm ?? null;
     const bNachId = new Map(b.map((x) => [x.id, x]));
@@ -1254,7 +1652,7 @@ function ermitteln(bestand: AppData, sicherungRoh: AppData, getrennt: ReadonlySe
         const alt = bNachId.get(id);
         const neu = sNachId.get(id);
         const x = (neu ?? alt)!;
-        const anders = alt && neu ? unterschiede(alt, neu) : [];
+        const geaendert = !!alt && !!neu && feldUnterschiede(form(alt), form(neu)).length > 0;
         return element(
           {
             art,
@@ -1263,8 +1661,8 @@ function ermitteln(bestand: AppData, sicherungRoh: AppData, getrennt: ReadonlySe
             bezeichnung: name(x),
             bestand: !!alt,
             sicherung: !!neu,
-            unterschiede: anders,
-            verlust: alt && neu && anders.length ? verlust(alt, neu) : [],
+            geaendert,
+            vergleich: geaendert ? vergleich(alt!, neu!) : undefined,
             zuletztBestand: alt ? zuletzt(alt) : null,
             zuletztSicherung: neu ? zuletzt(neu) : null,
           },
@@ -1290,7 +1688,7 @@ function ermitteln(bestand: AppData, sicherungRoh: AppData, getrennt: ReadonlySe
     },
     {
       titel: 'Funktionen',
-      elemente: liste('standardFunktion', bestand.standardRollen, s.standardRollen, formFunktion, funktionsName, () => null, funktionVerlust),
+      elemente: liste('standardFunktion', bestand.standardRollen, s.standardRollen, formFunktion, funktionsName, () => null, funktionVergleich),
     },
     {
       titel: 'E-Mail-Vorlagen',
@@ -1312,7 +1710,7 @@ function ermitteln(bestand: AppData, sicherungRoh: AppData, getrennt: ReadonlySe
         formWorkflow,
         (t) => t.name,
         () => null,
-        workflowVerlust,
+        workflowVergleich,
       ),
     },
   ];
@@ -1325,7 +1723,8 @@ function ermitteln(bestand: AppData, sicherungRoh: AppData, getrennt: ReadonlySe
   }
 
   // Je Projekt
-  const nachschlag = bestandNachschlagen(bestand, vermerke);
+  const besetzung = besetzungenVon(bestand, s);
+  const nachschlag = bestandNachschlagen(bestand, s, vermerke);
   const bEinheiten = einheitenVon(bestand);
   const sEinheiten = einheitenVon(s);
   const projektIds = [...new Set([...bestand.projects.map((p) => p.id), ...s.projects.map((p) => p.id)])];
@@ -1344,8 +1743,8 @@ function ermitteln(bestand: AppData, sicherungRoh: AppData, getrennt: ReadonlySe
         zusatz: 'Projektdaten',
         bestand: !!bp,
         sicherung: !!sp,
-        unterschiede: bp && sp ? projektUnterschiede(bp, sp) : [],
-        verlust: bp && sp ? projektVerlust(bp, sp) : [],
+        geaendert: !!bp && !!sp && projektGeaendert(bp, sp),
+        vergleich: bp && sp ? projektVergleich(bp, sp) : undefined,
         zuletztBestand: bp?.geaendertAm ?? null,
         zuletztSicherung: sp?.geaendertAm ?? null,
       },
@@ -1370,7 +1769,7 @@ function ermitteln(bestand: AppData, sicherungRoh: AppData, getrennt: ReadonlySe
       formFunktion,
       funktionsName,
       () => pid,
-      funktionVerlust,
+      funktionVergleich,
       andere,
     );
     for (const e of funktionen) {
@@ -1388,11 +1787,16 @@ function ermitteln(bestand: AppData, sicherungRoh: AppData, getrennt: ReadonlySe
       formKontakt,
       (c) => [kontaktName(c), c.vorname || c.nachname ? c.firma : ''].filter(Boolean).join(', ') || 'Ohne Namen',
       () => pid,
-      (b, x) => kontaktVerlust(b, x, sKontakte, rolleName),
+      (b, x) => kontaktVergleich(b, x, sKontakte, rolleName),
       andere,
-      (b, x) => kontaktUnterschiede(b, x, rolleName),
     );
-    besetzungHinweisen(kontakte, bestand.contacts.filter(imProjekt), sKontakte, rolleName);
+    // Wer für sich allein gewählt jemandem im Bestand die Funktion abnähme, ist nicht vorgewählt
+    for (const e of kontakte) {
+      if (!e.waehlbar) continue;
+      const allein = new Set([e.schluessel]);
+      e.uebernimmt = besetzungNachAuswahl(besetzung, e, allein, allein).uebernimmt;
+      if (e.uebernimmt.length) e.vorbelegt = false;
+    }
     const workflows = liste(
       'workflow',
       bestand.templates.filter(imProjekt),
@@ -1400,7 +1804,7 @@ function ermitteln(bestand: AppData, sicherungRoh: AppData, getrennt: ReadonlySe
       formWorkflow,
       (t) => t.name,
       () => pid,
-      workflowVerlust,
+      workflowVergleich,
       andere,
     );
 
@@ -1416,8 +1820,9 @@ function ermitteln(bestand: AppData, sicherungRoh: AppData, getrennt: ReadonlySe
         const be = bEinheiten.get(id);
         const se = sEinheiten.get(id);
         const beruehrt = se ? betroffene(be, se, nachschlag) : null;
-        const woanders = new Set(beruehrt ? [...beruehrt.woanders.docs, ...beruehrt.woanders.runs].map((x) => x.id) : []);
-        const unterschiede = be && se ? einheitUnterschiede(be, se, vermerke, woanders) : [];
+        const woanders = !!beruehrt && beruehrt.woanders.docs.length + beruehrt.woanders.runs.length > 0;
+        const geaendert = !!be && !!se && einheitGeaendert(be, se);
+        const vergleich = se && beruehrt && (geaendert || woanders) ? einheitVergleich(bestand, be, se, beruehrt, nachschlag) : undefined;
         const e = element(
           {
             art: 'eintrag',
@@ -1427,11 +1832,12 @@ function ermitteln(bestand: AppData, sicherungRoh: AppData, getrennt: ReadonlySe
             zusatz: einheitZusatz((se ?? be)!),
             bestand: !!be,
             sicherung: !!se,
-            unterschiede,
-            verlust: se && beruehrt && (unterschiede.length || woanders.size > 0) ? einheitVerlust(bestand, be, se, beruehrt, nachschlag) : [],
-            ersetztWoanders: woanders.size > 0,
+            geaendert,
+            vergleich,
+            ersetztWoanders: woanders,
+            aendertWoanders: woanders && !vergleich?.nurEingeordnet,
             // Was die Übernahme außerhalb der Einheit ersetzt, zählt mit
-            zuletztBestand: beruehrt && woanders.size > 0 ? juengster([einheitZuletzt(be), einheitZuletzt(beruehrt.woanders)]) : einheitZuletzt(be),
+            zuletztBestand: beruehrt && woanders ? juengster([einheitZuletzt(be), einheitZuletzt(beruehrt.woanders)]) : einheitZuletzt(be),
             zuletztSicherung: einheitZuletzt(se),
           },
           andere,
@@ -1530,7 +1936,7 @@ function ermitteln(bestand: AppData, sicherungRoh: AppData, getrennt: ReadonlySe
 
   const unterschiede = Object.values(elemente).filter((e) => e.waehlbar).length;
   return {
-    abgleich: { global, projekte, elemente, unterschiede },
+    abgleich: { global, projekte, elemente, unterschiede, besetzung },
     sicherung: s,
     zuordnung: z,
     bEinheiten,
@@ -1628,8 +2034,6 @@ export function laufVereinigen(bestand: PlanRun, sicherung: PlanRun): PlanRun {
   });
   return { ...sicherung, protokoll, steps };
 }
-
-const laufGleich = (b: PlanRun, s: PlanRun) => laufUnterschiede(b, s).length === 0;
 
 /** Beendet einen Lauf des Bestands; `doc` ist sein Eintrag vor der Übernahme – dessen Eingang Soll behält er. */
 function laufBeenden(r: PlanRun, doc: PlanDocument | undefined, v: Vermerk): PlanRun {
@@ -1899,60 +2303,105 @@ function kopieHinweise(sicherung: AppData, pid: ID): string[] {
     );
 }
 
+/** Wer im Bestand und in der (abgebildeten) Sicherung welche Funktion hat. */
+interface Besetzungen {
+  /** Funktion → Personen. */
+  bestand: Map<ID, Contact[]>;
+  sicherung: Map<ID, Contact[]>;
+  /** Kennung → Kontakt. */
+  vorher: Map<ID, Contact>;
+  neu: Map<ID, Contact>;
+  /** Platz in der Liste der Sicherung – die erste Person gilt dort als zuständig. */
+  rang: Map<ID, number>;
+  /** Funktion → Bezeichnung mit Gewerk. */
+  namen: Map<ID, string>;
+}
+
+const besetzungenVon = (bestand: AppData, sicherung: AppData): Besetzungen => ({
+  bestand: besetzungen(bestand.contacts),
+  sicherung: besetzungen(sicherung.contacts),
+  vorher: new Map(bestand.contacts.map((c) => [c.id, c])),
+  neu: new Map(sicherung.contacts.map((c) => [c.id, c])),
+  rang: new Map(sicherung.contacts.map((c, i) => [c.id, i])),
+  namen: new Map([...sicherung.roles, ...bestand.roles].map((r) => [r.id, funktionsName(r)])),
+});
+
 /**
- * Trägt an den Kontakten der Sicherung ein, wem im Bestand sie eine Funktion
- * abnähmen – dann sind sie nicht vorgewählt. Dieselben Regeln wie `besetzungKlaeren`.
+ * Wer eine Funktion behält, die nach dem Einsetzen der Kontakte `personen`
+ * hätten. Hat sie erst dadurch mehr als eine, bleibt sie bei genau einer – beim
+ * eigenen Kontakt des Bestands, sonst bei der ausdrücklich gewählten Person (die
+ * bisherige verliert sie wie bei `funktionBesetzen`), sonst bei der bisherigen.
+ * Eine Doppelbesetzung, die der Bestand schon hatte, bleibt stehen – wer gilt,
+ * weiß nur die Nutzerin oder der Nutzer.
  */
-function besetzungHinweisen(elemente: AbgleichElement[], bestand: Contact[], sicherung: Contact[], funktion: (id: ID) => string): void {
-  const imBestand = besetzungen(bestand);
-  const inSicherung = besetzungen(sicherung);
-  const kontakte = new Map(sicherung.map((c) => [c.id, c]));
-  const vorher = new Map(bestand.map((c) => [c.id, c]));
-  for (const e of elemente) {
-    const c = kontakte.get(e.id);
-    if (!c || !e.waehlbar) continue;
-    const alt = vorher.get(c.id);
-    for (const roleId of new Set(c.zuordnungen.map((z) => z.roleId))) {
-      if (alt && hatFunktion(alt, roleId)) continue;
-      const bisher = (imBestand.get(roleId) ?? []).filter((x) => x.id !== c.id);
-      const eigene = bisher.find((x) => x.eigen);
-      const erste = inSicherung.get(roleId)![0];
-      if (eigene) e.hinweise.push(`Kommt ohne „${funktion(roleId)}“ – die Funktion bleibt bei ${kontaktName(eigene)}.`);
-      else if (bisher.length) e.uebernimmt.push({ funktion: funktion(roleId), von: bisher.map(kontaktName).join(', ') });
-      else if (erste.id !== c.id) {
-        e.hinweise.push(`„${funktion(roleId)}“ hat in der Sicherung auch ${kontaktName(erste)} – kommen beide, bleibt sie dort.`);
-      }
-    }
-    if (e.uebernimmt.length) e.vorbelegt = false;
-  }
+function werBehaelt(roleId: ID, personen: Contact[], { vorher, rang }: Besetzungen, direkt: ReadonlySet<string>): Contact[] {
+  if (personen.length < 2) return personen;
+  const alt = (c: Contact) => vorher.has(c.id) && hatFunktion(vorher.get(c.id)!, roleId);
+  // Neu mit dieser Funktion – in der Reihenfolge der Sicherung
+  const neu = personen.filter((c) => !alt(c)).sort((x, y) => (rang.get(x.id) ?? 0) - (rang.get(y.id) ?? 0));
+  if (neu.length === 0) return personen;
+  const bleibt = personen.find((c) => c.eigen) ?? neu.find((c) => direkt.has(schluessel('kontakt', c.id)));
+  if (bleibt) return [bleibt];
+  return personen.some(alt) ? personen.filter(alt) : [neu[0]];
+}
+
+/** Was aus den Funktionen wird, die eine Person der Sicherung dort hat und im Bestand noch nicht. */
+export interface BesetzungsFolge {
+  /** Geht von einer anderen Person auf sie über. */
+  uebernimmt: { funktion: string; von: string }[];
+  /** Kommt an einer vorhandenen Person hinzu – im Bestand hat sie niemand. */
+  kommtHinzu: string[];
+  /** Bekommt sie nicht: Danach hat die Funktion `bei`. */
+  ohne: { funktion: string; bei: string }[];
 }
 
 /**
- * Nach dem Einsetzen der Kontakte: Hat eine Funktion erst dadurch mehr als eine
- * Person, bleibt sie bei genau einer – beim eigenen Kontakt des Bestands, sonst
- * bei der ausdrücklich gewählten Person (die bisherige verliert sie wie bei
- * `funktionBesetzen`), sonst bei der bisherigen. Wer nur als Abhängigkeit
- * mitkommt, kommt also ohne eine schon besetzte Funktion. Eine Doppelbesetzung,
- * die der Bestand schon hatte, bleibt stehen – wer gilt, weiß nur die Nutzerin
- * oder der Nutzer. Die Schritte der Planläufe folgen wie nach jeder Änderung
- * (`zustaendigkeitenNachziehen`).
+ * Was die Übernahme der Auswahl aus den Funktionen einer Person macht –
+ * `kommt`: alle Elemente, die übernommen werden, `direkt`: davon die
+ * ausdrücklich gewählten. Dieselbe Regel wie bei der Übernahme (`werBehaelt`).
  */
-function besetzungKlaeren(d: AppData, bestand: AppData, sicherung: AppData, gewaehlt: string[], direkt: ReadonlySet<string>, zeitpunkt: string): AppData {
+export function besetzungNachAuswahl(
+  b: Besetzungen,
+  e: Pick<AbgleichElement, 'art' | 'id'>,
+  kommt: ReadonlySet<string>,
+  direkt: ReadonlySet<string>,
+): BesetzungsFolge {
+  const folge: BesetzungsFolge = { uebernimmt: [], kommtHinzu: [], ohne: [] };
+  const person = e.art === 'kontakt' ? b.neu.get(e.id) : undefined;
+  if (!person) return folge;
+  const alt = b.vorher.get(person.id);
+  const dabei = (c: Contact) => kommt.has(schluessel('kontakt', c.id)) && b.neu.has(c.id);
+  const namen = (l: Contact[]) => l.map(kontaktName).join(', ');
+  for (const roleId of new Set(person.zuordnungen.map((z) => z.roleId))) {
+    if (alt && hatFunktion(alt, roleId)) continue;
+    const bisher = b.bestand.get(roleId) ?? [];
+    // Wer kommt, kommt mit den Funktionen der Sicherung
+    const danach = [...bisher.filter((c) => !dabei(c)), ...(b.sicherung.get(roleId) ?? []).filter(dabei)];
+    const behalten = werBehaelt(roleId, danach, b, direkt);
+    const funktion = b.namen.get(roleId) ?? 'unbekannte Funktion';
+    if (!behalten.some((c) => c.id === person.id)) folge.ohne.push({ funktion, bei: namen(behalten) });
+    else {
+      const von = bisher.filter((c) => !behalten.some((x) => x.id === c.id));
+      if (von.length) folge.uebernimmt.push({ funktion, von: namen(von) });
+      else if (alt) folge.kommtHinzu.push(funktion);
+    }
+  }
+  return folge;
+}
+
+/**
+ * Nach dem Einsetzen der Kontakte: Jede Funktion bleibt bei denen, die sie nach
+ * `werBehaelt` behalten. Wer nur als Abhängigkeit mitkommt, kommt also ohne eine
+ * schon besetzte Funktion. Die Schritte der Planläufe folgen wie nach jeder
+ * Änderung (`zustaendigkeitenNachziehen`).
+ */
+function besetzungKlaeren(d: AppData, b: Besetzungen, gewaehlt: string[], direkt: ReadonlySet<string>, zeitpunkt: string): AppData {
   const gekommen = new Set(gewaehlt);
   if (![...gekommen].some((k) => k.startsWith('kontakt:'))) return d;
-  const vorher = new Map(bestand.contacts.map((c) => [c.id, c]));
-  const rang = new Map(sicherung.contacts.map((c, i) => [c.id, i]));
   /** Kontakt → Funktionen, die er nicht behält. */
   const verliert = new Map<ID, Set<ID>>();
   for (const [roleId, personen] of besetzungen(d.contacts)) {
-    if (personen.length < 2) continue;
-    const alt = (c: Contact) => vorher.has(c.id) && hatFunktion(vorher.get(c.id)!, roleId);
-    // Neu mit dieser Funktion – in der Reihenfolge der Sicherung, die erste gilt dort als zuständig
-    const neu = personen.filter((c) => !alt(c)).sort((x, y) => (rang.get(x.id) ?? 0) - (rang.get(y.id) ?? 0));
-    if (neu.length === 0) continue;
-    const gewaehlte = neu.find((c) => direkt.has(schluessel('kontakt', c.id)));
-    const bleibt = personen.find((c) => c.eigen) ?? gewaehlte;
-    const behalten = bleibt ? [bleibt] : personen.some(alt) ? personen.filter(alt) : [neu[0]];
+    const behalten = werBehaelt(roleId, personen, b, direkt);
     for (const c of personen) {
       if (!behalten.includes(c)) verliert.set(c.id, (verliert.get(c.id) ?? new Set()).add(roleId));
     }
@@ -2042,7 +2491,7 @@ export function abgleichAnwenden(
       }
     }
   }
-  d = besetzungKlaeren(d, bestand, s, gewaehlt, direkt, v.zeitpunkt);
+  d = besetzungKlaeren(d, abgleich.besetzung, gewaehlt, direkt, v.zeitpunkt);
   for (const pid of kopien) {
     const vorher = new Set(d.runs.map((r) => r.id));
     d = projektKopieren(d, sicherungRoh, pid, neueId, v);

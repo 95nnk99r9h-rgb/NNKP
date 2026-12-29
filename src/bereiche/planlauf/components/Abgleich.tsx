@@ -10,15 +10,17 @@
  * Der Fokus landet dabei in ihm und geht nach dem Schließen an „Einspielen“
  * zurück (die Kandidaten des abgelösten Dialogs, `fokusVorDemOeffnen`).
  *
- * Je Zeile steht, was im Bestand verloren ginge. Ist ein solches Element
- * gewählt oder der Bestand neuer, fragt `VerlustRueckfrage` vor der Übernahme
- * nach (`rueckfrageElemente`) – mit dem Angebot, vorher zu sichern.
+ * Je Zeile steht, was die Übernahme ändert und was im Bestand verloren ginge.
+ * Ist ein Element mit Verlust gewählt oder der Bestand neuer, fragt
+ * `VerlustRueckfrage` vor der Übernahme nach (`rueckfrageElemente`) – mit allen
+ * Änderungen des Elements und dem Angebot, vorher zu sichern.
  */
 import { useMemo, useState } from 'react';
 import {
   ZUSTAND_LABEL,
   abgleichAnwenden,
   abgleichErmitteln,
+  besetzungNachAuswahl,
   mitAbhaengigkeiten,
   rueckfrageElemente,
   vorbelegung,
@@ -26,6 +28,7 @@ import {
   type AbgleichElement,
   type AbgleichGruppe,
   type AbgleichProjekt,
+  type BesetzungsFolge,
 } from '../domain/abgleich';
 import type { ID } from '../domain/types';
 import { exportiereDaten } from '../store/storage';
@@ -91,19 +94,46 @@ function VerlustListe({ verlust, hoechstens = Infinity }: { verlust: string[]; h
   );
 }
 
+const KEINE_FOLGE: BesetzungsFolge = { uebernimmt: [], kommtHinzu: [], ohne: [] };
+
+const uebernimmtText = (l: BesetzungsFolge['uebernimmt']) => `übernimmt ${l.map((u) => `„${u.funktion}“ von ${u.von}`).join(', ')}`;
+
+/** Was aus den Funktionen einer Person wird. */
+function FunktionsFolge({ folge }: { folge: BesetzungsFolge }) {
+  return (
+    <>
+      {folge.uebernimmt.length ? <div className="ab-hinweis">{uebernimmtText(folge.uebernimmt)}</div> : null}
+      {folge.ohne.map((o) => (
+        <div className="ab-hinweis" key={o.funktion}>
+          Kommt ohne „{o.funktion}“ – die Funktion hat dann {o.bei}.
+        </div>
+      ))}
+    </>
+  );
+}
+
+/** Was die Übernahme außer dem Verlust ändert – mit den Funktionen, die eine Person im Bestand noch nicht hat. */
+const aenderungen = (e: AbgleichElement, folge: BesetzungsFolge): string[] => [
+  ...e.unterschiede,
+  ...folge.kommtHinzu.map((f) => `Funktion „${f}“ kommt hinzu`),
+];
+
 /**
- * Rückfrage vor „Übernehmen“: nennt je gewähltem Element, was im Bestand
- * verloren ginge bzw. dass er neuer ist. Schließen führt zur Auswahl zurück –
- * sie bleibt, übernommen ist dann nichts.
+ * Rückfrage vor „Übernehmen“: nennt je gewähltem Element alles, was sich im
+ * Bestand ändert – zuerst, was verloren ginge. Schließen führt zur Auswahl
+ * zurück – sie bleibt, übernommen ist dann nichts.
  */
 function VerlustRueckfrage({
   elemente,
+  folgeVon,
   projektVon,
   onSichern,
   onUebernehmen,
   onClose,
 }: {
   elemente: AbgleichElement[];
+  /** Was aus den Funktionen einer gewählten Person wird. */
+  folgeVon: (e: AbgleichElement) => BesetzungsFolge;
   /** Bezeichnung des Projekts – leer, wenn sie nichts unterscheidet. */
   projektVon: (e: AbgleichElement) => string;
   onSichern: () => void;
@@ -136,29 +166,47 @@ function VerlustRueckfrage({
         machen – wer sie noch braucht, sichert den jetzigen Stand vorher oder nimmt das Element aus der Auswahl.
       </p>
       <ul className="ab-liste ab-rueckfrage">
-        {elemente.map((e) => (
-          <li className="ab-zeile" key={e.schluessel}>
-            <span className="ab-name">
-              {e.bezeichnung}
-              {[e.zusatz, projektVon(e)].filter(Boolean).map((t) => (
-                <span className="ab-zusatz" key={t}>
-                  {' '}
-                  · {t}
-                </span>
-              ))}
-            </span>
-            <div className="ab-details">
-              <div>zuletzt geändert – {zuletztText(e)}</div>
-              {e.verlust.length ? (
-                <div className="ab-verlust">
-                  <VerlustListe verlust={e.verlust} />
-                </div>
-              ) : (
-                <div className="ab-unterschiede">{e.unterschiede.join(' · ')}</div>
-              )}
-            </div>
-          </li>
-        ))}
+        {elemente.map((e) => {
+          const folge = folgeVon(e);
+          const anders = aenderungen(e, folge);
+          return (
+            <li className="ab-zeile" key={e.schluessel}>
+              <span className="ab-name">
+                {e.bezeichnung}
+                {[e.zusatz, projektVon(e)].filter(Boolean).map((t) => (
+                  <span className="ab-zusatz" key={t}>
+                    {' '}
+                    · {t}
+                  </span>
+                ))}
+              </span>
+              <div className="ab-details">
+                <div>zuletzt geändert – {zuletztText(e)}</div>
+                {e.verlust.length ? (
+                  <div className="ab-verlust">
+                    <VerlustListe verlust={e.verlust} />
+                  </div>
+                ) : null}
+                {anders.length ? (
+                  <div className="ab-anders">
+                    <div>{e.verlust.length ? 'Außerdem ändert sich:' : 'Es ändert sich:'}</div>
+                    <ul>
+                      {anders.map((u, i) => (
+                        <li key={i}>{u}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+                <FunktionsFolge folge={folge} />
+                {e.hinweise.map((h) => (
+                  <div className="ab-hinweis" key={h}>
+                    {h}
+                  </div>
+                ))}
+              </div>
+            </li>
+          );
+        })}
       </ul>
     </Modal>
   );
@@ -196,9 +244,17 @@ export function AbgleichDialog({
   const direkt = [...alle].filter((k) => gewaehlt.has(k)).length;
   const mitgenommen = alle.size - direkt;
   const zuFragen = useMemo(() => rueckfrageElemente(abgleich, alle), [abgleich, alle]);
+  /** Folgen für die Funktionen einer Person bei der jetzigen Auswahl – mit oder ohne eigenen Haken, ohne Angabe wie gewählt. */
+  const folgeVon = (e: AbgleichElement, mitHaken = gewaehlt.has(e.schluessel)): BesetzungsFolge => {
+    if (e.art !== 'kontakt') return KEINE_FOLGE;
+    const haken = new Set(gewaehlt);
+    if (mitHaken) haken.add(e.schluessel);
+    else haken.delete(e.schluessel);
+    return besetzungNachAuswahl(abgleich.besetzung, e, new Set(alle).add(e.schluessel), haken);
+  };
   // Ohne Projekte, die als Kopie kommen – dort gibt es nichts zu wählen
   const nichtVorgewaehlt = Object.values(abgleich.elemente).filter(
-    (e) => e.zustand === 'geaendert' && !e.vorbelegt && !(e.projectId !== null && kopien.includes(e.projectId)),
+    (e) => e.waehlbar && !e.vorbelegt && !(e.projectId !== null && kopien.includes(e.projectId)),
   ).length;
 
   const sichtbar = (e: AbgleichElement) => !nurUnterschiede || e.waehlbar;
@@ -292,12 +348,17 @@ export function AbgleichDialog({
     const nurMitgenommen = imErgebnis && !direktGewaehlt;
     const v = e.vermutlichDasselbe;
     // Kommt die Person auch ohne eigenen Haken mit, entscheidet ein zweites Kästchen über ihre Funktionen
-    const alsAbhaengigkeit =
+    const auchOhneHaken =
+      e.uebernimmt.length > 0 &&
       imErgebnis &&
       !gesperrt &&
-      e.uebernimmt.length > 0 &&
       (nurMitgenommen || mitAbhaengigkeiten(abgleich, [...gewaehlt].filter((k) => k !== e.schluessel)).has(e.schluessel));
-    const funktionen = e.uebernimmt.map((u) => `„${u.funktion}“ von ${u.von}`).join(', ');
+    const [mitHaken, ohneHaken] = [folgeVon(e, true), folgeVon(e, false)];
+    // Zur Wahl steht, was erst der Haken bringt – eine Funktion, die ohnehin frei wird, kommt auch so mit
+    const zurWahl = auchOhneHaken ? mitHaken.uebernimmt.filter((u) => ohneHaken.ohne.some((o) => o.funktion === u.funktion)) : [];
+    const jetzt = nurMitgenommen ? ohneHaken : mitHaken;
+    const folge = { ...jetzt, uebernimmt: jetzt.uebernimmt.filter((u) => !zurWahl.includes(u)) };
+    const anders = aenderungen(e, folge);
     return (
       <li className={`ab-zeile ab-${e.zustand}`} key={e.schluessel}>
         <label className="ab-wahl">
@@ -321,7 +382,7 @@ export function AbgleichDialog({
           {nurMitgenommen && !gesperrt ? <span className="badge purple">wird mitgenommen</span> : null}
           {v ? <span className="badge gelb">vermutlich dasselbe</span> : null}
         </span>
-        {e.zustand !== 'gleich' || e.unterschiede.length || e.hinweise.length || v ? (
+        {e.zustand !== 'gleich' || e.hinweise.length || v ? (
           <div className="ab-details">
             <div>zuletzt geändert – {zuletztText(e)}</div>
             {e.zustand === 'geloescht' && e.geloescht ? (
@@ -331,30 +392,22 @@ export function AbgleichDialog({
               </div>
             ) : null}
             {e.zustand === 'nur_bestand' ? <div>Bleibt unverändert.</div> : null}
-            {e.unterschiede.length ? <div className="ab-unterschiede">{e.unterschiede.join(' · ')}</div> : null}
+            {anders.length ? <div className="ab-unterschiede">{anders.join(' · ')}</div> : null}
             {e.waehlbar && e.verlust.length ? (
               <div className="ab-verlust">
                 <VerlustListe verlust={e.verlust} hoechstens={VERLUST_IN_ZEILE} />
               </div>
             ) : null}
-            {alsAbhaengigkeit ? (
-              <>
-                {nurMitgenommen ? (
-                  <div className="ab-hinweis">
-                    Kommt ohne {e.uebernimmt.map((u) => `„${u.funktion}“`).join(', ')} – im Bestand schon besetzt.
-                  </div>
-                ) : null}
-                <label className="checkbox ab-funktionen">
-                  <input
-                    type="checkbox"
-                    checked={direktGewaehlt}
-                    onChange={(ev) => umschalten(e.schluessel, ev.target.checked)}
-                  />
-                  übernimmt {funktionen}
-                </label>
-              </>
-            ) : funktionen ? (
-              <div className="ab-hinweis">übernimmt {funktionen}</div>
+            {e.waehlbar && !gesperrt ? <FunktionsFolge folge={folge} /> : null}
+            {zurWahl.length ? (
+              <label className="checkbox ab-funktionen">
+                <input
+                  type="checkbox"
+                  checked={direktGewaehlt}
+                  onChange={(ev) => umschalten(e.schluessel, ev.target.checked)}
+                />
+                {uebernimmtText(zurWahl)}
+              </label>
             ) : null}
             {e.hinweise.map((h) => (
               <div className="ab-hinweis" key={h}>
@@ -488,8 +541,8 @@ export function AbgleichDialog({
           {nichtVorgewaehlt ? (
             <span className="ab-kopf-hinweis">
               {nichtVorgewaehlt === 1
-                ? '1 geändertes Element ist nicht vorgewählt – bitte prüfen.'
-                : `${nichtVorgewaehlt} geänderte Elemente sind nicht vorgewählt – bitte einzeln prüfen.`}
+                ? '1 Element ist nicht vorgewählt – bitte prüfen.'
+                : `${nichtVorgewaehlt} Elemente sind nicht vorgewählt – bitte einzeln prüfen.`}
             </span>
           ) : null}
         </div>
@@ -534,6 +587,7 @@ export function AbgleichDialog({
       {rueckfrage ? (
         <VerlustRueckfrage
           elemente={zuFragen}
+          folgeVon={(e) => folgeVon(e)}
           projektVon={(e) =>
             abgleich.projekte.length > 1 && e.projectId !== null && e.art !== 'projekt'
               ? (abgleich.projekte.find((p) => p.projectId === e.projectId)?.bezeichnung ?? '')

@@ -161,6 +161,7 @@
 }
 .ab-unterschiede {
   color: var(--text);
+  overflow-wrap: anywhere;
 }
 .ab-hinweis {
   color: var(--orange-text);
@@ -168,12 +169,17 @@
 .ab-verlust {
   color: var(--orange-text);
 }
-.ab-verlust ul {
+.ab-anders {
+  color: var(--text);
+}
+.ab-verlust ul,
+.ab-anders ul {
   margin: 0;
   padding-left: 18px;
   list-style: disc;
 }
-.ab-verlust li {
+.ab-verlust li,
+.ab-anders li {
   overflow-wrap: anywhere;
 }
 /* Der Text darf umbrechen – das Kästchen steht dann an der ersten Zeile */
