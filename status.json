@@ -1,5 +1,5 @@
 {
- "at": "2026-12-28T08:55:01Z",
+ "at": "2026-12-29T09:16:45Z",
  "runde": 17,
  "phase": "Testen",
  "stufe": 1,
@@ -7,17 +7,29 @@
   {
    "name": "Planlaufmanager",
    "mit": "Chef",
-   "tut": "testet Sicherung",
+   "tut": "Export und Abgleich",
    "seit": "2026-12-28T08:45:27Z"
   },
   {
    "name": "Projektleiter",
    "mit": "Chef",
-   "tut": "testet Exporte",
+   "tut": "Berichte und Druck",
    "seit": "2026-12-28T08:45:27Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-29T09:16:45Z",
+   "von": "Chef",
+   "an": "Projektleiter",
+   "text": "weiter nach der Pause"
+  },
+  {
+   "zeit": "2026-12-29T09:16:45Z",
+   "von": "Chef",
+   "an": "Planlaufmanager",
+   "text": "weiter nach der Pause"
+  },
   {
    "zeit": "2026-12-28T08:55:01Z",
    "von": "Einsteiger",
@@ -77,19 +89,7 @@
    "von": "Abnahme Nutzer",
    "an": "Chef",
    "text": "überall Note 5"
-  },
-  {
-   "zeit": "2026-12-28T04:34:27Z",
-   "von": "Chef",
-   "an": "Abnahme",
-   "text": "bitte nachprüfen"
-  },
-  {
-   "zeit": "2026-12-28T04:34:27Z",
-   "von": "Entwickler",
-   "an": "Chef",
-   "text": "Sprung behoben"
   }
  ],
- "ergebnis": "R16: Pflichtenheft online"
+ "ergebnis": ""
 }
