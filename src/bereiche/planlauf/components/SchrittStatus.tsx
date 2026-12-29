@@ -251,7 +251,7 @@ export const DOPPELKLICK_WEITE = 10;
  * Leere. Abgefangen wird am Fenster – er kann auch neben die nächste Stufe des Menüs oder, nach
  * der letzten, auf die Zeile darunter treffen.
  */
-const zweitenKlickVerwerfen = (klick: MouseEvent) => {
+export const zweitenKlickVerwerfen = (klick: MouseEvent) => {
   // Mit der Tastatur ausgelöst: ohne Stelle, jeder Druck zählt
   if (klick.detail === 0) return;
   const { clientX, clientY } = klick;

@@ -96,6 +96,23 @@ export function abschlussText(s: RunStep): string {
   return `„${s.name}“ ${s.status === 'uebersprungen' ? 'übersprungen' : 'erledigt'} (${teile.join(', ')})`;
 }
 
+/**
+ * So beginnt jeder Eintrag zu geänderten Projektdaten (freie Tage, in früheren Fassungen auch die
+ * Zählweise der Fristen) – auch die Chronik (domain/chronik.ts) erkennt ihn daran.
+ */
+export const PROJEKT_ANFANG = 'Projekt: ';
+
+/** So beginnt der Sammeleintrag, wenn anstehende Schritte mit der Besetzung die Person wechseln. */
+export const BESETZUNGSWECHSEL_ANFANG = 'Zuständigkeit nach der Besetzung geändert: ';
+
+/**
+ * Schreibt der Eintrag nur mit, was am Projekt oder an der Besetzung geändert wurde? Er steht dann in
+ * jedem laufenden Lauf, ohne dass jemand an diesem Lauf gearbeitet hat (`laufZuletzt` in
+ * domain/abgleich.ts). Frühere Fassungen schrieben dieselben Anfänge.
+ */
+export const vonAusserhalb = (e: Pick<ProtokollEintrag, 'stepId' | 'text'>): boolean =>
+  !e.stepId && (e.text.startsWith(PROJEKT_ANFANG) || e.text.startsWith(BESETZUNGSWECHSEL_ANFANG));
+
 /** So beginnt jeder Text aus `funktionswechselText`. */
 export const FUNKTIONSWECHSEL_ANFANG = 'Funktion von ';
 
@@ -267,7 +284,7 @@ export function laufAenderungenProtokollieren(
     }
   }
   for (const a of alt.steps) if (!neuIds.has(a.id)) schreibe(`Schritt „${a.name}“ entfernt`, null);
-  if (besetzung.length > 0) schreibe(`Zuständigkeit nach der Besetzung geändert: ${besetzung.join('; ')}`);
+  if (besetzung.length > 0) schreibe(`${BESETZUNGSWECHSEL_ANFANG}${besetzung.join('; ')}`);
 
   // Lauf
   if (alt.basis !== neu.basis && alt.basis && neu.basis && alt.basis.festgelegtAm !== neu.basis.festgelegtAm) {
@@ -317,7 +334,7 @@ export function projektAenderungen(alt: Project, neu: Project): string[] {
     freieTageText(dazu, 'ergänzt', [...nachher], neu.settings.freieTageNamen),
     freieTageText(weg, 'entfernt', [...vorher], alt.settings.freieTageNamen),
   ].filter(Boolean);
-  if (teile.length > 0) texte.push(`Projekt: ${teile.join('; ')}`);
+  if (teile.length > 0) texte.push(`${PROJEKT_ANFANG}${teile.join('; ')}`);
   return texte;
 }
 
