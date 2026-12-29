@@ -1,17 +1,29 @@
 {
- "at": "2026-12-29T11:27:39Z",
- "runde": 18,
- "phase": "Abnehmen",
- "stufe": 4,
+ "at": "2026-12-29T11:49:36Z",
+ "runde": 19,
+ "phase": "Umsetzen",
+ "stufe": 3,
  "aktiv": [
   {
-   "name": "Abnahme",
+   "name": "Entwickler",
    "mit": "Chef",
-   "tut": "Code und Browser",
-   "seit": "2026-12-29T11:27:39Z"
+   "tut": "Abgleich, Terminmatrix",
+   "seit": "2026-12-29T11:49:36Z"
+  },
+  {
+   "name": "Chef",
+   "mit": "Entwickler",
+   "tut": "steuert Runde 19",
+   "seit": "2026-12-29T11:49:36Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-29T11:49:36Z",
+   "von": "Chef",
+   "an": "Entwickler",
+   "text": "Runde 19 gestartet"
+  },
   {
    "zeit": "2026-12-29T11:27:39Z",
    "von": "Chef",
@@ -77,13 +89,7 @@
    "von": "Entwickler schwer",
    "an": "Chef",
    "text": "Abgleich fertig"
-  },
-  {
-   "zeit": "2026-12-29T09:48:34Z",
-   "von": "Chef",
-   "an": "Entwickler schwer",
-   "text": "Paket 144"
   }
  ],
- "ergebnis": ""
+ "ergebnis": "R18: Alles ersetzen online"
 }
