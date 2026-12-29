@@ -1,17 +1,41 @@
 {
- "at": "2026-12-29T10:21:27Z",
+ "at": "2026-12-29T11:02:59Z",
  "runde": 17,
- "phase": "Nacharbeit",
- "stufe": 4,
+ "phase": "Abnehmen",
+ "stufe": 5,
  "aktiv": [
   {
-   "name": "Entwickler schwer",
+   "name": "Abnahme Code",
    "mit": "Chef",
-   "tut": "Abgleich nachbessern",
-   "seit": "2026-12-29T10:21:27Z"
+   "tut": "Abgleich, 2. Prüfung",
+   "seit": "2026-12-29T11:02:59Z"
+  },
+  {
+   "name": "Abnahme Nutzer",
+   "mit": "Chef",
+   "tut": "Abgleich, 2. Prüfung",
+   "seit": "2026-12-29T11:02:59Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-29T11:02:59Z",
+   "von": "Chef",
+   "an": "Abnahme Nutzer",
+   "text": "zweite Prüfung"
+  },
+  {
+   "zeit": "2026-12-29T11:02:59Z",
+   "von": "Chef",
+   "an": "Abnahme Code",
+   "text": "zweite Prüfung"
+  },
+  {
+   "zeit": "2026-12-29T11:02:59Z",
+   "von": "Entwickler schwer",
+   "an": "Chef",
+   "text": "nachgebessert"
+  },
   {
    "zeit": "2026-12-29T10:21:27Z",
    "von": "Chef",
@@ -65,24 +89,6 @@
    "von": "Chef",
    "an": "Entwickler",
    "text": "Paket 145"
-  },
-  {
-   "zeit": "2026-12-29T09:36:49Z",
-   "von": "Einstufer",
-   "an": "Chef",
-   "text": "Auswahl vorgeschlagen"
-  },
-  {
-   "zeit": "2026-12-29T09:32:52Z",
-   "von": "Chef",
-   "an": "Einstufer",
-   "text": "bestätigte Befunde"
-  },
-  {
-   "zeit": "2026-12-29T09:32:52Z",
-   "von": "Prüfer",
-   "an": "Chef",
-   "text": "Befunde geprüft"
   }
  ],
  "ergebnis": ""
