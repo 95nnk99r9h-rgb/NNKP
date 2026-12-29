@@ -1985,13 +1985,13 @@ function umbenannteFunktionenHinweisen(elemente: Record<string, AbgleichElement>
       const rolle = umbenannt.get(roleId)!;
       genanntVon.set(roleId, [...(genanntVon.get(roleId) ?? []), e.bezeichnung]);
       e.hinweise.push(
-        `Nennt die Funktion „${funktionsName(rolle)}“, die im Bestand „${funktionsName(bisher.get(roleId)!)}“ heißt – bitte beide zusammen übernehmen, sonst kann offenen Schritten die zuständige Person fehlen.`,
+        `Nennt die Funktion „${funktionsName(rolle)}“, die im Bestand „${funktionsName(bisher.get(roleId)!)}“ heißt – bitte beide zusammen übernehmen, sonst stimmt die Zuständigkeit offener Schritte nicht.`,
       );
     }
   }
   for (const [roleId, namen] of genanntVon) {
     elemente[schluessel('funktion', roleId)]?.hinweise.push(
-      `Heißt im Bestand „${funktionsName(bisher.get(roleId)!)}“. Den Namen der Sicherung ${namen.length === 1 ? 'nennt' : 'nennen'} ${namenListe(namen)} – bitte zusammen übernehmen, sonst kann offenen Schritten die zuständige Person fehlen.`,
+      `Heißt im Bestand „${funktionsName(bisher.get(roleId)!)}“. Den Namen der Sicherung ${namen.length === 1 ? 'nennt' : 'nennen'} ${namenListe(namen)} – bitte zusammen übernehmen, sonst stimmt die Zuständigkeit offener Schritte nicht.`,
     );
   }
 }

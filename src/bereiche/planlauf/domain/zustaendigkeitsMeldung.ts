@@ -142,8 +142,14 @@ export function neuOhnePerson(vorher: AppData, nachher: AppData): number {
     if (!lauf) continue;
     const schonOhne = new Set(davor.get(lauf.id)?.map((x) => x.step.id));
     const schluessel = gleich ? (s: RunStep) => s.id : name;
-    const mitPerson = new Set(lauf.steps.filter((s) => s.contactId && !schonOhne.has(s.id)).map(schluessel));
-    anzahl += schritte.filter((x) => mitPerson.has(schluessel(x.step))).length;
+    // Jeder Schritt mit Person zählt einmal – auch von mehreren gleichnamigen
+    const mitPerson = lauf.steps.filter((s) => s.contactId && !schonOhne.has(s.id)).map(schluessel);
+    for (const { step } of schritte) {
+      const i = mitPerson.indexOf(schluessel(step));
+      if (i < 0) continue;
+      mitPerson.splice(i, 1);
+      anzahl++;
+    }
   }
   return anzahl;
 }
