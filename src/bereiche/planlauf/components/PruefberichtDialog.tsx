@@ -21,6 +21,7 @@ import {
   PRUEFPUNKT_ERGEBNIS_LABEL,
   PRUEFPUNKT_GRUPPEN,
   eintragDesLaufs,
+  indexText,
   inOrdnung,
   pruefberichtDateiname,
   pruefberichtHtml,
@@ -71,13 +72,16 @@ export function PruefberichtDialog({ run, step, onClose }: { run: PlanRun; step:
     pruefberichtVorbelegen(data, run, step, { heute, bearbeiter: data.bearbeiter?.name ?? '' }),
   );
   const doc = eintragDesLaufs(data, run);
-  const index = run.index || doc?.index || '';
+  const index = indexText(doc?.kind, run.index || doc?.index || '');
   const ok = inOrdnung(bericht);
   const zahlen = pruefpunktZahlen(bericht);
   const mehrereUnterlagen = bericht.unterlagen.length > 1;
   const mangelhaft = bericht.unterlagen.filter((u) => u.mangelhaft).length;
   const datumGueltig = /^\d{4}-\d{2}-\d{2}$/.test(bericht.datum);
   const vorEingang = datumGueltig && Boolean(bericht.eingang) && bericht.datum < (bericht.eingang ?? '');
+  const vorlageVorPruefung = datumGueltig && Boolean(bericht.erneuteVorlageBis) && (bericht.erneuteVorlageBis ?? '') < bericht.datum;
+  const alleUebersprungen = zahlen.uebersprungen === PRUEFPUNKTE.length;
+  const keineMarkiert = mehrereUnterlagen && zahlen.nicht_erfuellt > 0 && mangelhaft === 0;
 
   const setze = (patch: Partial<Pruefbericht>) => setBericht((alt) => ({ ...alt, ...patch }));
   const setzePunkt = (id: string, patch: Partial<PruefpunktEintrag>) =>
@@ -116,7 +120,7 @@ export function PruefberichtDialog({ run, step, onClose }: { run: PlanRun; step:
   return (
     <Modal
       titel="Prüfbericht erstellen"
-      sub={`${step.name} · ${[doc?.nummer, index ? `Index ${index}` : ''].filter(Boolean).join(' · ')}`}
+      sub={`${step.name} · ${[doc?.nummer, index].filter(Boolean).join(' · ')}`}
       wide
       klickDanebenSchliesst={false}
       onClose={onClose}
@@ -171,7 +175,7 @@ export function PruefberichtDialog({ run, step, onClose }: { run: PlanRun; step:
               >
                 <span className={`min-w-0 ${u.mangelhaft ? 'text-rot-text' : ''}`}>
                   <b className="font-semibold">{u.nummer}</b>
-                  {u.index ? ` · Index ${u.index}` : ''}
+                  {u.index ? ` · ${indexText(u.kind, u.index)}` : ''}
                   {u.titel ? <span className="text-zweitrangig"> · {u.titel}</span> : null}
                 </span>
                 <Segmented
@@ -181,7 +185,7 @@ export function PruefberichtDialog({ run, step, onClose }: { run: PlanRun; step:
                 />
               </div>
             ))}
-            {zahlen.nicht_erfuellt > 0 && mangelhaft === 0 ? (
+            {keineMarkiert ? (
               <p className="pll-warnung mt-1">Prüfpunkte sind nicht erfüllt – bitte die mangelhaften Unterlagen markieren.</p>
             ) : null}
           </section>
@@ -216,6 +220,16 @@ export function PruefberichtDialog({ run, step, onClose }: { run: PlanRun; step:
               })}
             </div>
           ))}
+          {/* Hier unten, weil Status und Unterlagen beim Ausfüllen der Prüfpunkte aus dem Bild gescrollt sind */}
+          {alleUebersprungen ? (
+            <Callout ton="warn" icon="!" role="status">
+              Alle Prüfpunkte sind übersprungen{ok ? ' – im Bericht steht trotzdem „Formal in Ordnung“' : ''}.
+            </Callout>
+          ) : keineMarkiert ? (
+            <Callout ton="warn" icon="!" role="status">
+              Im Bericht steht „0 von {bericht.unterlagen.length} Unterlagen mangelhaft“ – bitte oben die mangelhaften Unterlagen markieren.
+            </Callout>
+          ) : null}
         </section>
 
         <div className="form-grid">
@@ -232,6 +246,9 @@ export function PruefberichtDialog({ run, step, onClose }: { run: PlanRun; step:
               <Field label="Rückgabe an">
                 <TextInput value={bericht.rueckgabeAn} onChange={(v) => setze({ rueckgabeAn: v })} />
               </Field>
+              {vorlageVorPruefung ? (
+                <span className="pll-warnung full">„Erneute Vorlage bis“ liegt vor dem Tag der Prüfung ({formatDate(bericht.datum)}).</span>
+              ) : null}
             </>
           )}
           <Field label="Hinweis" full hint="Steht im Bericht unter „Hinweise“ vor den allgemeinen Regeln">

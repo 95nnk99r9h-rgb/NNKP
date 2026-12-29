@@ -18,7 +18,8 @@ import { formatDate, today, type ISODate } from '../../../shared/dates';
 import { DRUCK_SCHRIFT, html, logoImSeitenrand } from '../../../shared/print';
 import { kontaktName, rolleFuerSchritt } from './engine';
 import { eigenerKontakt, ortAus } from './pflichtenheft';
-import type { AppData, Contact, ID, PlanDocument, PlanRun, Project, RunStep } from './types';
+import { INDEX_LABEL } from './types';
+import type { AppData, Contact, DocumentKind, ID, PlanDocument, PlanRun, Project, RunStep } from './types';
 
 /** Ergebnis eines Prüfpunkts. */
 export type PruefpunktErgebnis = 'erfuellt' | 'nicht_erfuellt' | 'uebersprungen';
@@ -34,6 +35,7 @@ export interface PruefpunktEintrag {
  * Plan. `mangelhaft` zählt nur bei mehreren Unterlagen (Urteil je Plan).
  */
 export interface PruefberichtUnterlage {
+  kind: DocumentKind;
   nummer: string;
   titel: string;
   index: string;
@@ -167,8 +169,8 @@ export function unterlagenDesLaufs(data: AppData, run: Pick<PlanRun, 'documentId
       ? data.documents.filter((d) => d.parentId === doc.id && d.kind === 'plan' && !d.eigenerLauf)
       : [];
   return [
-    { nummer: doc.nummer, titel: doc.titel, index: run.index || doc.index, mangelhaft: false },
-    ...plaene.map((p) => ({ nummer: p.nummer, titel: p.titel, index: p.index, mangelhaft: false })),
+    { kind: doc.kind, nummer: doc.nummer, titel: doc.titel, index: run.index || doc.index, mangelhaft: false },
+    ...plaene.map((p) => ({ kind: p.kind, nummer: p.nummer, titel: p.titel, index: p.index, mangelhaft: false })),
   ];
 }
 
@@ -226,9 +228,14 @@ export function pruefberichtVorbelegen(
   };
 }
 
-/** Dateiname der PDF: „Prüfbericht_<Plannummer>_Index_<Index>_<Durchlauf>.Durchlauf“. */
-export function pruefberichtDateiname(run: Pick<PlanRun, 'index'>, doc: Pick<PlanDocument, 'nummer'> | undefined, bericht: Pick<Pruefbericht, 'durchlauf'>): string {
-  const teile = ['Prüfbericht', doc?.nummer || 'Planlauf', run.index ? `Index_${run.index}` : '', `${bericht.durchlauf}.Durchlauf`];
+/** „Index B“ bzw. am Planverzeichnis „Ausgabe B“ – leer ohne Index. */
+export function indexText(kind: DocumentKind | undefined, index: string): string {
+  return index ? `${INDEX_LABEL[kind ?? 'plan']} ${index}` : '';
+}
+
+/** Dateiname der PDF: „Prüfbericht_<Plannummer>_Index_<Index>_<Durchlauf>.Durchlauf“, am Planverzeichnis mit „Ausgabe“. */
+export function pruefberichtDateiname(run: Pick<PlanRun, 'index'>, doc: Pick<PlanDocument, 'kind' | 'nummer'> | undefined, bericht: Pick<Pruefbericht, 'durchlauf'>): string {
+  const teile = ['Prüfbericht', doc?.nummer || 'Planlauf', indexText(doc?.kind, run.index), `${bericht.durchlauf}.Durchlauf`];
   return teile
     .filter(Boolean)
     .join('_')
@@ -304,14 +311,16 @@ export function pruefberichtHtml(
   const ok = inOrdnung(bericht);
   const zahlen = pruefpunktZahlen(bericht);
   const maengel = PRUEFPUNKTE.filter((p) => punktVon(bericht, p.id).ergebnis === 'nicht_erfuellt');
-  const index = run.index || doc?.index || '';
+  const index = indexText(doc?.kind, run.index || doc?.index || '');
   const mehrere = bericht.unterlagen.length > 1;
+  // Planverzeichnis mit Plänen: Die Spalte nennt Ausgabe und Index
+  const indexSpalte = mehrere ? 'Index / Ausgabe' : INDEX_LABEL[doc?.kind ?? 'plan'];
   const mangelhafte = bericht.unterlagen.filter((u) => u.mangelhaft);
 
   const seitenrand = `<style>
   @page {
     @top-left { content: ${cssText([project.nummer, project.name].filter(Boolean).join(' · '))}; font: 8pt ${DRUCK_SCHRIFT}; color: #6e6e73; }
-    @bottom-left { content: ${cssText(`Prüfbericht formale Prüfung · ${doc?.nummer ?? ''}${index ? ` Index ${index}` : ''}`)}; font: 8pt ${DRUCK_SCHRIFT}; color: #6e6e73; }
+    @bottom-left { content: ${cssText(`Prüfbericht formale Prüfung · ${doc?.nummer ?? ''}${index ? ` ${index}` : ''}`)}; font: 8pt ${DRUCK_SCHRIFT}; color: #6e6e73; }
     @bottom-right { content: "Seite " counter(page) " von " counter(pages); font: 8pt ${DRUCK_SCHRIFT}; color: #6e6e73; }
   }
   ${logoImSeitenrand(logo)}
@@ -325,7 +334,7 @@ export function pruefberichtHtml(
   const zeile = (label: string, wert: string) => `<tr><th>${html(label)}</th><td>${wert}</td></tr>`;
   const angaben = `<table class="pb-angaben">
     ${zeile('Projekt', `<b>${html(project.name)}</b>`)}
-    ${zeile('Unterlage', `<b>${html(doc?.nummer ?? '')}${index ? ` · Index ${html(index)}` : ''}</b>${doc?.titel ? ` · ${html(doc.titel)}` : ''}`)}
+    ${zeile('Unterlage', `<b>${html(doc?.nummer ?? '')}${index ? ` · ${html(index)}` : ''}</b>${doc?.titel ? ` · ${html(doc.titel)}` : ''}`)}
     ${doc?.gewerk ? zeile('Gewerk', `<b>${html(doc.gewerk)}</b>`) : ''}
     ${bericht.planverfasser ? zeile('Planverfasser', `<b>${html(pvFirma)}</b>${pvRest.length ? ` · ${html(pvRest.join(' · '))}` : ''}`) : ''}
     ${zeile('Eingang PLM', `<b>${bericht.eingang ? formatDate(bericht.eingang) : '–'}</b>`)}
@@ -346,7 +355,7 @@ export function pruefberichtHtml(
   </table>`;
 
   const unterlagen = `<h2 class="pb-abschnitt">1  Eingereichte Unterlagen</h2>
-    <table class="pb-liste"><thead><tr><th>Plancode / Datei</th><th>Bezeichnung</th><th>Index</th><th>Ergebnis</th></tr></thead><tbody>${bericht.unterlagen
+    <table class="pb-liste"><thead><tr><th>Plancode / Datei</th><th>Bezeichnung</th><th>${html(indexSpalte)}</th><th>Ergebnis</th></tr></thead><tbody>${bericht.unterlagen
       .map(
         (u, i) =>
           `<tr><td class="pb-code">${html(u.nummer)}</td><td>${html(u.titel)}</td><td>${html(u.index || '–')}</td><td class="pb-erg">${
