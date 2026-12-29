@@ -1,17 +1,29 @@
 {
- "at": "2026-12-29T20:33:10Z",
+ "at": "2026-12-29T20:38:00Z",
  "runde": 22,
- "phase": "Abnahme",
- "stufe": 5,
+ "phase": "Nachbessern",
+ "stufe": 4,
  "aktiv": [
   {
-   "name": "abnahme-nutzer",
-   "mit": "entwickler",
-   "tut": "Prüft im Browser",
-   "seit": "2026-12-29T20:25:39Z"
+   "name": "entwickler",
+   "mit": "abnahme-code",
+   "tut": "Fehler in Nr. 186",
+   "seit": "2026-12-29T20:38:00Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-29T20:38:00Z",
+   "von": "chef",
+   "an": "entwickler",
+   "text": "Nachbessern"
+  },
+  {
+   "zeit": "2026-12-29T20:38:00Z",
+   "von": "abnahme-nutzer",
+   "an": "chef",
+   "text": "Noten 5, 5, 4, 4"
+  },
   {
    "zeit": "2026-12-29T20:33:10Z",
    "von": "abnahme-code",
@@ -71,18 +83,6 @@
    "von": "tester-einsteiger",
    "an": "chef",
    "text": "8 Befunde"
-  },
-  {
-   "zeit": "2026-12-29T19:31:52Z",
-   "von": "chef",
-   "an": "tester-einsteiger",
-   "text": "Test Runde 22"
-  },
-  {
-   "zeit": "2026-12-29T19:31:52Z",
-   "von": "chef",
-   "an": "tester-projektleiter",
-   "text": "Test Runde 22"
   }
  ],
  "ergebnis": ""
