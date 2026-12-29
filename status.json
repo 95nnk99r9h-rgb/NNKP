@@ -1,5 +1,5 @@
 {
- "at": "2026-12-29T19:47:43Z",
+ "at": "2026-12-29T19:49:02Z",
  "runde": 22,
  "phase": "Testen",
  "stufe": 1,
@@ -9,15 +9,15 @@
    "mit": "chef",
    "tut": "Planlauf bearbeiten",
    "seit": "2026-12-29T19:31:52Z"
-  },
-  {
-   "name": "tester-projektleiter",
-   "mit": "chef",
-   "tut": "Termine und Verlauf",
-   "seit": "2026-12-29T19:31:52Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-29T19:49:02Z",
+   "von": "tester-projektleiter",
+   "an": "chef",
+   "text": "9 Befunde"
+  },
   {
    "zeit": "2026-12-29T19:47:43Z",
    "von": "tester-einsteiger",
@@ -83,12 +83,6 @@
    "von": "chef",
    "an": "entwickler",
    "text": "Auftrag Runde 21"
-  },
-  {
-   "zeit": "2026-12-29T16:01:50Z",
-   "von": "Chef",
-   "an": "GitHub",
-   "text": "Runde 20 online"
   }
  ],
  "ergebnis": ""
