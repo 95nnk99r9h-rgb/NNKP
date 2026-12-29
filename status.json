@@ -1,17 +1,35 @@
 {
- "at": "2026-12-29T16:16:50Z",
+ "at": "2026-12-29T16:25:12Z",
  "runde": 21,
- "phase": "Umsetzen",
- "stufe": 4,
+ "phase": "Abnahme",
+ "stufe": 5,
  "aktiv": [
   {
-   "name": "entwickler",
-   "mit": "chef",
-   "tut": "3 Punkte",
-   "seit": "2026-12-29T16:16:50Z"
+   "name": "abnahme-code",
+   "mit": "entwickler",
+   "tut": "Diff prüfen",
+   "seit": "2026-12-29T16:25:12Z"
+  },
+  {
+   "name": "abnahme-nutzer",
+   "mit": "entwickler",
+   "tut": "Im Browser prüfen",
+   "seit": "2026-12-29T16:25:12Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-29T16:25:12Z",
+   "von": "entwickler",
+   "an": "abnahme-nutzer",
+   "text": "Neuer Build"
+  },
+  {
+   "zeit": "2026-12-29T16:25:12Z",
+   "von": "entwickler",
+   "an": "abnahme-code",
+   "text": "3 Commits"
+  },
   {
    "zeit": "2026-12-29T16:16:50Z",
    "von": "chef",
@@ -71,18 +89,6 @@
    "von": "Planlaufmanager",
    "an": "Chef",
    "text": "9 Befunde gemeldet"
-  },
-  {
-   "zeit": "2026-12-29T15:03:43Z",
-   "von": "Projektleiter",
-   "an": "Chef",
-   "text": "9 Befunde gemeldet"
-  },
-  {
-   "zeit": "2026-12-29T15:02:16Z",
-   "von": "Einsteiger",
-   "an": "Chef",
-   "text": "10 Befunde gemeldet"
   }
  ],
  "ergebnis": ""
