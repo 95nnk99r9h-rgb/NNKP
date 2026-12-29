@@ -71,6 +71,7 @@ import {
 } from '../../domain/abschluss';
 import { ENTFAELLT_ABGEBROCHEN, sollNachAbbruch } from '../../domain/export';
 import { basisplanFestlegen } from '../../domain/simulation';
+import { entfallendeAnpassungen } from '../../domain/neustart';
 import { freigabeVon, hatFreigabeschritt, terminnachweis } from '../../domain/nachweis';
 import {
   abweichungVomSoll,
@@ -1489,7 +1490,9 @@ function WiederOeffnenDialog({ run, stepId, onClose }: { run: PlanRun; stepId: I
  * bleibt zum Nachschlagen erhalten. Die Kurzmeldung nennt, wer im neuen Lauf
  * offene Schritte hat, wo sich das ändert, und wie viele noch niemand hat
  * (`zustaendigkeitNachNeustart`). Vorab nennt der Dialog das bisherige und das
- * neue geplante Ende – der Verzug zählt danach gegen den neuen Basisplan.
+ * neue geplante Ende – der Verzug zählt danach gegen den neuen Basisplan – und
+ * die Anpassungen des bisherigen Laufs, die der neue nicht mitbekommt
+ * (`entfallendeAnpassungen`).
  * Funktionen, die im Projekt umbenannt sind, stehen in Schritten und Grundlage
  * unter ihrem heutigen Namen (`vorlageMitProjektnamen`) – so behalten die Schritte
  * ihre Person und gelten nicht als Abweichung.
@@ -1555,6 +1558,7 @@ function NeustartDialog({
   // Vorschau: wie viele Schritte übernommen würden
   const probe = laufSchritte();
   const uebernommen = uebernehmen ? probe.filter(istErledigt).length : 0;
+  const entfallend = entfallendeAnpassungen(run.steps, probe, kontakte, data.templates);
   // Geplantes Ende vorher und nachher: der Basisplan, den der Store beim Start festlegt (`planlaufNeuStarten`)
   // Beim Tippen des Jahres steht im Feld kurz „0002“ oder „0020“ – bis es vollständig ist, gibt es kein neues Ende
   const eingangUnfertig = eingangSoll.startsWith('0');
@@ -1617,6 +1621,20 @@ function NeustartDialog({
           <p className="small">
             Geplantes Ende bisher <b>{formatDate(endeBisher)}</b>, danach <b>{eingangUnfertig ? '–' : formatDate(endeDanach)}</b>
           </p>
+        ) : null}
+        {entfallend.length > 0 ? (
+          <Callout ton="warn" icon="!">
+            <strong>Diese Anpassungen übernimmt der neue Planlauf nicht:</strong>
+            <ul className="pli-liste" style={{ margin: '6px 0' }}>
+              {entfallend.map((e) => (
+                <li key={e.stepId}>
+                  „{e.name}“ – {e.was.join('; ')}
+                </li>
+              ))}
+            </ul>
+            Bezeichnung, Frist und eingefügte Schritte können Sie unten über „Individueller Workflow“ wieder eintragen,
+            Person und Soll danach am Schritt. Am bisherigen Lauf bleiben sie nachlesbar.
+          </Callout>
         ) : null}
         <div className="form-grid">
           <Field label="Workflow" full hint={vorlage?.beschreibung}>
