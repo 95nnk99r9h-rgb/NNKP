@@ -21,7 +21,7 @@ import {
   type EinfuegePosition,
   type Verlauf,
 } from './ablauf';
-import { kontaktName, rueckSprungAnwenden, seiteFuerSchritt, type AbschlussKontext } from './engine';
+import { kontaktFuerRolleUndGewerk, kontaktName, rueckSprungAnwenden, seiteFuerSchritt, type AbschlussKontext } from './engine';
 import {
   STEP_STATUS_LABEL,
   seiteAusFunktion,
@@ -30,6 +30,7 @@ import {
   type ISODate,
   type PlanRun,
   type RunStep,
+  type SchrittDurchlauf,
   type StepStatus,
 } from './types';
 
@@ -132,6 +133,55 @@ function abschlussInfoVon(step: RunStep, kontext: AbschlussKontext | undefined, 
     kontaktName: kontext ? kontaktName(kontext.kontakte.find((c) => c.id === step.contactId)) : '',
     bearbeiter: kontext?.bearbeiter ?? '',
     zeitpunkt,
+  };
+}
+
+/**
+ * Funktion und Person eines Schritts, wie „Schritt anpassen“ sie speichert – mit
+ * der Momentaufnahme eines erledigten bzw. übersprungenen, die Planlauf, Export,
+ * Chronik und Terminnachweis lesen. Sie folgt nur einer ausdrücklichen Wahl:
+ * * andere Funktion: ihre Bezeichnung und Seite;
+ * * Person von Hand gewählt: diese Person;
+ * * „– laut Funktion –“ gewählt oder die Funktion ohne Person von Hand geändert:
+ *   die Person laut Besetzung – ist die Funktion unbesetzt, bleibt die bisherige.
+ * Ohne eine solche Änderung bleibt alles, auch wenn die Besetzung inzwischen eine
+ * andere ist. Wer den Abschluss vermerkt hat und wann, ändert sich nie; an
+ * offenen Schritten gilt die Wahl wie eingegeben. Geliefert werden stets nur diese
+ * vier Felder – der Aufrufer schreibt sie unmittelbar an den Schritt.
+ */
+export function zustaendigkeitBerichtigen(
+  step: RunStep,
+  wahl: Pick<RunStep, 'roleName' | 'contactId' | 'contactManuell'>,
+  kontext: Pick<AbschlussKontext, 'rollen' | 'kontakte' | 'gewerk'>,
+): Pick<RunStep, 'roleName' | 'contactId' | 'contactManuell' | 'abschlussInfo'> {
+  if (!istErledigt(step)) {
+    return {
+      roleName: wahl.roleName,
+      contactId: wahl.contactId,
+      contactManuell: wahl.contactManuell,
+      abschlussInfo: step.abschlussInfo,
+    };
+  }
+  const andereFunktion = wahl.roleName !== step.roleName;
+  const andereWahl = wahl.contactManuell !== step.contactManuell || (wahl.contactManuell && wahl.contactId !== step.contactId);
+  const person = wahl.contactManuell
+    ? andereWahl
+      ? wahl.contactId
+      : null
+    : andereWahl || andereFunktion
+      ? kontaktFuerRolleUndGewerk(kontext.kontakte, kontext.rollen, wahl.roleName, kontext.gewerk)
+      : null;
+  return {
+    roleName: wahl.roleName,
+    contactId: person ?? step.contactId,
+    contactManuell: wahl.contactManuell,
+    abschlussInfo: step.abschlussInfo && {
+      ...step.abschlussInfo,
+      ...(andereFunktion
+        ? { roleName: wahl.roleName, seite: seiteFuerSchritt(wahl.roleName, kontext.rollen, kontext.gewerk) }
+        : {}),
+      ...(person ? { kontaktName: kontaktName(kontext.kontakte.find((c) => c.id === person)) } : {}),
+    },
   };
 }
 
@@ -382,12 +432,100 @@ function eintritteVon(steps: RunStep[], alt: RunStep[]): ID[] {
 export type WiederOeffnenArt = 'korrektur' | 'erneut';
 
 /**
+ * Wie ein Schritt im laufenden Durchlauf einging: nach einem Rücksprung bzw.
+ * einer erneuten Bearbeitung (Wiedereingang) – null beim gewöhnlichen Eingang
+ * aus dem Abschluss seiner Vorgänger. Wiedereingang ist es, solange kein
+ * Vorgänger im Verlauf nach dem Zurücksetzen erledigt wurde: Danach stammt der
+ * Eingang von ihm. Der Durchlauf allein sagt das nicht – auch der Vorgänger kann
+ * öfter oder seltener wiederholt worden sein; er zählt nur, wo der Zeitpunkt des
+ * Abschlusses fehlt (ältere Bestände).
+ */
+export function wiedereingang(
+  step: RunStep,
+  verlauf: Pick<Verlauf<RunStep>, 'vorgaenger'>,
+  steps: RunStep[],
+): SchrittDurchlauf['grund'] | null {
+  const letzter = (step.historie ?? []).at(-1);
+  if (!letzter || !step.eingangIst) return null;
+  const danachErledigt = (verlauf.vorgaenger.get(step.id) ?? []).some((id) => {
+    const v = steps.find((s) => s.id === id);
+    if (!v) return false;
+    const zeitpunkt = v.abschlussInfo?.zeitpunkt;
+    return zeitpunkt ? zeitpunkt > letzter.beendetAm : (v.durchlauf ?? 1) >= (step.durchlauf ?? 1);
+  });
+  return danachErledigt ? null : letzter.grund;
+}
+
+/** Das späteste von mehreren Daten (leere Angaben zählen nicht). */
+const spaetestes = (daten: (ISODate | null)[]): ISODate | null =>
+  daten.filter((x): x is ISODate => Boolean(x)).sort().at(-1) ?? null;
+
+/** Abschluss eines Schritts: das spätere von Ist und Eingang (siehe recalcSollDaten). */
+const fertigAm = (s: Pick<RunStep, 'istDatum' | 'eingangIst'>): ISODate | null => spaetestes([s.istDatum, s.eingangIst]);
+
+/** Ein nachfolgender Schritt, dessen Eingang einer Berichtigung folgt (siehe eingangNachziehen). */
+export interface EingangFolge {
+  stepId: ID;
+  name: string;
+  bisher: ISODate;
+  neu: ISODate;
+  /** Sein Ist, wenn es dann vor dem neuen Eingang liegt – sonst null. */
+  istDavor: ISODate | null;
+}
+
+/**
+ * Welche Eingänge einem berichtigten Ist bzw. Eingang (`patch`) eines erledigten
+ * oder übersprungenen Schritts folgen – für die Rückfrage in „Schritt anpassen“;
+ * geschrieben wird hier nichts.
+ *
+ * Der Eingang eines Schritts ist der späteste Abschluss seiner erledigten
+ * Vorgänger (wie in recalcSollDaten; nach einem Block die letzten Schritte aller
+ * Zweige). Mit geht, wessen fester Eingang dem mit dem bisherigen Stand
+ * gerechneten entspricht und sich mit dem neuen ändert – in der Reihenfolge des
+ * Verlaufs, über beliebig viele Stufen. Ein von Hand gesetzter Eingang weicht vom
+ * gerechneten ab und bleibt; ebenso bleiben Schritte ohne Vorgänger und jeder
+ * Wiedereingang (`wiedereingang`), auch wenn er zufällig auf denselben Tag fällt.
+ */
+export function eingangNachziehen(
+  run: Pick<PlanRun, 'steps'>,
+  stepId: ID,
+  patch: Partial<Pick<RunStep, 'istDatum' | 'eingangIst'>>,
+): EingangFolge[] {
+  const alt = new Map(run.steps.map((s) => [s.id, s]));
+  const geaendert = alt.get(stepId);
+  if (!geaendert || !istErledigt(geaendert)) return [];
+  const neu = new Map(alt).set(stepId, { ...geaendert, ...patch });
+  const verlauf = verfolgen(run.steps);
+  const folgen: EingangFolge[] = [];
+  for (const s of verlauf.schritte) {
+    const vorgaenger = verlauf.vorgaenger.get(s.id) ?? [];
+    if (s.id === stepId || vorgaenger.length === 0 || !s.eingangIst || wiedereingang(s, verlauf, run.steps)) continue;
+    const gerechnet = (stand: Map<ID, RunStep>) =>
+      spaetestes(vorgaenger.map((id) => stand.get(id)).map((v) => (v && istErledigt(v) ? fertigAm(v) : null)));
+    const eingang = gerechnet(neu);
+    if (!eingang || eingang === s.eingangIst || gerechnet(alt) !== s.eingangIst) continue;
+    neu.set(s.id, { ...s, eingangIst: eingang });
+    folgen.push({
+      stepId: s.id,
+      name: s.name,
+      bisher: s.eingangIst,
+      neu: eingang,
+      istDavor: s.istDatum && s.istDatum < eingang ? s.istDatum : null,
+    });
+  }
+  return folgen;
+}
+
+/**
  * Korrektur (Fehlbedienung) ist möglich, solange kein Nachfolger im Verlauf
- * bzw. Zweig ein Ist hat; sonst nur erneute Bearbeitung.
+ * bzw. Zweig ein Ist hat und keiner nach einem Rücksprung oder einer erneuten
+ * Bearbeitung neu eingegangen ist (`wiedereingang`) – er wartete sonst wieder,
+ * und sein Eingang ginge verloren. Andernfalls nur erneute Bearbeitung.
  */
 export function wiederOeffnenArt(run: Pick<PlanRun, 'steps'>, step: Pick<RunStep, 'id'>): WiederOeffnenArt {
-  const folge = folgeImVerlauf(verfolgen(run.steps), step.id) ?? [];
-  return folge.some((s) => s.id !== step.id && s.istDatum) ? 'erneut' : 'korrektur';
+  const verlauf = verfolgen(run.steps);
+  const folge = folgeImVerlauf(verlauf, step.id) ?? [];
+  return folge.some((s) => s.id !== step.id && (s.istDatum || wiedereingang(s, verlauf, run.steps))) ? 'erneut' : 'korrektur';
 }
 
 /**
@@ -395,7 +533,8 @@ export function wiederOeffnenArt(run: Pick<PlanRun, 'steps'>, step: Pick<RunStep
  *
  * * **Korrektur**: Ist leeren, Schritt „laufend“; Nachfolger, die dadurch nicht
  *   mehr anstehen, warten wieder (ihr fester Eingang entfällt beim Neuberechnen).
- *   Nur zulässig, solange kein Nachfolger ein Ist hat – sonst wird erneut bearbeitet.
+ *   Nur zulässig, solange kein Nachfolger ein Ist oder einen Wiedereingang hat
+ *   (`wiederOeffnenArt`) – sonst wird erneut bearbeitet.
  * * **Erneute Bearbeitung**: ab diesem Schritt beginnt ein weiterer Durchlauf
  *   (wie ein Rücksprung mit Grund „wieder geöffnet“), Eingang = heute bzw.
  *   `optionen.eingang`; der bisherige Durchlauf bleibt in der Historie.

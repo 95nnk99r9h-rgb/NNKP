@@ -61,9 +61,17 @@ import {
 import { umbenennungsTexte, vorlageMitProjektnamen } from '../../domain/bestand';
 import { standardAntworten } from '../../domain/workflowGraph';
 import { versandSchrittVor } from '../../domain/email';
-import { wiederOeffnenArt, type Aenderung, type WiederOeffnenArt } from '../../domain/abschluss';
+import {
+  eingangNachziehen,
+  wiederOeffnenArt,
+  wiedereingang,
+  zustaendigkeitBerichtigen,
+  type Aenderung,
+  type WiederOeffnenArt,
+} from '../../domain/abschluss';
 import { ENTFAELLT_ABGEBROCHEN, sollNachAbbruch } from '../../domain/export';
 import { basisplanFestlegen } from '../../domain/simulation';
+import { entfallendeAnpassungen } from '../../domain/neustart';
 import { freigabeVon, hatFreigabeschritt, terminnachweis } from '../../domain/nachweis';
 import {
   abweichungVomSoll,
@@ -151,24 +159,6 @@ import { artVon, gewerkRang } from '../../../../gemeinsam/funktionskatalog';
 import '../../components/planlauf.css';
 
 /**
- * Wie ein Schritt im laufenden Durchlauf einging: nach einem Rücksprung bzw.
- * einer erneuten Bearbeitung (Wiedereingang) – null beim gewöhnlichen Eingang.
- * Wiedereingang ist es, wenn der Schritt einen weiteren Durchlauf hat und seine
- * Vorgänger im Verlauf nicht mit ihm wiederholt wurden.
- */
-function wiedereingang(
-  step: RunStep,
-  verlauf: Verlauf<RunStep>,
-  steps: RunStep[],
-): 'ruecksprung' | 'wieder_geoeffnet' | null {
-  const historie = step.historie ?? [];
-  if ((step.durchlauf ?? 1) <= 1 || historie.length === 0) return null;
-  const vor = verlauf.vorgaenger.get(step.id) ?? [];
-  const neu = vor.every((id) => (steps.find((s) => s.id === id)?.durchlauf ?? 1) < (step.durchlauf ?? 1));
-  return neu ? historie[historie.length - 1].grund : null;
-}
-
-/**
  * Folgt ein laufender Lauf noch einer früheren Fassung seines Workflows?
  * Verglichen werden Bezeichnung, Funktion und Zugehörigkeit zu einem
  * parallelen Block; im Lauf geänderte Schritte (Abweichung) zählen nicht.
@@ -195,11 +185,6 @@ function sollVorEingangText(step: Pick<RunStep, 'status' | 'sollDatum' | 'eingan
   const eingang = sollVorEingang(step);
   if (!eingang) return '';
   return `Soll liegt vor dem ${step.eingangIst && eingang <= today() ? '' : 'voraussichtlichen '}Eingang (${formatDate(eingang)})`;
-}
-
-/** Abschluss eines Schritts: das spätere von Ist und Eingang (siehe recalcSollDaten). */
-function fertigAm(s: Pick<RunStep, 'istDatum' | 'eingangIst'>): string | null {
-  return [s.istDatum, s.eingangIst].filter((x): x is string => Boolean(x)).sort().pop() ?? null;
 }
 
 export function PlanlaufDetail({
@@ -1388,8 +1373,9 @@ function FruehereDurchlaeufe({ step, rahmen }: { step: RunStep; rahmen: Zeitrahm
 
 /**
  * Wieder öffnen mit Erklärung der beiden Fälle (abschluss.ts):
- * Korrektur – solange kein Nachfolger ein Ist hat; sonst erneute Bearbeitung
- * mit einem weiteren Durchlauf ab diesem Schritt.
+ * Korrektur – solange kein Nachfolger ein Ist hat oder nach einem Rücksprung
+ * neu eingegangen ist; sonst erneute Bearbeitung mit einem weiteren Durchlauf ab
+ * diesem Schritt. Der Hinweis nennt, was die Korrektur ausschließt.
  */
 function WiederOeffnenDialog({ run, stepId, onClose }: { run: PlanRun; stepId: ID; onClose: () => void }) {
   const { wiederOeffnen } = useStore();
@@ -1400,8 +1386,16 @@ function WiederOeffnenDialog({ run, stepId, onClose }: { run: PlanRun; stepId: I
   const [eingang, setEingang] = useState(today());
   if (!step) return null;
 
-  const folge = (folgeImVerlauf(verlaufDerKette(run.steps), step.id) ?? []).filter((s) => s.id !== step.id);
+  const verlauf = verlaufDerKette(run.steps);
+  const folge = (folgeImVerlauf(verlauf, step.id) ?? []).filter((s) => s.id !== step.id);
   const mitIst = folge.filter((s) => s.istDatum);
+  /** Nachfolger, deren Eingang aus einem Rücksprung oder einer erneuten Bearbeitung stammt – mit einer Korrektur ginge er verloren. */
+  const neuEingegangen = folge.flatMap((s) => {
+    const grund = wiedereingang(s, verlauf, run.steps);
+    if (!grund) return [];
+    const wie = grund === 'ruecksprung' ? `läuft nach einem Rücksprung im ${s.durchlauf}. Durchlauf` : 'wurde wieder geöffnet';
+    return [`„${s.name}“ ${wie} und ging dafür am ${formatDate(s.eingangIst)} neu ein`];
+  });
   const betroffen = folge.filter((s) => istBegonnen(s));
   const namen = (liste: RunStep[]) => liste.map((s) => `„${s.name}“`).join(', ');
 
@@ -1440,7 +1434,8 @@ function WiederOeffnenDialog({ run, stepId, onClose }: { run: PlanRun; stepId: I
                 <span>
                   <strong>Korrektur</strong> – etwa nach einer Fehlbedienung: Das Ist-Datum wird entfernt, der Schritt
                   läuft wieder, die nachfolgenden Schritte warten erneut auf ihn. Es entsteht kein neuer Durchlauf.
-                  Das geht, solange kein nachfolgender Schritt ein Ist-Datum hat.
+                  Das geht, solange kein nachfolgender Schritt ein Ist-Datum hat und keiner nach einem Rücksprung neu
+                  eingegangen ist.
                 </span>
               </label>
               <label className="checkbox" style={{ alignItems: 'flex-start' }}>
@@ -1452,6 +1447,13 @@ function WiederOeffnenDialog({ run, stepId, onClose }: { run: PlanRun; stepId: I
               </label>
             </div>
           </Field>
+        ) : mitIst.length === 0 ? (
+          <Callout icon="i">
+            <strong>Erneute Bearbeitung.</strong> Eine Korrektur ist nicht mehr möglich: {neuEingegangen.join(', ')};{' '}
+            {neuEingegangen.length === 1 ? 'dieser Eingang ginge' : 'diese Eingänge gingen'} verloren. Ist nur das
+            Ist-Datum falsch, ändern Sie es über „Schritt anpassen“. Sonst beginnt ab diesem Schritt ein weiterer
+            Durchlauf; der bisherige Stand bleibt unter „Frühere Durchläufe“ erhalten.
+          </Callout>
         ) : (
           <Callout icon="i">
             <strong>Erneute Bearbeitung.</strong> Eine Korrektur ist nicht mehr möglich, weil nachfolgende Schritte
@@ -1488,7 +1490,9 @@ function WiederOeffnenDialog({ run, stepId, onClose }: { run: PlanRun; stepId: I
  * bleibt zum Nachschlagen erhalten. Die Kurzmeldung nennt, wer im neuen Lauf
  * offene Schritte hat, wo sich das ändert, und wie viele noch niemand hat
  * (`zustaendigkeitNachNeustart`). Vorab nennt der Dialog das bisherige und das
- * neue geplante Ende – der Verzug zählt danach gegen den neuen Basisplan.
+ * neue geplante Ende – der Verzug zählt danach gegen den neuen Basisplan – und
+ * die Anpassungen des bisherigen Laufs, die der neue nicht mitbekommt
+ * (`entfallendeAnpassungen`).
  * Funktionen, die im Projekt umbenannt sind, stehen in Schritten und Grundlage
  * unter ihrem heutigen Namen (`vorlageMitProjektnamen`) – so behalten die Schritte
  * ihre Person und gelten nicht als Abweichung.
@@ -1554,6 +1558,7 @@ function NeustartDialog({
   // Vorschau: wie viele Schritte übernommen würden
   const probe = laufSchritte();
   const uebernommen = uebernehmen ? probe.filter(istErledigt).length : 0;
+  const entfallend = entfallendeAnpassungen(run, probe, kontakte, data.templates);
   // Geplantes Ende vorher und nachher: der Basisplan, den der Store beim Start festlegt (`planlaufNeuStarten`)
   // Beim Tippen des Jahres steht im Feld kurz „0002“ oder „0020“ – bis es vollständig ist, gibt es kein neues Ende
   const eingangUnfertig = eingangSoll.startsWith('0');
@@ -1616,6 +1621,20 @@ function NeustartDialog({
           <p className="small">
             Geplantes Ende bisher <b>{formatDate(endeBisher)}</b>, danach <b>{eingangUnfertig ? '–' : formatDate(endeDanach)}</b>
           </p>
+        ) : null}
+        {entfallend.length > 0 ? (
+          <Callout ton="warn" icon="!">
+            <strong>Diese Anpassungen übernimmt der neue Planlauf nicht:</strong>
+            <ul className="pli-liste" style={{ margin: '6px 0' }}>
+              {entfallend.map((e) => (
+                <li key={e.stepId}>
+                  „{e.name}“ – {e.was.join('; ')}
+                </li>
+              ))}
+            </ul>
+            Bezeichnung, Frist und eingefügte Schritte können Sie unten über „Individueller Workflow“ wieder eintragen,
+            Person und Soll danach am Schritt. Am bisherigen Lauf bleiben sie nachlesbar.
+          </Callout>
         ) : null}
         <div className="form-grid">
           <Field label="Workflow" full hint={vorlage?.beschreibung}>
@@ -1952,6 +1971,17 @@ function SchrittDialog({
   // Der Eingang des offenen ersten Schritts folgt Start und Eingang Soll (recalcSollDaten) – erst mit dem Erledigen ist er fest
   const eingangAenderbar = Boolean(step?.eingangIst) && !(step && !erledigt && istErsterSchritt(step, verlauf));
   const wieder = step ? wiedereingang(step, verlauf, run.steps) : null;
+  /** Erledigt: Die festgehaltene Person ändert nur eine Wahl hier (`zustaendigkeitBerichtigen`) – der Hinweis nennt sie. */
+  const personHinweis = (() => {
+    if (!step || !erledigt) return '';
+    const bisher = step.abschlussInfo?.kontaktName || kontaktName(kontakte.find((c) => c.id === step.contactId));
+    if (!form.contactManuell && (step.contactManuell || form.roleName !== step.roleName)) {
+      if (automatisch) return `Laut Reiter „Funktion“: ${automatisch}`;
+      return `Diese Funktion ist im Projekt nicht besetzt – es bleibt ${bisher ? `bei ${bisher}` : 'ohne Person'}.`;
+    }
+    const wobei = step.status === 'uebersprungen' ? 'Beim Überspringen' : 'Beim Erledigen';
+    return `${wobei} festgehalten: ${bisher || 'keine Person'}. Eine andere Besetzung ändert daran nichts, eine Wahl hier schon.`;
+  })();
   const eingangJetzt = form.eingangIst || step?.eingangIst || '';
   const istVorEingang = erledigt && Boolean(form.istDatum) && Boolean(eingangJetzt) && form.istDatum < eingangJetzt;
   // Ein Soll von Hand vor dem Eingang bleibt möglich – der Hinweis sagt es schon beim Eintragen
@@ -1963,21 +1993,13 @@ function SchrittDialog({
           eingangDatum: eingangAenderbar && form.eingangIst ? form.eingangIst : step.eingangDatum,
         })
       : '';
-  // Nachfolger, deren Eingang dem bisherigen Ist entsprach (Rückfrage beim Ändern des Ist)
-  const nachfolgerMitAltemIst =
-    step && erledigt && step.istDatum
-      ? run.steps.filter(
-          (s) => (verlauf.vorgaenger.get(s.id) ?? []).includes(step.id) && s.eingangIst === step.istDatum,
-        )
+  // Berichtigtes Ist bzw. berichtigter Eingang eines erledigten Schritts und die Eingänge, die sich danach richten (Rückfrage)
+  const istNeu = step && erledigt && form.istDatum && form.istDatum !== step.istDatum ? form.istDatum : null;
+  const eingangNeu = step && eingangAenderbar && form.eingangIst && form.eingangIst !== step.eingangIst ? form.eingangIst : null;
+  const folgen =
+    step && (istNeu || eingangNeu)
+      ? eingangNachziehen(run, step.id, { ...(istNeu ? { istDatum: istNeu } : {}), ...(eingangNeu ? { eingangIst: eingangNeu } : {}) })
       : [];
-
-  /** Neuer Eingang eines Nachfolgers: das späteste Ende seiner Vorgänger, mit dem geänderten Schritt. */
-  const neuerEingangFuer = (n: RunStep, ich: Pick<RunStep, 'istDatum' | 'eingangIst'>): string | null =>
-    (verlauf.vorgaenger.get(n.id) ?? [])
-      .map((id) => (id === step?.id ? fertigAm(ich) : fertigAm(run.steps.find((s) => s.id === id) ?? ich)))
-      .filter((x): x is string => Boolean(x))
-      .sort()
-      .pop() ?? null;
 
   /** Frist in Arbeitstagen – unverändert wie gespeichert, `null` bei einer ungültigen Eingabe. */
   const fristTage = step && form.frist === String(step.fristTage) ? step.fristTage : fristLesen(form.frist);
@@ -2038,9 +2060,11 @@ function SchrittDialog({
     const patch: Partial<RunStep> = {
       name: form.name.trim(),
       typ: form.typ,
-      roleName: form.roleName,
-      contactId: form.contactId,
-      contactManuell: form.contactManuell,
+      ...zustaendigkeitBerichtigen(
+        step,
+        { roleName: form.roleName, contactId: form.contactId, contactManuell: form.contactManuell },
+        { rollen, kontakte, gewerk },
+      ),
       fristTage,
       sollManuell: form.sollManuell,
       sollDatum: form.sollManuell ? form.sollDatum : step.sollDatum,
@@ -2053,7 +2077,7 @@ function SchrittDialog({
       versandAnliegen: form.versandAnliegen,
       abweichung: step.abweichung || weichtAb,
     };
-    if (erledigt && form.istDatum !== (step.istDatum ?? '')) patch.istDatum = form.istDatum;
+    if (istNeu) patch.istDatum = istNeu;
     if (erledigt && form.nachweisNummer.trim() !== (step.nachweisNummer ?? '')) {
       patch.nachweisNummer = form.nachweisNummer.trim() || null;
     }
@@ -2062,18 +2086,14 @@ function SchrittDialog({
       const freigabe = form.freigabeDatum && form.freigabeDatum !== (patch.istDatum ?? step.istDatum) ? form.freigabeDatum : undefined;
       if (freigabe !== step.freigabeDatum) patch.freigabeDatum = freigabe;
     }
-    if (eingangAenderbar && form.eingangIst && form.eingangIst !== step.eingangIst) {
-      patch.eingangIst = form.eingangIst;
+    if (eingangNeu) {
+      patch.eingangIst = eingangNeu;
       patch.eingangGeschaetzt = false;
     }
     const aenderungen: Aenderung[] = [{ art: 'step', stepId: step.id, patch }];
     if (mitNachfolgern) {
-      const ich = { istDatum: patch.istDatum ?? step.istDatum, eingangIst: patch.eingangIst ?? step.eingangIst };
-      for (const n of nachfolgerMitAltemIst) {
-        const eingang = neuerEingangFuer(n, ich);
-        if (eingang && eingang !== n.eingangIst) {
-          aenderungen.push({ art: 'step', stepId: n.id, patch: { eingangIst: eingang, eingangGeschaetzt: false } });
-        }
+      for (const f of folgen) {
+        aenderungen.push({ art: 'step', stepId: f.stepId, patch: { eingangIst: f.neu, eingangGeschaetzt: false } });
       }
     }
     aenderungenAnwenden(run.id, aenderungen);
@@ -2178,7 +2198,7 @@ function SchrittDialog({
       einfuegen();
       return;
     }
-    if (erledigt && form.istDatum !== step.istDatum && nachfolgerMitAltemIst.length > 0) {
+    if (folgen.length > 0) {
       setFrage(true);
       return;
     }
@@ -2187,8 +2207,9 @@ function SchrittDialog({
 
   if (stepId && !step) return null;
 
-  if (frage && step) {
-    const n = nachfolgerMitAltemIst.length;
+  if (frage && step && folgen.length > 0) {
+    const n = folgen.length;
+    const eingangSatz = `von ${formatDate(step.eingangIst)} auf ${formatDate(eingangNeu)}`;
     return (
       <Modal
         titel="Eingang der Nachfolger ebenfalls anpassen?"
@@ -2208,13 +2229,25 @@ function SchrittDialog({
           </>
         }
       >
-        <p style={{ margin: 0 }}>
-          Das Ist ändert sich von {formatDate(step.istDatum)} auf {formatDate(form.istDatum)}.{' '}
-          {n === 1 ? 'Der nachfolgende Schritt' : 'Die nachfolgenden Schritte'}{' '}
-          {nachfolgerMitAltemIst.map((s) => `„${s.name}“`).join(', ')} {n === 1 ? 'ging' : 'gingen'} am{' '}
-          {formatDate(step.istDatum)} ein. Soll {n === 1 ? 'sein Eingang' : 'ihr Eingang'} ebenfalls angepasst werden?
-          Davon hängen Fristen und Soll-Termine ab.
-        </p>
+        <div className="stack" style={{ gap: 10 }}>
+          <p style={{ margin: 0 }}>
+            {istNeu
+              ? `Das Ist ändert sich von ${formatDate(step.istDatum)} auf ${formatDate(istNeu)}${eingangNeu ? `, der Eingang ${eingangSatz}` : ''}.`
+              : `Der Eingang ändert sich ${eingangSatz}.`}{' '}
+            Danach richtet sich der Eingang von {n} nachfolgenden {n === 1 ? 'Schritt' : 'Schritten'}:
+          </p>
+          <ul className="pli-liste">
+            {folgen.map((f) => (
+              <li key={f.stepId}>
+                „{f.name}“: {formatDate(f.bisher)} → {formatDate(f.neu)}
+                {f.istDavor ? ` – sein Ist (${formatDate(f.istDavor)}) liegt dann davor` : ''}
+              </li>
+            ))}
+          </ul>
+          <p style={{ margin: 0 }}>
+            {n === 1 ? 'Soll er' : 'Sollen sie'} ebenfalls angepasst werden? Davon hängen Fristen und Soll-Termine ab.
+          </p>
+        </div>
       </Modal>
     );
   }
@@ -2375,11 +2408,13 @@ function SchrittDialog({
         <Field
           label="Zuständige Person"
           hint={
-            form.contactManuell
-              ? 'Von Hand gewählt – eine andere Besetzung der Funktion wirkt hier nicht.'
-              : automatisch
-                ? `Laut Reiter „Funktion“: ${automatisch}`
-                : 'Diese Funktion ist im Projekt nicht besetzt – die Person wird übernommen, sobald sie eingetragen ist.'
+            personHinweis
+              ? personHinweis
+              : form.contactManuell
+                ? 'Von Hand gewählt – eine andere Besetzung der Funktion wirkt hier nicht.'
+                : automatisch
+                  ? `Laut Reiter „Funktion“: ${automatisch}`
+                  : 'Diese Funktion ist im Projekt nicht besetzt – die Person wird übernommen, sobald sie eingetragen ist.'
           }
         >
           <Select

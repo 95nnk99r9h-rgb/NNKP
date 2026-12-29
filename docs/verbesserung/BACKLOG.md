@@ -84,10 +84,16 @@ Wer die Runden anhalten will, legt eine leere Datei `docs/verbesserung/PAUSE` an
     eine. *Empfehlung: eine E-Mail je Person mit ihren eigenen Schritten, wie in „E-Mail senden“.*
 28. **Firma im Terminnachweis.** An erledigten Schritten steht die heutige Firma der Person, nach einem Wechsel also die neue, nach dem Löschen keine.
     Soll die Firma vom Tag des Erledigens festgehalten werden? *Empfehlung: ja, ab dann; ältere Schritte bleiben wie heute.*
+29. **Erneute Bearbeitung im Terminnachweis.** Wird ein erledigter Schritt „erneut bearbeitet“, zählt der Mehraufwand beim Planer, auch wenn
+    das Planlaufmanagement selbst den Fehler gemacht hat. Soll man beim Wieder öffnen angeben können, wer die Ursache ist? *Empfehlung: ja,
+    vorbelegt mit „Planer“ wie bisher; vorhandene Nachweise ändern sich nicht.*
+30. **Anpassungen beim Neustart mitnehmen.** „Workflow ändern …“ nennt jetzt, was entfällt. Sollen von Hand gewählte Personen und Soll-Termine
+    an offenen Schritten gleicher Bezeichnung und Funktion mitgehen? *Empfehlung: ja, als Kästchen, nur zusammen mit „Erledigte Schritte
+    übernehmen“; geänderte Fristen und eingefügte Schritte nicht, sie gehören zum Workflow, den man gerade wechselt.*
 
 ## Offen
 
-Schwierigkeit und Risiko nach der Einstufung in Runde 1 (Nr. 1 bis 15), Runde 2 (Nr. 16 bis 34), Runde 3 (ab Nr. 39), Runde 5 (ab Nr. 62) Runde 9 (ab Nr. 88), Runde 13 (ab Nr. 111) Runde 15 (ab Nr. 126), Runde 17 (ab Nr. 146) und Runde 20 (ab Nr. 167). Pfade ab `src/bereiche/planlauf/`.
+Schwierigkeit und Risiko nach der Einstufung in Runde 1 (Nr. 1 bis 15), Runde 2 (Nr. 16 bis 34), Runde 3 (ab Nr. 39), Runde 5 (ab Nr. 62) Runde 9 (ab Nr. 88), Runde 13 (ab Nr. 111) Runde 15 (ab Nr. 126), Runde 17 (ab Nr. 146) Runde 20 (ab Nr. 167) und Runde 22 (ab Nr. 188). Pfade ab `src/bereiche/planlauf/`.
 
 | Nr. | Punkt | Nutzen | Schwierigkeit | Risiko | Stand |
 | --- | --- | --- | --- | --- | --- |
@@ -104,15 +110,15 @@ Schwierigkeit und Risiko nach der Einstufung in Runde 1 (Nr. 1 bis 15), Runde 2 
 | 13 | Umbenannte Funktion mit nur einem Schritt, dessen Frist im Lauf angepasst ist: Der Neustart setzt den alten Namen ohne Person (`gegenstueck` in `domain/bestand.ts`). Führt das Projekt den alten Namen nicht mehr, auch einen abweichenden Schritt als Beleg zulassen – entfällt, wenn Frage 2 bejaht wird | 2 | mittel | niedrig | aus der Code-Abnahme Runde 1 |
 | 14 | SharePoint-Link: „Plan.pdf“ gilt als Webadresse; Leerzeichen im Pfad brechen den Link in der E-Mail ab (`domain/kontaktangaben.ts`) | 1 | leicht | niedrig | aus der Code-Abnahme Runde 1 |
 | 15 | „E-Mail-Regeln in laufende Planläufe übernehmen“ lässt umbenannte Funktionen womöglich aus (`mailRegelnUebernehmen`) | – | – | – | zu prüfen |
-| 17 | Versehentlicher neuer Index lässt sich nicht zurücknehmen; nach „Lauf löschen“ steht der neue Index als „Abgeschlossen“ in der Planliste und fehlt in „Planläufe“ (`laufLoeschen` in `domain/bestand.ts`). „Neuen Index zurücknehmen“, dazu am neuen Lauf festhalten, was vorher galt. Vorgewählter Workflow: der des letzten Laufs dieses Eintrags | 4 | schwer | mittel bis hoch | bestätigt |
+| 17 | Versehentlicher neuer Index lässt sich nicht zurücknehmen; nach „Lauf löschen“ steht der neue Index als „Abgeschlossen“ in der Planliste und fehlt in „Planläufe“ (`laufLoeschen` in `domain/bestand.ts`). „Neuen Index zurücknehmen“, dazu am neuen Lauf festhalten, was vorher galt. Vorgewählter Workflow: der des letzten Laufs dieses Eintrags. Ebenso ein ersatzloser Abbruch: „Abbruch zurücknehmen“, solange kein neuer Lauf besteht (Runde 22) | 4 | schwer | mittel bis hoch | bestätigt |
 | 19 | Im Planlauf umbenannter Schritt löst „Der Workflow … wurde … geändert“ aus (`alteFassung` in `pages/projekt/PlanlaufDetail.tsx`); das Kennzeichen „Abweichung“ dabei nicht zurücknehmen, `vorlageMitProjektnamen` braucht es | 3 | leicht bis mittel | niedrig | bestätigt |
-| 21 | Übersprungene Entscheidung: Protokoll, Terminnachweis und Chronik schreiben „Antwort „Ja““, obwohl niemand geantwortet hat; nur Anzeige ändern, der Weg bleibt | 3 | mittel | niedrig | bestätigt |
+| 21 | Übersprungene Entscheidung: Protokoll, Terminnachweis und Chronik schreiben „Antwort „Ja““, obwohl niemand geantwortet hat; nur Anzeige ändern, der Weg bleibt. Die Chronik führt einen übersprungenen Schritt als „Erledigt“ (Runde 22) | 3 | mittel | niedrig | bestätigt |
 | 22 | „Schritt anpassen“: sagen, dass eine geänderte Frist im Terminnachweis beim Auftraggeber zählt, ein Soll von Hand bei der Seite der Funktion; README ergänzen | 3 | leicht | niedrig | bestätigt |
 | 23 | Keine Vorwarnung, bevor der Browserspeicher voll ist (alle Bereiche). Gemessen: rund 14 KB je Planlauf, etwa 300 Pläne mit je einem neuen Index passen nicht mehr; die Kurzmeldung nennt trotzdem Erfolg | 4 | mittel bis schwer | mittel | bestätigt |
-| 24 | Rücksprung lässt sich nicht zurücknehmen, wenn sein Auslöser versehentlich erledigt wurde (`domain/abschluss.ts`) | 3 | schwer | mittel bis hoch | bestätigt |
+| 24 | Rücksprung lässt sich nicht zurücknehmen, wenn sein Auslöser versehentlich erledigt wurde (`domain/abschluss.ts`). Dazu: Ist und Nachweis eines früheren Durchlaufs lassen sich nicht berichtigen (Runde 22) | 3 | schwer | mittel bis hoch | bestätigt |
 | 25 | „Schritte erledigen …“: Der Knopf zählt Ausgelassene mit (`components/SammelErledigen.tsx`) | 2 | leicht | niedrig | bestätigt |
-| 26 | Begriffe: „Vorgabe Auftraggeber“ → „vorbelegt: …“ im Terminnachweis; Fortschritt „nach Fristen gewichtet“ | 2 | leicht | niedrig | bestätigt |
-| 27 | Antwort einer erledigten Entscheidung in der eingeklappten Zeile nennen; nach „Nein“ die kommenden Schritte nicht unter „bei anderer Entscheidung“ führen. Der Verlauf bleibt beim Rücksprung stehen | 2 | leicht | niedrig | bestätigt |
+| 26 | Begriffe: „Vorgabe Auftraggeber“ → „vorbelegt: …“ im Terminnachweis; Fortschritt „nach Fristen gewichtet“; Zähler „5 von 7“ erklären (Runde 22) | 2 | leicht | niedrig | bestätigt |
+| 27 | Antwort einer erledigten Entscheidung in der eingeklappten Zeile nennen; nach „Nein“ die kommenden Schritte nicht unter „bei anderer Entscheidung“ führen. Der Verlauf bleibt beim Rücksprung stehen. Dazu den Durchlauf in der eingeklappten Zeile (Runde 22) | 2 | leicht | niedrig | bestätigt |
 | 28 | Vorgemerkte Antwort: am Schritt sagen, dass sie gespeichert ist und Termine ändert | 2 | leicht | niedrig | bestätigt |
 | 29 | Bei 1280 px mit ausgeklappter Seitenleiste liegen Haken, E-Mail und Stift der Listen außerhalb des Bildes | 2 | mittel | mittel | bestätigt |
 | 30 | Klick neben den offenen Dialog „E-Mail senden“ bzw. „Schritt erledigen“: Nach Escape geht der Tastaturfokus verloren statt an den nächsten Knopf (`geklickt` in `src/shared/fokus.ts` hält den Bereich neben dem Dialog für außerhalb; betrifft alle Bereiche) | 1 | leicht | mittel | Abnahme Runde 2 |
@@ -120,7 +126,7 @@ Schwierigkeit und Risiko nach der Einstufung in Runde 1 (Nr. 1 bis 15), Runde 2 
 | 32 | Langsamer Doppelklick am Erledigt-Haken (gedrückt vor, losgelassen nach 500 ms) wählt noch in der nächsten Stufe weiter: Wurde das Drücken verworfen, auch den zugehörigen Klick verwerfen (`zweitenKlickVerwerfen` in `components/SchrittStatus.tsx`) | 2 | leicht | niedrig | Abnahme Runde 2 |
 | 33 | „offen bei Abbruch“ mit 0 Arbeitstagen, wenn zwischen Soll und Abbruch nur freie Tage liegen – die begonnene Nacharbeit zählt dann wie im laufenden Lauf mit (`domain/nachweis.ts`); prüfen, ob „überfällig“ dort in Arbeitstagen zählen soll | 1 | leicht | mittel | Abnahme Runde 2 |
 | 34 | Bei 400 px verdeckt die Kurzmeldung unten einige Sekunden lang den nächsten „Erledigt“-Knopf im Planlauf; der Klick trifft die Meldung und tut nichts | 2 | leicht | niedrig | Abnahme Runde 2 |
-| 39 | Terminnachweis: Liegt ein Ist vor dem Eingang, bucht er eine Übergabelücke ab dem Ist, obwohl der Eingang als Abschluss gilt. `i` und `ende` = späteres von Ist und Eingang, beide zusammen, nur bei erledigten und übersprungenen Ausführungen (`domain/nachweis.ts`) | 3 | schwer | mittel | bestätigt, unabhängig von Frage 8 |
+| 39 | Terminnachweis: Liegt ein Ist vor dem Eingang, bucht er eine Übergabelücke ab dem Ist, obwohl der Eingang als Abschluss gilt. `i` und `ende` = späteres von Ist und Eingang, beide zusammen, nur bei erledigten und übersprungenen Ausführungen (`domain/nachweis.ts`). Seit Nr. 185 häufiger sichtbar: Wird ein Ist berichtigt und ist der Folgeschritt schon vorher erledigt, stehen Verzug beim PLM und Zeitgewinn nebeneinander | 4 | schwer | mittel | bestätigt, unabhängig von Frage 8 |
 | 40 | „Workflow ändern …“ für die Auswahl startet auch Läufe neu, die den Workflow schon haben. Kennzeichnen, Kästchen „auslassen“ vorgewählt – nicht pauschal ausschließen | 3 | leicht | niedrig | bestätigt |
 | 41 | Gefilterte Planlaufliste und Kurzfassung: Die Paketzeile zeigt den Stand aller Einträge neben der Zahl der gefilterten. „2 von 5“ nennen, im Kopf von PDF und Excel die Auswahl; der Paketstand bleibt. Dabei auch angleichen: „5 Einträge“ in der Paketzeile (eigene Planläufe) gegen 7 in Planliste und Export | 3 | mittel | niedrig | bestätigt |
 | 42 | Import verschweigt abweichendes Planverzeichnis, Planpaket und Bemerkung („unverändert“). Hinweis je Zeile, Hilfetext berichtigen; nichts still umhängen | 3 | leicht | niedrig | bestätigt, mit Nr. 43 |
@@ -219,20 +225,36 @@ Schwierigkeit und Risiko nach der Einstufung in Runde 1 (Nr. 1 bis 15), Runde 2 
 | 163 | „Als Kopie übernehmen“ eines markierten Projekts: Verweise auf die eigene Person an erledigten Schritten, in früheren Durchläufen und an E-Mails entfallen (der Name bleibt), ein ihr von Hand zugewiesener Schritt fällt an die Besetzung zurück (`projektKopieren` in `domain/abgleich.ts`) | 2 | leicht bis mittel | niedrig | Abnahme Runde 19 |
 | 164 | Terminmatrix: Stehen gleichnamige Schritte nacheinander (nur in eigenen Workflows), gilt der letzte – ein überfälliger erster steht nicht rot, in der Kurzfassung schon (`geltenderTermin`) | 1 | leicht | niedrig | Abnahme Runde 19 |
 | 170 | Nimmt eine Änderung aus der Projektsteuerung offenen Schritten die Person, sagt es das Planlaufmanagement nicht – Kurzmeldung beim Übernehmen aus dem Register (`store/store.tsx`, `neuOhnePerson`). Siehe Frage 25 | 3 | mittel | mittel | bestätigt |
-| 171 | Pflichtfelder sind nicht gekennzeichnet, der Fehler steht nur in der Kurzmeldung. Meldung am Feld und Fokus dorthin wie in „Schritt anpassen“ (`pages/Projekte.tsx`, `RollenFunktionen.tsx`, `Plaene.tsx`). Mit Nr. 9 und 10 | 3 | mittel | niedrig | bestätigt |
+| 171 | Pflichtfelder sind nicht gekennzeichnet, der Fehler steht nur in der Kurzmeldung. Meldung am Feld und Fokus dorthin wie in „Schritt anpassen“ (`pages/Projekte.tsx`, `RollenFunktionen.tsx`, `Plaene.tsx`). Mit Nr. 9 und 10. Ebenso „Neuer Index“ und „Planlauf abbrechen“ | 3 | mittel | niedrig | bestätigt |
 | 172 | Einstellungen → Funktionen: Wird nur ein Gewerk umbenannt, behalten die Workflows die alte Bezeichnung, neue Projekte haben eine Lücke – keine Meldung. Neue Funktionen bekommen dort weiter das Kürzel aus den Buchstaben (`pages/Funktionen.tsx`, `kuerzelFuerNeue`) | 3 | leicht bis mittel | niedrig | bestätigt |
 | 173 | „Angemeldet als“: Ein leerer Name wird still zum Vorgabenamen (`src/gemeinsam/benutzer.ts`, alle Bereiche) | 2 | leicht (gemeinsam) | niedrig | bestätigt |
 | 174 | Auswahlfelder: Suchtext nicht in die neue Funktion übernommen; „PL“ mit Enter trifft nicht das Kürzel; Personen unsortiert, „Gerd Neumann ()“ ohne Firma in „Schritt anpassen“; „Personen ohne Funktion“ ohne Telefon, bei 400 px quer zu rollen | 2 | leicht | niedrig | bestätigt |
 | 175 | Projektsuche findet die G-Nummer nicht und „Nummer Name“ nur in einer Reihenfolge (`pages/Projekte.tsx`) | 2 | leicht | niedrig | bestätigt |
 | 176 | Terminmatrix führt erledigte Nacharbeit nach einem Rücksprung nicht und sagt es nicht – ein Satz in A2 und README (`domain/terminmatrix.ts`); eigene Spalten änderten die Regel | 2 | leicht | niedrig | bestätigt |
 | 177 | Namen beginnen ohne Codierung bzw. Projektnummer mit „· “ (Planlaufkopf, Übersicht, Fristenliste, Export) | 2 | leicht | niedrig | bestätigt |
-| 178 | Tastaturfokus liegt nach „Person löschen“, „Besetzung aufheben“, der ersten besetzten Funktion, „Projekt löschen“ und „Zur Planliste“ am Seitenanfang | 2 | leicht | niedrig | bestätigt |
+| 178 | Tastaturfokus liegt nach „Person löschen“, „Besetzung aufheben“, der ersten besetzten Funktion, „Projekt löschen“ und „Zur Planliste“ am Seitenanfang; ebenso nach „Neuen Planlauf starten“, „Neu starten“, „Planlauf abbrechen“ und dem Löschen eines Laufs | 2 | leicht | niedrig | bestätigt |
 | 179 | „Alle Bearbeiter sehen alle Projekte.“ führt in die Irre (`pages/Projekte.tsx`, README); das Demoprojekt ist nicht gekennzeichnet | 1 | leicht | niedrig | bestätigt |
 | 180 | Funktionen-Import: Namensvetter ohne E-Mail legt eine weitere Person an und verdrängt die richtige; die Vorschau sagt es, bietet aber keine Auswahl. Mit Nr. 82 | 2 | mittel | mittel | bestätigt, selten |
 | 181 | Texte: „für den Planlauf „Planlauf …““ und „Ihre Rolle“ in den E-Mail-Vorlagen (braucht eine neue `DATEN_VERSION`, gesammelt ändern); Import „kein Workflow nennt „Auftragnehmer“ – meinten Sie „Auftragnehmer“?“ bei fremdem Gewerk; Dialog „Erinnern“ „1 anstehende Schritt“ | 1 | leicht | niedrig | bestätigt |
 | 182 | Projekt zurückholen, Restpunkte: Ist ein Teil schon da, fehlt „Ganzes Projekt wiederherstellen“, und der Rest steht einzeln da; „8 Einträge“ dort und 10 im Löschdialog (Pläne im Verzeichnis zählen verschieden); übergreifende Workflows, die inzwischen gelöscht sind, kommen ohne Hinweis nicht mit; erledigte Schritte der eigenen Person verlieren den Verweis auf ihren Kontakt (mit Nr. 163) | 2 | mittel | niedrig | Abnahme Runde 20 |
 | 183 | Wechselt eine Besetzung, wechselt auch an übersprungenen Schritten die Person (`zustaendigkeitenNachziehen` nimmt nur erledigte aus) | 1 | leicht | mittel | Abnahme Runde 20, schon vorher so |
 | 184 | Hinweis auf eine schon vergebene Projektnummer („Projekt bearbeiten“) nennt bei mehreren Treffern nur einen und schweigt, wenn allein zwei Projekte im Planlaufmanagement dieselbe Nummer tragen (`NummerVergebenHinweis` in `pages/Projekte.tsx`). Mit Nr. 6 | 1 | leicht | niedrig | bestätigt |
+| 188 | Terminnachweis: Wird ein Schritt eines parallelen Blocks nach dem Blockende erneut bearbeitet, zählen Verzug und Zeitgewinn auf falschen Seiten (EÜ-002: Auftraggeber 9 statt 4, PLM 14 statt 13, Zeitgewinn 6 statt 0; der Gesamtverzug stimmt). Eigene Einheit „Nachlauf“ mit geplanter Dauer 0 (`domain/nachweis.ts` ab 742). Offen: steigender Zeitgewinn bei einer weiteren erneuten Bearbeitung weiter vorn. Eigene Runde, höchstens mit Nr. 190 | 5 | schwer | hoch | bestätigt |
+| 189 | Durch eine neue Ausgabe ersetzter Verzeichnislauf nennt die heutigen Indizes der Pläne und „läuft mit“ (`PlanlaufDetail.tsx`) | 3 | leicht | niedrig | bestätigt |
+| 190 | „Aktueller Stand“ nach einer erneuten Bearbeitung nennt ein Datum nach dem nächsten Schritt; nur Einträge mit Grund Rücksprung zählen (`wiedereingangsStand`) | 3 | leicht | niedrig | bestätigt, Fehler gegen README |
+| 191 | „Neuer Index …“ nimmt denselben Index in anderer Schreibweise („b“ bei „B“, `gleicherIndex` verwenden) und einen niedrigeren ohne Hinweis (nicht sperren); Beispiel im Feld aus `naechsterIndex` | 3 | leicht | niedrig | bestätigt |
+| 192 | „Aktueller Stand“ nennt eine Ablehnung nicht: „BVB-Freigabe 29.12.“, obwohl „Nein“ (`LaufStand` in `domain/uebersicht.ts`, Liste, Kurz- und Langfassung, README) | 4 | leicht bis mittel | niedrig | bestätigt, Wunsch |
+| 193 | Ein eingefügter Schritt kennzeichnet auch den unveränderten Schritt davor als Abweichung („2 Schritte weichen … ab“); Hinweis bei „– keine Funktion –“. Nur mit Nr. 19 und 113, sonst entsteht der falsche Hinweis auf eine geänderte Fassung | 3 | mittel | mittel | bestätigt |
+| 194 | Abbruchdialog sagt nicht, dass ein ersatzloser Abbruch endgültig ist – ein Satz (Zurücknehmen: Nr. 17) | 3 | leicht | niedrig | bestätigt |
+| 195 | Abgeschlossener Lauf: Weg zum Berichtigen von Ist oder Freigabe-Nr. nennen (letzten Schritt als Korrektur öffnen) – ein Satz | 2 | leicht | niedrig | bestätigt |
+| 196 | Langfassung: Zwischenschritte eines Rücksprungs zwischen die Durchläufe statt ans Ende (`langSchritte`, bisher so gewollt) | 2 | mittel | mittel | Wunsch |
+| 197 | Erneute Bearbeitung zählt ohne Wahl beim Planer: im README nennen; Ursache wählbar machen erst nach Frage 29 | 3 | leicht (Satz), mittel (Wahl) | mittel | bestätigt |
+| 198 | Nachlesen: eingefügte und wieder geöffnete Schritte in der Chronik, Freigabe-Nr. in „Indexstände“, neuer Index eines mitlaufenden Plans im Protokoll des Verzeichnislaufs | 2 | leicht bis mittel | niedrig | Wunsch |
+| 199 | Kleines: Reihenfolge der Marken im Terminnachweis (nur Ausgabe, nicht `verzugVerteilen`); Planname in der Fristenliste öffnet den Planlauf; „+1“ auch bei derselben Person; „Beendet den Zweig“ und „Zweig beenden“ nebeneinander | 1 | leicht | niedrig | bestätigt |
+| 200 | Rückfrage „Eingang der Nachfolger ebenfalls anpassen?“: Doppeltes oder gehaltenes Enter auf „Speichern“ antwortet „Nein“; Fokus und `event.repeat` regeln, dazu die offene Rückfrage zurücksetzen, wenn die Folgen entfallen (`SchrittDialog`) | 3 | leicht | niedrig | Abnahme Runde 22, schon vorher so |
+| 201 | Wiedereingang geht noch auf zwei Wegen verloren: nach „Workflow ändern …“ mit übernommenen Schritten (der neue Lauf hat keine Historie) und an einem danach eingefügten Schritt, wenn der Schritt davor als Korrektur geöffnet wird | 3 | mittel | mittel | Abnahme Runde 22, schon vorher so |
+| 202 | Erledigte Schritte, bei denen vor Runde 22 eine Person gewählt wurde: Der Schritt nennt weiter die alte, und dieselbe noch einmal zu wählen gilt nicht als Änderung (Umweg über „– laut Funktion –“). Dazu „folgt wieder der Besetzung: …“ im Protokoll, obwohl die Funktion unbesetzt ist. Mit Nr. 183 | 2 | leicht | niedrig | Abnahme Runde 22 |
+| 203 | „Workflow ändern …“ nennt allein geänderten Nachweis oder allein geändertes Anliegen nicht, ebenso einen eingefügten Schritt, der dem folgenden gleicht (`domain/neustart.ts`); der Schlusssatz des Hinweises erwähnt Art, Nachweis und Anliegen nicht | 1 | mittel | niedrig | Abnahme Runde 22 |
 
 Weitere Ideen aus einer früheren Durchsicht stehen in `docs/OPTIMIERUNG.md` (nicht neu geprüft).
 
@@ -248,7 +270,7 @@ Reihum, der am längsten zurückliegende zuerst. „Zuletzt“ nennt die Runde.
 
 | Schwerpunkt | Zuletzt |
 | --- | --- |
-| Planlauf bearbeiten: Schritte, Rücksprung, neuer Index | 2 |
+| Planlauf bearbeiten: Schritte, Rücksprung, neuer Index | 22 |
 | Pläne und Planverzeichnisse: Listen, Import, Sammelaktionen | 3 |
 | Übersicht, Fristen und Erinnerungen, E-Mails | 5 |
 | Projekt anlegen, Funktionen und Beteiligte | 20 |

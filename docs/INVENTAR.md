@@ -172,8 +172,11 @@ Hakens –, eine mit Prüfbericht dazu „Prüfbericht erstellt am …“
 (`RunStep.pruefberichtErstellt`; in den Details und bei früheren Durchläufen „Prüfbericht erstellt
 am: …“). Abgeschlossene Schritte bieten **Wieder
 öffnen …**: Dialog „Schritt wieder öffnen“ („Wie soll der Schritt wieder
-geöffnet werden?“) mit „Korrektur“ – nur solange kein Nachfolger ein Ist hat
-(`wiederOeffnenArt` in `abschluss.ts`) – oder „Erneute Bearbeitung“ mit
+geöffnet werden?“) mit „Korrektur“ – nur solange kein Nachfolger ein Ist hat und keiner
+nach einem Rücksprung oder einer erneuten Bearbeitung neu eingegangen ist
+(`wiederOeffnenArt` und `wiedereingang` in `abschluss.ts`; schließt allein der Wiedereingang
+die Korrektur aus, nennt der Dialog Schritt und Datum: „… ging dafür am … neu ein“, „… Ist nur das
+Ist-Datum falsch, ändern Sie es über „Schritt anpassen“.“) – oder „Erneute Bearbeitung“ mit
 „Eingang des neuen Durchlaufs“; Store `wiederOeffnen`. Jede Zeile **Anpassen**
 („Schritt anpassen“: Bezeichnung, Art, Funktion – „Verantwortlicher“ („Prüfer werden hier
 ergänzt (z.B. Erdungsprüfer)“), gewählt in `FunktionsAuswahl`
@@ -182,7 +185,11 @@ den Gewerken, dazu „– keine Funktion –“) –, zuständige Person – „
 Funktion –“ –, Frist in Arbeitstagen – `Frist (…)` mit „Arbeitstage“
 aus `tageEinheit` in `src/bereiche/planlauf/domain/zaehlweise.ts` –, Eingang – nicht am offenen
 ersten Schritt, dessen Eingang Start und Eingang Soll folgt (`istErsterSchritt` in `engine.ts`) –,
-„Ist-Termin“ nur bei erledigten Schritten,
+„Ist-Termin“ nur bei erledigten Schritten (dort nennt „Zuständige Person“ die festgehaltene:
+„Beim Erledigen festgehalten: …. Eine andere Besetzung ändert daran nichts, eine Wahl hier schon.“,
+an übersprungenen „Beim Überspringen festgehalten: …“; eine Wahl von Person oder Funktion ändert
+die Momentaufnahme `abschlussInfo`, nicht aber Zeitpunkt und Bearbeiter – `zustaendigkeitBerichtigen` in
+`abschluss.ts`, im Änderungsprotokoll „Person von „…“ geändert: …“, wenn sie mit der Funktion wechselt),
 „Soll-Termin festsetzen“ – „Überschreibt die Fristenrechnung ab diesem Schritt –
 keine Abweichung vom Workflow.“, dazu „Grund (freiwillig)“ (`sollGrund` in
 `domain/types.ts`; `sollSeite` tragen nur Schritte aus früheren Fassungen, es bleibt, solange das
@@ -210,8 +217,11 @@ liegt, und gilt, sobald er erreicht wird. Liegt es an einem offenen Schritt vor 
 „Soll liegt vor dem Eingang (…)“ (`sollVorEingangText` in `PlanlaufDetail.tsx`,
 `.pl-soll-warnung`; nicht bei abgebrochenen Läufen). Das Kennzeichen `sollManuell` gibt es
 nur mit Datum – ohne nimmt `recalcSollDaten` (`engine.ts`) es zurück. Ändert sich
-dabei ein Eingang oder Ist, fragt „Eingang der Nachfolger ebenfalls
-anpassen?“; gespeichert wird in einem Aufruf von `aenderungenAnwenden`. Zur Wahl der Funktion stehen die Funktionen des Gewerks
+dabei Eingang oder Ist eines erledigten Schritts und richten sich danach weitere Eingänge
+(`eingangNachziehen` in `abschluss.ts` – über mehrere Stufen und Zweige; ein von Hand gesetzter
+Eingang und ein Wiedereingang bleiben), fragt „Eingang der Nachfolger ebenfalls
+anpassen?“ und nennt je Schritt bisheriges und neues Datum, bei Bedarf mit „sein Ist (…) liegt
+dann davor“; gespeichert wird in einem Aufruf von `aenderungenAnwenden`. Zur Wahl der Funktion stehen die Funktionen des Gewerks
 des Eintrags und die übergreifenden, je Bezeichnung einmal
 (`funktionenFuerGewerk` in `engine.ts`); eine bereits gesetzte Funktion bleibt
 wählbar. Beim Lauf eines Planverzeichnisses steht unter dem Kopf die Karte
@@ -274,7 +284,11 @@ neu festgelegt; der Verzug zählt danach dagegen und kann kleiner oder größer 
 Verbleibender Verzug steht an übernommenen und offenen Schritten; im Terminnachweis ordnen Sie ihn mit „Zuordnen …“ der richtigen Seite zu.“, darunter „Geplantes Ende bisher …, danach …“ (der
 Basisplan, den der Store beim Start festlegt; ohne berechenbares Ende keine Zeile, solange das Jahr im
 „Eingang Soll“ unvollständig ist, „danach –“) (`VERZUG_NACH_NEUSTART` aus
-`src/bereiche/planlauf/components/PlanlisteAktionen.tsx`), dann Workflow, „Erledigte Schritte
+`src/bereiche/planlauf/components/PlanlisteAktionen.tsx`), bei eigenen Anpassungen des bisherigen
+Laufs der Hinweis „Diese Anpassungen übernimmt der neue Planlauf nicht:“ mit einer Zeile je Schritt
+(`entfallendeAnpassungen` in `src/bereiche/planlauf/domain/neustart.ts`: „steht so nicht im neuen Ablauf“,
+Frist, Art, Nachweis, Anliegen, „Person von Hand: …“, „Soll von Hand: …“, „Bemerkung“; in der
+Sammelaktion der Planliste nur die Einträge: „entfallen eigene Anpassungen: …“), dann Workflow, „Erledigte Schritte
 übernehmen“ (`erledigteUebernehmen` in `engine.ts` – ein Schritt, der schon im bisherigen Lauf
 anstand, behält dabei seinen festen Eingang, `eingangAnstehenderUebernehmen`), „Eingang Soll“
 (vorbelegt mit dem des Eintrags, auch wenn es zurückliegt – nur ein geändertes Datum wird am

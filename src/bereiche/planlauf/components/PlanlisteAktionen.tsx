@@ -59,6 +59,7 @@ import {
   type VerzeichnisFolge,
 } from '../domain/planlisteAktionen';
 import { verzeichnislaufVon } from '../domain/planlisteImport';
+import { entfallendeAnpassungen } from '../domain/neustart';
 import { mitZustaendigkeitsText, zustaendigkeitNachNeustart, zustaendigkeitNeuerLaeufe } from '../domain/zustaendigkeitsMeldung';
 import { newId, useStore } from '../store/store';
 import { exportiereDaten } from '../store/storage';
@@ -903,9 +904,10 @@ export function NeuerIndexSammelDialog({
  * und neu starten“ im Planlauf; die bisherigen enden als „neu gestartet“.
  * Jeder neue Lauf behält den Start des bisherigen, das Eingang Soll der
  * Einträge bleibt – auch ein zurückliegendes (der Dialog nennt, wie viele
- * Einträge ihren ersten Schritt dann sofort überfällig hätten). Schritte für
- * einen einzelnen Lauf anpassen lässt sich nur im Planlauf selbst. Im Projekt
- * umbenannte Funktionen behalten je Lauf ihren heutigen Namen
+ * Einträge ihren ersten Schritt dann sofort überfällig hätten). Er nennt auch, bei
+ * welchen Einträgen eigene Anpassungen entfallen (`entfallendeAnpassungen`).
+ * Schritte für einen einzelnen Lauf anpassen lässt sich nur im Planlauf selbst. Im
+ * Projekt umbenannte Funktionen behalten je Lauf ihren heutigen Namen
  * (`vorlageMitProjektnamen`).
  */
 export function WorkflowAendernDialog({
@@ -964,9 +966,14 @@ export function WorkflowAendernDialog({
       : [];
   // Das Eingang Soll bleibt: Beginnt ein Lauf von vorn, machte ein zurückliegendes den ersten Schritt sofort überfällig
   const heute = today();
-  const vergangen = neueLaeufe().filter(
+  const vorschau = neueLaeufe();
+  const vergangen = vorschau.filter(
     ({ doc, steps }) => doc.eingangSoll && doc.eingangSoll < heute && ersterSchrittOffen({ steps }),
   ).length;
+  /** Einträge, deren bisheriger Lauf Anpassungen hat, die der neue nicht mitbekommt – welche, nennt der Dialog im Planlauf. */
+  const mitAnpassungen = vorschau.filter(
+    ({ run, steps }) => entfallendeAnpassungen(run, steps, kontakte, data.templates).length > 0,
+  );
 
   const starten = () => {
     if (!vorlage) {
@@ -1065,6 +1072,16 @@ export function WorkflowAendernDialog({
                 Erledigte Schritte übernehmen
               </label>
             </Field>
+            {mitAnpassungen.length > 0 ? (
+              <Callout ton="warn" icon="!">
+                {moeglich.length === 1
+                  ? 'Es entfallen eigene Anpassungen: '
+                  : `Bei ${mitAnpassungen.length} der ${laeufeText(moeglich.length)} entfallen eigene Anpassungen: `}
+                {mitAnpassungen.slice(0, LISTE_GRENZE).map(({ doc }) => eintragName(doc)).join(', ')}
+                {mitAnpassungen.length > LISTE_GRENZE ? ` und ${mitAnpassungen.length - LISTE_GRENZE} mehr` : ''}. Welche, nennt
+                „Workflow ändern …“ im Planlauf.
+              </Callout>
+            ) : null}
             {vergangen > 0 ? (
               <p className="small muted">
                 {`Bei ${vergangen === 1 ? '1 Eintrag' : `${vergangen} Einträgen`} liegt das Eingang Soll in der Vergangenheit – der erste Schritt wäre sofort überfällig.`}

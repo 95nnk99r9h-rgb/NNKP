@@ -796,7 +796,8 @@ Pläne folgen dem Paket ihres Verzeichnisses), **Neues Planpaket aus Auswahl …
   übernehmen**). Start und Eingang Soll der Einträge bleiben; liegt ein Eingang Soll in der
   Vergangenheit, sagt der Dialog es („Bei 1 Eintrag liegt das Eingang Soll in der Vergangenheit –
   der erste Schritt wäre sofort überfällig.“ bzw. „Bei 3 Einträgen …“), dazu wie im Planlauf,
-  dass das geplante Ende mit den Fristen des neuen Ablaufs neu festgelegt wird. Ein abgeschlossener Planlauf braucht dafür einen neuen Index.
+  dass das geplante Ende mit den Fristen des neuen Ablaufs neu festgelegt wird. Entfallen eigene
+  Anpassungen, nennt er die Einträge („Bei 2 der 4 Planläufe entfallen eigene Anpassungen: …“). Ein abgeschlossener Planlauf braucht dafür einen neuen Index.
 * **Planläufe abbrechen …** bricht die laufenden aktuellen Planläufe der Auswahl ersatzlos ab – wie
   *Planlauf abbrechen* im Planlauf, mit einem gemeinsamen Grund (Feld **Grund des Abbruchs**,
   Pflicht). Der Knopf heißt „3 Planläufe abbrechen“ bzw. „Planlauf abbrechen“; die Kurzmeldung
@@ -1393,8 +1394,10 @@ gültig. Filter und Gliederung der Listen stellt *Zurück* nicht wieder her.
   [Projekteinstellungen](#projekteinstellungen); das Soll fällt mindestens auf den nächsten
   Arbeitstag). Der erste Schritt erhält das *Eingang Soll* des Eintrags, falls
   hinterlegt. Der feste Eingang ändert sich danach nicht mehr von selbst; unter *Anpassen* lässt er
-  sich ändern, auf Wunsch samt dem Eingang der Nachfolger (außer am offenen ersten Schritt, siehe
-  oben).
+  sich ändern (außer am offenen ersten Schritt, siehe oben). Wird Ist oder Eingang eines erledigten
+  Schritts berichtigt, fragt KaPlan, ob die Eingänge folgen sollen, die sich danach richten – auch
+  über mehrere Schritte und nach einem parallelen Block –, und nennt je Schritt bisheriges und neues
+  Datum. Ein von Hand gesetzter Eingang und ein Wiedereingang nach einem Rücksprung bleiben.
 * **Ein erledigter Schritt behält sein Soll.** Beim Erledigen (auch Überspringen) wird sein Soll
   festgehalten: Später eingetragene oder entfernte Feiertage und freie Tage verschieben nur noch
   offene Schritte. Ein beendeter Planlauf (abgeschlossen, abgebrochen, durch einen neuen Index ersetzt)
@@ -1449,7 +1452,9 @@ gültig. Filter und Gliederung der Listen stellt *Zurück* nicht wieder her.
   Aktionen.
 * **Ist-Termine** dokumentieren die Erledigung; Schritte lassen sich auch **überspringen**. Ein Ist
   vor dem Eingang wird angezeigt und verlangt beim gesammelten Erledigen eine Bestätigung. Mit dem
-  Abschluss hält der Schritt die zuständige Person fest. Die folgenden Schritte werden automatisch
+  Abschluss hält der Schritt die zuständige Person fest: Eine andere Besetzung ändert daran nichts,
+  berichtigen lassen sich Person und Funktion unter *Anpassen* – Planlauf, Export und Terminnachweis
+  nennen dann die neue Angabe, das Protokoll führt die Änderung. Die folgenden Schritte werden automatisch
   aktiv, der Lauf schließt sich, wenn alle Schritte des Verlaufs erledigt sind.
 * Nach dem Erledigen oder Überspringen zeigt **E-Mail senden** die E-Mails, die die
   *E-Mail-Regeln* des Workflows jetzt vorsehen – je Empfänger und Vorlage eine Zeile mit Anlass
@@ -1490,7 +1495,8 @@ gültig. Filter und Gliederung der Listen stellt *Zurück* nicht wieder her.
   an verschiedenen Stellen (parallele Zweige) zählen alle.
 * Abgeschlossene Schritte bieten **Wieder öffnen …**. Der Dialog fragt nach der Art: **Korrektur**
   (Fehlbedienung – das Ist entfällt, Nachfolger, die dadurch nicht mehr anstehen, warten wieder;
-  nur solange kein Nachfolger ein Ist hat) oder **Erneute Bearbeitung** (ab diesem Schritt beginnt
+  nur solange kein Nachfolger ein Ist hat und keiner nach einem Rücksprung oder einer erneuten
+  Bearbeitung neu eingegangen ist – sein Wiedereingang ginge sonst verloren) oder **Erneute Bearbeitung** (ab diesem Schritt beginnt
   ein weiterer Durchlauf, dessen Eingang abgefragt wird; der bisherige bleibt in der Historie). Er
   nennt die betroffenen Schritte. Ein abgeschlossener Lauf läuft danach wieder.
 * In der **Kopfzeile** der Seite steht über dem Namen des Planlaufs klein „Projektnummer ·
@@ -1532,7 +1538,11 @@ gültig. Filter und Gliederung der Listen stellt *Zurück* nicht wieder her.
   Ende wird mit den Fristen des neuen Ablaufs neu festgelegt; der Verzug zählt danach dagegen und kann
   kleiner oder größer sein als bisher. Verbleibender Verzug steht an übernommenen und offenen
   Schritten; im Terminnachweis ordnen Sie ihn mit „Zuordnen …“ der richtigen Seite zu.“ und
-  nennt beide Termine („Geplantes Ende bisher …, danach …“). Folgt ein laufender Planlauf
+  nennt beide Termine („Geplantes Ende bisher …, danach …“). Hat der bisherige Lauf eigene
+  Anpassungen, die der neue nicht mitbekommt, zählt er sie auf („Diese Anpassungen übernimmt der neue
+  Planlauf nicht:“): eingefügte oder umbenannte Schritte, an offenen Schritten eine geänderte Frist
+  oder Art, einen anderen Nachweis oder ein anderes Anliegen, dazu Person und Soll von Hand und
+  eine Bemerkung. Folgt ein laufender Planlauf
   noch einer früheren Fassung seines Workflows, weist er darauf hin und bietet **Auf aktuelle
   Fassung umstellen …** (derselbe Workflow, erledigte Schritte übernommen). Eine im Projekt
   umbenannte Funktion zählt nicht als frühere Fassung; beim Neustart – auch über *Workflow ändern …* für
@@ -3371,7 +3381,11 @@ src/
                      Reihenfolge des Ablaufbilds (bildFolge)
                      (blockbewusst; pruefen meldet auch unbekannte Funktionen,
                      aehnlicheBezeichnung schlägt die gemeinte vor)
-        abschluss.ts Statuswechsel, Wieder öffnen, Einfügen eines Schritts samt Nachweis
+        abschluss.ts Statuswechsel, Wieder öffnen, Einfügen eines Schritts samt Nachweis;
+                     Wiedereingang (wiedereingang), Eingänge nach einer Berichtigung
+                     (eingangNachziehen), Person und Funktion am erledigten Schritt
+                     (zustaendigkeitBerichtigen)
+        neustart.ts  Anpassungen eines Planlaufs, die „Workflow ändern …“ nicht übernimmt
         email.ts     Platzhalter und Aufbereitung der Vorlagen, Sammel-E-Mail, Versandmail,
                      auslösende Entscheidung eines Schritts (ausloeserVon, {{ausloeser.…}}),
                      Freigabe-Nr. und Freigabedatum eines Planlaufs (freigabeNummer,
