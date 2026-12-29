@@ -14,6 +14,14 @@ import {
   useArchivierte,
   useSucheOhneTreffer,
 } from '../../../gemeinsam/ProjektBereiche';
+import {
+  BEREICH_TITEL,
+  PROJEKT_BEREICHE,
+  projektImBereich,
+  projektTitel,
+  useRegister,
+  type RegisterProjekt,
+} from '../../../gemeinsam/register';
 import { vorgabeFeiertage } from '../domain/feiertage';
 import { leereStammdaten, type Project } from '../domain/types';
 import type { Route } from '../lib/router';
@@ -21,7 +29,7 @@ import { useStore } from '../store/store';
 import { nachProjektnummer } from './Dashboard';
 import { today } from '../../../shared/dates';
 import { useToast } from '../../../shared/toast';
-import { Card, EmptyState, Field, Modal, Search, TextArea, TextInput } from '../../../shared/ui';
+import { Callout, Card, EmptyState, Field, Modal, Search, TextArea, TextInput } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
 
 export function Projekte({ navigate }: { navigate: (r: Route) => void }) {
@@ -233,7 +241,47 @@ export function ProjektDialog({
           <TextArea value={form.beschreibung} onChange={(v) => set('beschreibung', v)} rows={3} />
         </Field>
       </div>
-      {project ? null : <VerknuepfungsHinweis bereich="planlauf" nummer={form.nummer} />}
+      {project ? (
+        <NummerVergebenHinweis projectId={project.id} nummer={form.nummer} />
+      ) : (
+        <VerknuepfungsHinweis bereich="planlauf" nummer={form.nummer} />
+      )}
     </Modal>
+  );
+}
+
+/**
+ * Beim Bearbeiten: Die Projektnummer gehört im Projektregister auch zu einem
+ * anderen Projekt, das ein anderer Bereich führt. Verknüpft wird nur beim
+ * Anlegen (`VerknuepfungsHinweis`) – ein Projekt, das das Register schon kennt,
+ * bleibt für sich, und „Übernehmen in …“ legte das andere zusätzlich an. Der
+ * Hinweis sagt es, gesperrt wird nichts.
+ */
+function NummerVergebenHinweis({ projectId, nummer }: { projectId: string; nummer: string }) {
+  const register = useRegister();
+  const n = nummer.trim().toLowerCase();
+  const eigenes = projektImBereich(register, 'planlauf', projectId);
+  if (!n || !eigenes) return null;
+  /** Andere Bereiche, die das Projekt führen – ohne eine noch ausstehende Übernahme. */
+  const bereicheVon = (p: RegisterProjekt) =>
+    PROJEKT_BEREICHE.filter((b) => b.id !== 'planlauf' && p.bereiche[b.id] && !p.bereiche[b.id]!.offen);
+  const gleiche = register.projekte.filter(
+    (p) => p.id !== eigenes.id && p.nummer.trim().toLowerCase() === n && bereicheVon(p).length > 0,
+  );
+  /** Steht unter „Projekte aus anderen Bereichen“ – überall archivierte und schon hier geführte nicht. */
+  const uebernehmbar = (p: RegisterProjekt) => !p.bereiche.planlauf && bereicheVon(p).some((b) => !p.bereiche[b.id]!.archiviert);
+  const anderes = gleiche.find(uebernehmbar) ?? gleiche[0];
+  if (!anderes) return null;
+  const gefuehrtIn = bereicheVon(anderes)
+    .map((b) => `${b.titel}${anderes.bereiche[b.id]!.archiviert ? ', dort archiviert' : ''}`)
+    .join('; ');
+  return (
+    <Callout ton="warn" icon="!">
+      {`Die Projektnummer gehört auch zu „${projektTitel(anderes)}“ (${gefuehrtIn}). Die beiden Projekte werden dadurch nicht verknüpft${
+        uebernehmbar(anderes)
+          ? ` – „Übernehmen in ${BEREICH_TITEL.planlauf}“ legt das andere hier als weiteres Projekt mit dieser Nummer an`
+          : ''
+      }.`}
+    </Callout>
   );
 }
