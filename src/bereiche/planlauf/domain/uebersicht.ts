@@ -108,7 +108,8 @@ export function paketVon(documents: PlanDocument[], doc: PlanDocument | undefine
  * Nach einem Rücksprung setzt der Lauf die Schleife zurück; der auslösende
  * Schritt (etwa „Erneute Vorlage von Planer“) steht dann nur noch in der
  * Historie. Er zählt trotzdem, wenn er bis zum Wiedereingang eines anstehenden
- * Schritts erledigt wurde (siehe wiedereingangsStand).
+ * Schritts erledigt wurde – nicht aber, was eine erneute Bearbeitung
+ * zurücksetzte (siehe wiedereingangsStand).
  */
 export function letzterAbgeschlossenerSchritt(run: PlanRun | undefined): LaufStand | undefined {
   if (!run) return undefined;
@@ -125,26 +126,35 @@ export interface LaufStand {
 /** Später erledigter von zwei Schritten (nach Ist). */
 const spaeter = <T extends LaufStand>(a: T | undefined, b: T) => (!a || (b.istDatum ?? '') >= (a.istDatum ?? '') ? b : a);
 
+/** Wann ein Schritt zuletzt durch einen Rücksprung zurückgesetzt wurde (Zeitstempel). */
+const letzterRuecksprung = (s: RunStep): string | undefined =>
+  (s.historie ?? []).filter((h) => h.grund === 'ruecksprung').at(-1)?.beendetAm;
+
 /**
- * Stand nach einem Wiedereingang: Ging ein anstehender Schritt im weiteren
+ * Stand nach einem Rücksprung: Ging ein anstehender Schritt im weiteren
  * Durchlauf nach dem bisherigen Stand wieder ein, gilt der zuletzt erledigte
  * Schritt bis zu diesem Wiedereingang – abseits des Wegs oder in der Historie
- * eines zurückgesetzten Schritts.
+ * eines zurückgesetzten Schritts. Eine erneute Bearbeitung („Wieder öffnen“)
+ * zählt nicht: Was sie zurücksetzt, liegt hinter dem wieder geöffneten Schritt.
+ * Er hat dann nur die Rücksprünge vor sich, die ihn selbst zurückgesetzt hatten.
  */
 function wiedereingangsStand(run: PlanRun, aufDemWeg: RunStep[], stand: LaufStand | undefined): LaufStand | undefined {
   if (run.status !== 'laufend') return stand;
-  const eingang = aktuelleSchritte(run)
-    .filter((s) => (s.durchlauf ?? 1) > 1 && s.eingangIst)
+  const wieder = aktuelleSchritte(run).filter((s) => (s.durchlauf ?? 1) > 1 && s.eingangIst && letzterRuecksprung(s));
+  const eingang = wieder
     .map((s) => s.eingangIst as string)
     .sort()
     .pop();
   if (!eingang || (stand?.istDatum && stand.istDatum >= eingang)) return stand;
+  // Ein Rücksprung, der keinen der anstehenden Schritte zurücksetzte, führte zu einem Schritt dahinter
+  const bis = wieder.map((s) => letzterRuecksprung(s) as string).sort().pop() as string;
   const weg = new Set(aufDemWeg.map((s) => s.id));
   const passt = (ist: string | null): ist is string =>
     Boolean(ist) && (ist as string) <= eingang && (!stand?.istDatum || (ist as string) >= stand.istDatum);
   let ausloeser: LaufStand | undefined;
   for (const s of run.steps) {
     for (const h of s.historie ?? []) {
+      if (h.grund !== 'ruecksprung' || h.beendetAm > bis) continue;
       if (h.status === 'erledigt' && passt(h.ist)) ausloeser = spaeter(ausloeser, { name: h.name, istDatum: h.ist });
     }
     if (!weg.has(s.id) && s.status === 'erledigt' && passt(s.istDatum)) ausloeser = spaeter(ausloeser, s);
