@@ -61,7 +61,7 @@ import {
 import { umbenennungsTexte, vorlageMitProjektnamen } from '../../domain/bestand';
 import { standardAntworten } from '../../domain/workflowGraph';
 import { versandSchrittVor } from '../../domain/email';
-import { wiederOeffnenArt, type Aenderung, type WiederOeffnenArt } from '../../domain/abschluss';
+import { wiederOeffnenArt, wiedereingang, type Aenderung, type WiederOeffnenArt } from '../../domain/abschluss';
 import { ENTFAELLT_ABGEBROCHEN, sollNachAbbruch } from '../../domain/export';
 import { basisplanFestlegen } from '../../domain/simulation';
 import { freigabeVon, hatFreigabeschritt, terminnachweis } from '../../domain/nachweis';
@@ -149,24 +149,6 @@ import { fokusInListeHalten, zuAbschnitt } from '../../../../shared/fokus';
 import { FunktionsAuswahl, type FunktionsWahl } from '../../components/FunktionsAuswahl';
 import { artVon, gewerkRang } from '../../../../gemeinsam/funktionskatalog';
 import '../../components/planlauf.css';
-
-/**
- * Wie ein Schritt im laufenden Durchlauf einging: nach einem Rücksprung bzw.
- * einer erneuten Bearbeitung (Wiedereingang) – null beim gewöhnlichen Eingang.
- * Wiedereingang ist es, wenn der Schritt einen weiteren Durchlauf hat und seine
- * Vorgänger im Verlauf nicht mit ihm wiederholt wurden.
- */
-function wiedereingang(
-  step: RunStep,
-  verlauf: Verlauf<RunStep>,
-  steps: RunStep[],
-): 'ruecksprung' | 'wieder_geoeffnet' | null {
-  const historie = step.historie ?? [];
-  if ((step.durchlauf ?? 1) <= 1 || historie.length === 0) return null;
-  const vor = verlauf.vorgaenger.get(step.id) ?? [];
-  const neu = vor.every((id) => (steps.find((s) => s.id === id)?.durchlauf ?? 1) < (step.durchlauf ?? 1));
-  return neu ? historie[historie.length - 1].grund : null;
-}
 
 /**
  * Folgt ein laufender Lauf noch einer früheren Fassung seines Workflows?
@@ -1388,8 +1370,9 @@ function FruehereDurchlaeufe({ step, rahmen }: { step: RunStep; rahmen: Zeitrahm
 
 /**
  * Wieder öffnen mit Erklärung der beiden Fälle (abschluss.ts):
- * Korrektur – solange kein Nachfolger ein Ist hat; sonst erneute Bearbeitung
- * mit einem weiteren Durchlauf ab diesem Schritt.
+ * Korrektur – solange kein Nachfolger ein Ist hat oder nach einem Rücksprung
+ * neu eingegangen ist; sonst erneute Bearbeitung mit einem weiteren Durchlauf ab
+ * diesem Schritt. Der Hinweis nennt, was die Korrektur ausschließt.
  */
 function WiederOeffnenDialog({ run, stepId, onClose }: { run: PlanRun; stepId: ID; onClose: () => void }) {
   const { wiederOeffnen } = useStore();
@@ -1400,8 +1383,16 @@ function WiederOeffnenDialog({ run, stepId, onClose }: { run: PlanRun; stepId: I
   const [eingang, setEingang] = useState(today());
   if (!step) return null;
 
-  const folge = (folgeImVerlauf(verlaufDerKette(run.steps), step.id) ?? []).filter((s) => s.id !== step.id);
+  const verlauf = verlaufDerKette(run.steps);
+  const folge = (folgeImVerlauf(verlauf, step.id) ?? []).filter((s) => s.id !== step.id);
   const mitIst = folge.filter((s) => s.istDatum);
+  /** Nachfolger, deren Eingang aus einem Rücksprung oder einer erneuten Bearbeitung stammt – mit einer Korrektur ginge er verloren. */
+  const neuEingegangen = folge.flatMap((s) => {
+    const grund = wiedereingang(s, verlauf, run.steps);
+    if (!grund) return [];
+    const wie = grund === 'ruecksprung' ? `läuft nach einem Rücksprung im ${s.durchlauf}. Durchlauf` : 'wurde wieder geöffnet';
+    return [`„${s.name}“ ${wie} und ging dafür am ${formatDate(s.eingangIst)} neu ein`];
+  });
   const betroffen = folge.filter((s) => istBegonnen(s));
   const namen = (liste: RunStep[]) => liste.map((s) => `„${s.name}“`).join(', ');
 
@@ -1440,7 +1431,8 @@ function WiederOeffnenDialog({ run, stepId, onClose }: { run: PlanRun; stepId: I
                 <span>
                   <strong>Korrektur</strong> – etwa nach einer Fehlbedienung: Das Ist-Datum wird entfernt, der Schritt
                   läuft wieder, die nachfolgenden Schritte warten erneut auf ihn. Es entsteht kein neuer Durchlauf.
-                  Das geht, solange kein nachfolgender Schritt ein Ist-Datum hat.
+                  Das geht, solange kein nachfolgender Schritt ein Ist-Datum hat und keiner nach einem Rücksprung neu
+                  eingegangen ist.
                 </span>
               </label>
               <label className="checkbox" style={{ alignItems: 'flex-start' }}>
@@ -1452,6 +1444,13 @@ function WiederOeffnenDialog({ run, stepId, onClose }: { run: PlanRun; stepId: I
               </label>
             </div>
           </Field>
+        ) : mitIst.length === 0 ? (
+          <Callout icon="i">
+            <strong>Erneute Bearbeitung.</strong> Eine Korrektur ist nicht mehr möglich: {neuEingegangen.join(', ')};{' '}
+            {neuEingegangen.length === 1 ? 'dieser Eingang ginge' : 'diese Eingänge gingen'} verloren. Ist nur das
+            Ist-Datum falsch, ändern Sie es über „Schritt anpassen“. Sonst beginnt ab diesem Schritt ein weiterer
+            Durchlauf; der bisherige Stand bleibt unter „Frühere Durchläufe“ erhalten.
+          </Callout>
         ) : (
           <Callout icon="i">
             <strong>Erneute Bearbeitung.</strong> Eine Korrektur ist nicht mehr möglich, weil nachfolgende Schritte

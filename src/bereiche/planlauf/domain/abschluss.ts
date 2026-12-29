@@ -30,6 +30,7 @@ import {
   type ISODate,
   type PlanRun,
   type RunStep,
+  type SchrittDurchlauf,
   type StepStatus,
 } from './types';
 
@@ -382,12 +383,40 @@ function eintritteVon(steps: RunStep[], alt: RunStep[]): ID[] {
 export type WiederOeffnenArt = 'korrektur' | 'erneut';
 
 /**
+ * Wie ein Schritt im laufenden Durchlauf einging: nach einem Rücksprung bzw.
+ * einer erneuten Bearbeitung (Wiedereingang) – null beim gewöhnlichen Eingang
+ * aus dem Abschluss seiner Vorgänger. Wiedereingang ist es, solange kein
+ * Vorgänger im Verlauf nach dem Zurücksetzen erledigt wurde: Danach stammt der
+ * Eingang von ihm. Der Durchlauf allein sagt das nicht – auch der Vorgänger kann
+ * öfter oder seltener wiederholt worden sein; er zählt nur, wo der Zeitpunkt des
+ * Abschlusses fehlt (ältere Bestände).
+ */
+export function wiedereingang(
+  step: RunStep,
+  verlauf: Pick<Verlauf<RunStep>, 'vorgaenger'>,
+  steps: RunStep[],
+): SchrittDurchlauf['grund'] | null {
+  const letzter = (step.historie ?? []).at(-1);
+  if (!letzter || !step.eingangIst) return null;
+  const danachErledigt = (verlauf.vorgaenger.get(step.id) ?? []).some((id) => {
+    const v = steps.find((s) => s.id === id);
+    if (!v) return false;
+    const zeitpunkt = v.abschlussInfo?.zeitpunkt;
+    return zeitpunkt ? zeitpunkt > letzter.beendetAm : (v.durchlauf ?? 1) >= (step.durchlauf ?? 1);
+  });
+  return danachErledigt ? null : letzter.grund;
+}
+
+/**
  * Korrektur (Fehlbedienung) ist möglich, solange kein Nachfolger im Verlauf
- * bzw. Zweig ein Ist hat; sonst nur erneute Bearbeitung.
+ * bzw. Zweig ein Ist hat und keiner nach einem Rücksprung oder einer erneuten
+ * Bearbeitung neu eingegangen ist (`wiedereingang`) – er wartete sonst wieder,
+ * und sein Eingang ginge verloren. Andernfalls nur erneute Bearbeitung.
  */
 export function wiederOeffnenArt(run: Pick<PlanRun, 'steps'>, step: Pick<RunStep, 'id'>): WiederOeffnenArt {
-  const folge = folgeImVerlauf(verfolgen(run.steps), step.id) ?? [];
-  return folge.some((s) => s.id !== step.id && s.istDatum) ? 'erneut' : 'korrektur';
+  const verlauf = verfolgen(run.steps);
+  const folge = folgeImVerlauf(verlauf, step.id) ?? [];
+  return folge.some((s) => s.id !== step.id && (s.istDatum || wiedereingang(s, verlauf, run.steps))) ? 'erneut' : 'korrektur';
 }
 
 /**
@@ -395,7 +424,8 @@ export function wiederOeffnenArt(run: Pick<PlanRun, 'steps'>, step: Pick<RunStep
  *
  * * **Korrektur**: Ist leeren, Schritt „laufend“; Nachfolger, die dadurch nicht
  *   mehr anstehen, warten wieder (ihr fester Eingang entfällt beim Neuberechnen).
- *   Nur zulässig, solange kein Nachfolger ein Ist hat – sonst wird erneut bearbeitet.
+ *   Nur zulässig, solange kein Nachfolger ein Ist oder einen Wiedereingang hat
+ *   (`wiederOeffnenArt`) – sonst wird erneut bearbeitet.
  * * **Erneute Bearbeitung**: ab diesem Schritt beginnt ein weiterer Durchlauf
  *   (wie ein Rücksprung mit Grund „wieder geöffnet“), Eingang = heute bzw.
  *   `optionen.eingang`; der bisherige Durchlauf bleibt in der Historie.
