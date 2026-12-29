@@ -1,17 +1,23 @@
 {
- "at": "2026-12-29T15:08:20Z",
+ "at": "2026-12-29T15:19:49Z",
  "runde": 20,
- "phase": "Prüfen",
- "stufe": 2,
+ "phase": "Einstufen",
+ "stufe": 3,
  "aktiv": [
   {
-   "name": "Prüfer",
+   "name": "Einstufer",
    "mit": "Chef",
-   "tut": "stellt Befunde nach",
-   "seit": "2026-12-29T15:08:20Z"
+   "tut": "stuft Befunde ein",
+   "seit": "2026-12-29T15:19:49Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-29T15:19:49Z",
+   "von": "Prüfer",
+   "an": "Chef",
+   "text": "Befunde nachgestellt"
+  },
   {
    "zeit": "2026-12-29T15:08:20Z",
    "von": "Chef",
@@ -77,12 +83,6 @@
    "von": "Chef",
    "an": "Entwickler",
    "text": "Runde 19 gestartet"
-  },
-  {
-   "zeit": "2026-12-29T11:27:39Z",
-   "von": "Chef",
-   "an": "Abnahme",
-   "text": "Runde 18 zur Prüfung"
   }
  ],
  "ergebnis": ""
