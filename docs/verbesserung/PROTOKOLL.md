@@ -3,6 +3,21 @@
 Neueste Runde oben. Je Runde: Datum, Schwerpunkt, Befunde (gemeldet / bestätigt), umgesetzte Punkte
 mit den Noten der beiden Abnahmen, Zurückgenommenes mit Grund, Pull Request.
 
+## Runde 21 – 29.12.2026
+
+**Schwerpunkt:** bestätigte Punkte aus dem Backlog. Keine neuen Tests – umgesetzt sind drei Punkte aus Runde 20.
+
+| Umgesetzt | Code | Nutzer |
+| --- | --- | --- |
+| Importe: Die Vorschau nennt Zeilen ohne Namen bzw. ohne Codierung und Titel mit Zeilennummer und Angabe, statt sie still wegzulassen | 5 | 5 |
+| Fristenliste: Die letzte E-Mail nennt ihren Empfänger, wenn sie nicht an die Person ging, bei der der Schritt jetzt liegt | 4 | 5 |
+| „Projekt bearbeiten“ weist darauf hin, dass die Projektnummer schon zu einem Projekt eines anderen Bereichs gehört | 4 | 4 |
+
+**Nachgebessert:** Die Fristenliste einmal (zuerst Code 3): Übergabe- und Freigabemails nannten den bisherigen
+Empfänger zunächst nicht.
+
+**Zurückgenommen:** nichts. **Offen:** Backlog Nr. 184 neu.
+
 ## Runde 20 – 29.12.2026
 
 **Schwerpunkt:** Projekt anlegen, Funktionen und Beteiligte.

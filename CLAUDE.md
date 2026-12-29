@@ -743,7 +743,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Fristenliste, Planlauf, Änderungsprotokoll und Chronik allein `emailArt`; wann zuletzt erinnert
     wurde, allein `letzteErinnerungVon` (Versand-, Übergabe- und Freigabemails zählen nicht) – nicht
     `RunStep.letzteErinnerung`, das die letzte E-Mail jeder Art nennt; welchen Anlass `SammelErinnern`
-    je Schritt vermerkt, allein `vermerkAnlass` (Mahnung nur am Überfälligen),
+    je Schritt vermerkt, allein `vermerkAnlass` (Mahnung nur am Überfälligen); wann die Fristenliste
+    den Empfänger nennt – ging die E-Mail nicht an die Person, bei der der Schritt jetzt liegt –,
+    allein `frueherZustaendigerEmpfaenger`,
   * `domain/abgleich.ts` selektiver Abgleich mit einer Sicherung; Verweise zwischen Objekten
     stehen zentral in `VERWEISFELDER`. Funktionen ordnet er über die Kennung zu, dann über die
     Kennung ohne angehängtes „~Gewerk“ bei gleichem Gewerk (`kennungOhneGewerk`, auch für
@@ -989,7 +991,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Kopfzeile beider Importe (auch `pages/projekt/RollenImport.tsx`) über `kopfzeileFinden` und
     `spaltenZuordnen` mit der Zuordnung von Hand des Projekts (`Project.importSpalten`, Dialog
     „Spalten zuordnen“ in `components/SpaltenZuordnen.tsx` – gemerkt wird nur, was von der
-    erkannten Zuordnung abweicht),
+    erkannten Zuordnung abweicht); Zeilen ohne Pflichtangabe nennt in beiden Vorschauen
+    `UebersprungeneZeilen` (`components/UebersprungeneZeilen.tsx`) – nichts still weglassen,
   * `domain/planlisteAktionen.ts` die Sammelaktionen der Planliste als reine Funktionen (Dialoge in
     `components/PlanlisteAktionen.tsx`, Store `dokumenteEingangSoll`, `dokumenteVerzeichnis`):
     `eingangSollStand`/`eingangSollAendern` (nur solange der erste Schritt offen ist,

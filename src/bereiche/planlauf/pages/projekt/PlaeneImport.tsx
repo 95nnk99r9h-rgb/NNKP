@@ -44,6 +44,9 @@
  * (`kopfzeileFinden`). Nicht erkannte Spalten nennt die Vorschau; über
  * „Spalten zuordnen …“ (`components/SpaltenZuordnen.tsx`) lassen sie sich von
  * Hand zuordnen, gemerkt je Projekt (`Project.importSpalten.plaene`).
+ *
+ * Zeilen ohne Codierung und Titel werden nicht übernommen – die Vorschau nennt
+ * sie mit ihrer Nummer (`UebersprungeneZeilen`).
  */
 import { useRef, useState } from 'react';
 import {
@@ -106,6 +109,7 @@ import {
   zuletztVerwendeterWorkflow,
 } from '../../components/workflowAuswahl';
 import { SpaltenZuordnen } from '../../components/SpaltenZuordnen';
+import { UebersprungeneZeilen, angabeDerZeile, type UebersprungeneZeile } from '../../components/UebersprungeneZeilen';
 
 interface Zeile {
   doc: Omit<PlanDocument, 'id' | 'parentId' | 'paketId'>;
@@ -146,6 +150,8 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
   const [fehler, setFehler] = useState('');
   const [datei, setDatei] = useState('');
   const [vorschau, setVorschau] = useState<Zeile[]>([]);
+  /** Zeilen ohne Codierung und Titel – sie werden nicht übernommen, die Vorschau nennt sie. */
+  const [uebersprungen, setUebersprungen] = useState<UebersprungeneZeile[]>([]);
   /** Gewählte Zeilen (Stelle in der Vorschau). */
   const [gewaehlt, setGewaehlt] = useState<Set<number>>(new Set());
   /** Auch die unveränderten Zeilen ohne Hinweis zeigen – sonst stehen nur Änderungen und Hinweise in der Vorschau. */
@@ -304,6 +310,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
   const lies = async (f: File) => {
     setFehler('');
     setVorschau([]);
+    setUebersprungen([]);
     setGewaehlt(new Set());
     setOhneNeustart(new Set());
     setOhneEigenen(new Set());
@@ -336,6 +343,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
   const auswerten = (t: Tabelle, zuordnung: GemerkteSpalten) => {
     setFehler('');
     setVorschau([]);
+    setUebersprungen([]);
     setGewaehlt(new Set());
     setOhneNeustart(new Set());
     setOhneEigenen(new Set());
@@ -359,8 +367,23 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
 
       const wert = (zeile: string[], feld: string) =>
         spalten[feld] !== undefined ? (zeile[spalten[feld]] ?? '').trim() : '';
-      // Zeilen ohne Codierung und Titel entfallen
-      const mitInhalt = zeilen.filter((zeile) => wert(zeile, 'nummer') || wert(zeile, 'titel'));
+      // Zeilen ohne Codierung und Titel entfallen – die Vorschau nennt sie
+      const brauchbar = (zeile: string[]) => Boolean(wert(zeile, 'nummer') || wert(zeile, 'titel'));
+      const mitInhalt = zeilen.filter(brauchbar);
+      const ohneInhalt = zeilen.flatMap((zeile, i): UebersprungeneZeile[] => {
+        if (brauchbar(zeile)) return [];
+        const index = wert(zeile, 'index');
+        const eingang = datumPruefen(wert(zeile, 'eingangSoll')).datum;
+        const angaben = [
+          wert(zeile, 'art'),
+          index ? `${INDEX_LABEL[artLesen(wert(zeile, 'art')).kind]} ${index}` : '',
+          wert(zeile, 'parent'),
+          wert(zeile, 'paket'),
+          wert(zeile, 'gewerk'),
+          eingang ? `Eingang Soll ${formatDate(eingang)}` : '',
+        ];
+        return [{ nummer: zeilenNummer(t, t.kopfIndex + 1 + i), angabe: angabeDerZeile(zeile, angaben) }];
+      });
 
       // Pakete und Verzeichnisse dürfen in derselben Datei stehen, die sie nennt
       const inDatei = mitInhalt.map((zeile) => ({
@@ -517,6 +540,7 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
       });
 
       setVorschau(ergebnis);
+      setUebersprungen(ohneInhalt);
       setGewaehlt(new Set(ergebnis.flatMap((z, i) => (z.vorgewaehlt ? [i] : []))));
     } catch (e) {
       setFehler(e instanceof Error ? e.message : 'Die Datei konnte nicht gelesen werden.');
@@ -1051,6 +1075,8 @@ export function PlaeneImport({ project, onClose }: { project: Project; onClose: 
         >
           <Select value={standardId} onChange={setStandardId} options={workflowOptionen(vorlagen)} />
         </Field>
+
+        <UebersprungeneZeilen zeilen={uebersprungen} fehlt="Codierung und Titel" keineUebrig={vorschau.length === 0} />
 
         {vorschau.length === 0 && !fehler ? (
           <Callout icon="i">

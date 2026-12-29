@@ -20,6 +20,9 @@
  * (domain/bestand.ts, sollVorgeben). Einzeln: „Erinnern“ – nicht an die eigene Person;
  * an einem eigenen Versandschritt „Versandmail …“
  * (mailRegeln.eigenerVersandschritt). Der Haken erledigt den Schritt.
+ * Die letzte Erinnerung bzw. E-Mail nennt ihren Empfänger, wenn der Schritt inzwischen bei jemand
+ * anderem liegt (erinnerung.frueherZustaendigerEmpfaenger); der Filter „letzte Erinnerung“
+ * fragt nicht danach, an wen sie ging.
  * Gliederung, Filter und Auswahl sind Zustand der Ansicht, nicht der Adresse.
  */
 import { useMemo, useState, type ReactNode } from 'react';
@@ -36,7 +39,7 @@ import {
 import { formatDate, toISO } from '../../../shared/dates';
 import { relativText, zeitrahmen } from '../domain/zaehlweise';
 import { SEITE_LABEL, type Contact, type PlanDocument, type PlanRun, type Project, type RunStep, type Seite } from '../domain/types';
-import { emailArt, letzteEmailsVon, letzteErinnerungVon } from '../domain/erinnerung';
+import { emailArt, frueherZustaendigerEmpfaenger, letzteEmailsVon, letzteErinnerungVon } from '../domain/erinnerung';
 import { laufTreffer, mitlaufendeJeVerzeichnis } from '../domain/uebersicht';
 import type { FristFilter, Route } from '../lib/router';
 import { useStore } from '../store/store';
@@ -557,11 +560,16 @@ export function Fristen({ navigate, startFilter }: { navigate: (r: Route) => voi
                         </td>
                         <td>
                           <AmpelBadge ampel={z.ampel} />
-                          {letzteEmailsVon(z.step).map((e) => (
-                            <div className="tertiary small" key={`${e.zeitpunkt}-${e.anlass}`} title={zeitpunktText(e.zeitpunkt)}>
-                              {emailArt(e)} vorbereitet am {formatDate(toISO(new Date(e.zeitpunkt)))}
-                            </div>
-                          ))}
+                          {letzteEmailsVon(z.step).map((e) => {
+                            // Liegt der Schritt inzwischen bei jemand anderem, steht dabei, an wen sie ging
+                            const an = frueherZustaendigerEmpfaenger(e, z.step, data.contacts);
+                            return (
+                              <div className="tertiary small" key={`${e.zeitpunkt}-${e.anlass}`} title={zeitpunktText(e.zeitpunkt)}>
+                                {emailArt(e)} vorbereitet am {formatDate(toISO(new Date(e.zeitpunkt)))}
+                                {an ? ` an ${an}` : ''}
+                              </div>
+                            );
+                          })}
                         </td>
                         <td className="actions">
                           {/* Keine Erinnerung an sich selbst; am eigenen Versandschritt die Versandmail */}
