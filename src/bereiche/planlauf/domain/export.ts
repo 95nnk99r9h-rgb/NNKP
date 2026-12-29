@@ -1231,10 +1231,11 @@ export function exportHtml(
       anzahl === 1 ? 'Planlauf' : 'Planläufe'
     }</div>
   </div>`;
-  // Fristregel: die Frist zählt ab dem tatsächlichen Eingang – dem Abschluss des vorherigen Schritts
+  // Fristregel wie in `recalcSollDaten` (engine.ts): die Frist zählt ab dem tatsächlichen Eingang – dem Abschluss des
+  // vorherigen Schritts; ein Soll von Hand geht vor, dann am ersten Schritt im ersten Durchlauf das Eingang Soll
   // „in Arbeitstagen“ (Dativ; die Spaltenköpfe nennen die Einheit im Nominativ)
   const inEinheit = 'in Arbeitstagen';
-  const fuss = `<p class="fuss">Erzeugt mit KaPlan am ${formatDate(today())}. Soll = Eingang + Frist ${inEinheit}; die Frist zählt ab dem tatsächlichen Eingang – dem Abschluss des vorherigen Schritts. Termine künftiger Schritte sind voraussichtlich${
+  const fuss = `<p class="fuss">Erzeugt mit KaPlan am ${formatDate(today())}. Soll = Eingang (Abschluss des vorherigen Schritts) + Frist ${inEinheit}; Vorrang hat ein Soll von Hand, dann am ersten Schritt (1. Durchlauf) das Eingang Soll. Termine künftiger Schritte sind voraussichtlich${
     umfang === 'lang' ? ` (kursiv); Verzug ${inEinheit}, frühere Durchläufe und entfallene Schritte grau` : ''
   }.</p>`;
   return `${kopf}${umfang === 'kurz' ? kurzHtml(data, project, bericht, termine) : langHtml(data, project, bericht)}${fuss}`;

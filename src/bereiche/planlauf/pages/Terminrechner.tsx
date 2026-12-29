@@ -11,7 +11,7 @@
  */
 import { useMemo, useState } from 'react';
 import { istArbeitstag, today } from '../../../shared/dates';
-import { druckeHtml } from '../../../shared/print';
+import { druckeHtml, html } from '../../../shared/print';
 import { Icon } from '../../../shared/icons';
 import { Badge, Callout, Card, CardHeader, EmptyState, Field, Segmented, Select, TextInput } from '../../../shared/ui';
 import {
@@ -107,7 +107,7 @@ export function Terminrechner() {
 
   const drucken = () => {
     if (!template) return;
-    const html = terminDruckHtml(eingabe, ergebnis, {
+    const inhalt = terminDruckHtml(eingabe, ergebnis, {
       workflowName: template.name,
       projektName: projekt ? (projekt.nummer ? `${projekt.nummer} ${projekt.name}` : projekt.name) : null,
       zielName,
@@ -115,7 +115,9 @@ export function Terminrechner() {
         .filter((s) => erreicht.has(s.id))
         .map((s) => `${schrittBezeichnung(s, steps)}: ${s.antworten[szenario[s.id]]?.text ?? ''}`),
     });
-    druckeHtml(`Terminrechner – ${template.name}`, html, DRUCK_STIL);
+    // Titel = vorgeschlagener Dateiname: ohne Zeichen, die dort nicht zulässig sind
+    const dateiname = `Terminrechner – ${template.name}`.replace(/[\\/:*?"<>|]+/g, '-');
+    druckeHtml(html(dateiname), inhalt, DRUCK_STIL, { titelAlsDateiname: true });
   };
 
   return (
