@@ -600,7 +600,10 @@ Auswahl heißt dann nur *Ist Marcus Becker*. Steht dort nur ein Teil des Namens 
 keinen Hinweis. Mit getrennten Spalten gilt die Aufteilung der Datei; nur ein abgekürzter Vorname
 („K. | Vogel“) und vertauschte Felder lassen den vorhandenen Namen stehen. Bei einer Person ohne
 Vornamen („Planprüfung“) gilt der neue Text ungeteilt („Planprüfung Süd“); lässt er
-nur Bekanntes weg, bleibt der vorhandene. Zeilen ohne Namen entfallen. Die **Anschrift** entsteht aus Straße, Nr., PLZ und Ort: Eine vorhandene Anschrift ersetzt
+nur Bekanntes weg, bleibt der vorhandene. Zeilen ohne Namen entfallen; die Vorschau nennt sie mit
+ihrer Zeilennummer in der Datei und dem, woran man sie wiederfindet („2 Zeilen ohne Namen werden nicht
+übernommen: Zeilen 5 (Planprüfer LST) und 9 (…).“ – bei mehr als sechs die ersten fünf „und … weitere“).
+Die **Anschrift** entsteht aus Straße, Nr., PLZ und Ort: Eine vorhandene Anschrift ersetzt
 nur eine Zeile, die Straße und Ort nennt; eine Teilangabe (etwa nur der Ort) füllt eine leere
 Anschrift, sonst bleibt die bisherige. Eine Funktion, die die
 Datei vergibt, verliert ihre bisherige Besetzung – auch wenn die bisherige Person selbst in der
@@ -860,7 +863,8 @@ mindestens zwei Spalten erkannt werden. Die Vorschau nennt diese Zeile und die n
 Spalten („Nicht erkannte Spalten (nicht übernommen): …“); **Spalten zuordnen …** ordnet sie von
 Hand einem Feld zu – je Feld eine Spalte, auch die Zeile der Überschriften ist dort wählbar. KaPlan
 merkt sich die Abweichungen von der erkannten Zuordnung je Projekt (`Project.importSpalten`), sie
-gelten beim nächsten Import mit denselben Überschriften. In *Art* steht Plan (auch leer), Planpaket („Paket“, „PP“)
+gelten beim nächsten Import mit denselben Überschriften. Zeilen ohne Codierung und Titel werden nicht
+übernommen; die Vorschau nennt sie wie beim Import der Funktionen mit Zeilennummer und Angabe. In *Art* steht Plan (auch leer), Planpaket („Paket“, „PP“)
 oder Planverzeichnis („Verzeichnis“, „PLV“, „PV“, „VZ“, „Plan VZ“). Genannte, aber noch nicht vorhandene
 Planpakete und Planverzeichnisse entstehen beim Import; ein neues Verzeichnis übernimmt das
 früheste *Eingang Soll* seiner Pläne. Verweise auf Pakete und Verzeichnisse gelten über Codierung
@@ -1764,9 +1768,11 @@ die Liste mit genau den Schritten, die sie zählen.
   erinnert“ – es zählen Erinnerungen und Mahnungen des laufenden Durchlaufs, dazu allgemeine E-Mails an
   die zuständige Person und ältere Einträge ohne Anlass, nicht aber Versandmail, Übergabe und
   Freigabe; die Zeile nennt die letzte Erinnerung und eine danach vorbereitete andere E-Mail mit ihrer
-  Art); daneben **Filter zurücksetzen**. Die Suche findet alles, was die Zeile zeigt –
+  Art – und den Empfänger, wenn sie nicht an die Person ging, bei der der Schritt jetzt liegt, etwa nach
+  einem Personenwechsel: „Mahnung vorbereitet am … an …“; am Versandschritt steht er bei Übergabe und Freigabe nicht dabei,
+  die Versandmail geht ohnehin an andere); daneben **Filter zurücksetzen**. Die Suche findet alles, was die Zeile zeigt –
   Schritt, Planlauf, Plannummer und -titel, Projektnummer und -name, Funktion, Gewerk, Person und
-  Firma –, dazu Nummer, Titel und Index der Pläne, die im Planlauf eines Verzeichnisses mitlaufen;
+  Firma, nicht die E-Mails –, dazu Nummer, Titel und Index der Pläne, die im Planlauf eines Verzeichnisses mitlaufen;
   auch *Gewerk* trifft sie (ein Plan ohne Gewerk zählt zu dem seines Verzeichnisses). Passt eine Zeile nur über solche Pläne, nennt sie den ersten („mit
   NK-KIB-EÜ-001-GR“, bei mehreren „… und 2 weiteren“). Ohne Treffer heißt es „Kein Schritt gefunden“.
 * Jede Zeile nennt Schritt und Planlauf (mit Projektnummer, wenn nicht nach Projekt gegliedert),
@@ -3158,6 +3164,9 @@ Angelegt, bearbeitet und gelöscht wird in den Bereichen.
   Beteiligte kommen von dort. Ebenso verknüpft der erste Abgleich nach dem Umstieg Projekte gleicher
   Projektnummer (ohne Nummer: gleicher Bezeichnung) und darin Personen gleicher E-Mail-Adresse bzw.
   gleichen Namens; bei abweichenden Angaben gilt der Stand des Bereichs, der zuerst geöffnet wurde.
+  Wer die Nummer erst **nachträglich** einträgt oder ändert, verknüpft nichts: Es bleiben zwei
+  Projekte, und „Übernehmen in …“ legt das andere zusätzlich an. Im Planlaufmanagement sagt es der
+  Dialog „Projekt bearbeiten“ („Die Projektnummer gehört auch zu …“); gesperrt wird nichts.
   Eine abweichende Bezeichnung oder Beschreibung des anderen Bereichs geht dabei nicht verloren: Sie
   steht danach als Vermerk in der Beschreibung des Projekts („Bezeichnung in … vor der
   Zusammenführung: …“, `stammdatenZusammenfuehren`). Ebenso verknüpft ein Bereich ein zur Übernahme
@@ -3352,8 +3361,9 @@ src/
                      gleichbedeutende Bezeichnung) und ähnliche vorschlagen – Funktionen-Import
         personErkennen.ts  Person zu einer Zeile des Funktionen-Imports (personenErkennen; Wahl, wenn
                      nur E-Mail oder nur Name stimmt)
-        erinnerung.ts  Art einer vorbereiteten E-Mail (emailArt) und letzte Erinnerung an einem
-                     Schritt (letzteErinnerungVon)
+        erinnerung.ts  Art einer vorbereiteten E-Mail (emailArt), letzte Erinnerung an einem
+                     Schritt (letzteErinnerungVon) und ihr Empfänger, wenn er nicht (mehr)
+                     zuständig ist (frueherZustaendigerEmpfaenger)
         abgleich.ts  Selektiver Abgleich mit einer Sicherung
         terminrechner.ts  Späteste Übergabe bzw. Ende des Planlaufs aus einem Workflow (freie
                      Tage: terminrechnerFeiertage)
@@ -3432,6 +3442,7 @@ src/
                      PlanlisteAktionen (Sammelaktionen samt „Planläufe abbrechen“ und die
                      Rückfragen zum Löschen, auch einzeln), AbgeschlossenesVerzeichnis (Hinweis
                      und Wahl „Eigener Planlauf“), SpaltenZuordnen („Spalten zuordnen …“ der Excel-Importe),
+                     UebersprungeneZeilen (ihr Hinweis auf Zeilen ohne Pflichtangabe),
                      AbbruchDialog („Planlauf abbrechen“), NeuerIndexDialog
                      („Neuer Index …“ und die Rückfrage „Index geändert“), IndexStaende
                      (Planläufe eines Eintrags je Index), FreieTage (Feiertage und freie Tage
