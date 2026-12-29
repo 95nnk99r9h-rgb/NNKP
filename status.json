@@ -1,17 +1,16 @@
 {
- "at": "2026-12-29T20:48:03Z",
+ "at": "2026-12-29T20:50:13Z",
  "runde": 22,
- "phase": "Merge",
- "stufe": 5,
- "aktiv": [
-  {
-   "name": "chef",
-   "mit": "",
-   "tut": "Pull Request prüfen",
-   "seit": "2026-12-29T20:48:03Z"
-  }
- ],
+ "phase": "Fertig",
+ "stufe": 0,
+ "aktiv": [],
  "zuletzt": [
+  {
+   "zeit": "2026-12-29T20:50:13Z",
+   "von": "chef",
+   "an": "alle",
+   "text": "Runde 22 ist online"
+  },
   {
    "zeit": "2026-12-29T20:48:03Z",
    "von": "abnahme-nutzer",
@@ -77,13 +76,7 @@
    "von": "einstufer",
    "an": "chef",
    "text": "15 Punkte eingestuft"
-  },
-  {
-   "zeit": "2026-12-29T20:04:13Z",
-   "von": "pruefer-befunde",
-   "an": "einstufer",
-   "text": "21 Punkte bestätigt"
   }
  ],
- "ergebnis": ""
+ "ergebnis": "4 Verbesserungen online"
 }
