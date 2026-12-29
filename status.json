@@ -1,5 +1,5 @@
 {
- "at": "2026-12-29T16:25:12Z",
+ "at": "2026-12-29T19:15:51Z",
  "runde": 21,
  "phase": "Abnahme",
  "stufe": 5,
@@ -18,6 +18,12 @@
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-29T19:15:51Z",
+   "von": "chef",
+   "an": "abnahme-code",
+   "text": "Weiter nach Pause"
+  },
   {
    "zeit": "2026-12-29T16:25:12Z",
    "von": "entwickler",
@@ -83,12 +89,6 @@
    "von": "Chef",
    "an": "Prüfer",
    "text": "28 Befunde"
-  },
-  {
-   "zeit": "2026-12-29T15:08:20Z",
-   "von": "Planlaufmanager",
-   "an": "Chef",
-   "text": "9 Befunde gemeldet"
   }
  ],
  "ergebnis": ""
