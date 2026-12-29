@@ -1,17 +1,23 @@
 {
- "at": "2026-12-29T14:40:35Z",
+ "at": "2026-12-29T14:49:08Z",
  "runde": 19,
- "phase": "Umsetzen",
- "stufe": 3,
+ "phase": "Merge",
+ "stufe": 5,
  "aktiv": [
   {
-   "name": "Entwickler",
-   "mit": "Chef",
-   "tut": "bessert Nr. 149 nach",
-   "seit": "2026-12-29T14:40:35Z"
+   "name": "Chef",
+   "mit": "GitHub",
+   "tut": "prüft den Build",
+   "seit": "2026-12-29T14:49:08Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-29T14:49:08Z",
+   "von": "Nutzer-Abnahme",
+   "an": "Chef",
+   "text": "alles gut: 5, 5, 5"
+  },
   {
    "zeit": "2026-12-29T14:40:35Z",
    "von": "Nutzer-Abnahme",
@@ -75,12 +81,6 @@
   {
    "zeit": "2026-12-29T10:21:27Z",
    "von": "Abnahme Nutzer",
-   "an": "Chef",
-   "text": "Noten 3 und 5"
-  },
-  {
-   "zeit": "2026-12-29T10:21:27Z",
-   "von": "Abnahme Code",
    "an": "Chef",
    "text": "Noten 3 und 5"
   }
