@@ -20,7 +20,7 @@
  * (domain/bestand.ts, sollVorgeben). Einzeln: „Erinnern“ – nicht an die eigene Person;
  * an einem eigenen Versandschritt „Versandmail …“
  * (mailRegeln.eigenerVersandschritt). Der Haken erledigt den Schritt.
- * Die letzte Erinnerung nennt ihren Empfänger, wenn der Schritt inzwischen bei jemand
+ * Die letzte Erinnerung bzw. E-Mail nennt ihren Empfänger, wenn der Schritt inzwischen bei jemand
  * anderem liegt (erinnerung.frueherZustaendigerEmpfaenger); der Filter „letzte Erinnerung“
  * fragt nicht danach, an wen sie ging.
  * Gliederung, Filter und Auswahl sind Zustand der Ansicht, nicht der Adresse.
