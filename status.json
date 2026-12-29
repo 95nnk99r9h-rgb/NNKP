@@ -1,5 +1,5 @@
 {
- "at": "2026-12-29T19:31:52Z",
+ "at": "2026-12-29T19:47:43Z",
  "runde": 22,
  "phase": "Testen",
  "stufe": 1,
@@ -15,15 +15,15 @@
    "mit": "chef",
    "tut": "Termine und Verlauf",
    "seit": "2026-12-29T19:31:52Z"
-  },
-  {
-   "name": "tester-einsteiger",
-   "mit": "chef",
-   "tut": "Handy und Tastatur",
-   "seit": "2026-12-29T19:31:52Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-29T19:47:43Z",
+   "von": "tester-einsteiger",
+   "an": "chef",
+   "text": "8 Befunde"
+  },
   {
    "zeit": "2026-12-29T19:31:52Z",
    "von": "chef",
@@ -89,12 +89,6 @@
    "von": "Chef",
    "an": "GitHub",
    "text": "Runde 20 online"
-  },
-  {
-   "zeit": "2026-12-29T15:59:48Z",
-   "von": "Abnahme Nutzer",
-   "an": "Chef",
-   "text": "Noten 5, 5 und 4"
   }
  ],
  "ergebnis": ""
