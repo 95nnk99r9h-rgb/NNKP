@@ -3,6 +3,21 @@
 Neueste Runde oben. Je Runde: Datum, Schwerpunkt, Befunde (gemeldet / bestätigt), umgesetzte Punkte
 mit den Noten der beiden Abnahmen, Zurückgenommenes mit Grund, Pull Request.
 
+## Runde 19 – 29.12.2026
+
+**Schwerpunkt:** Abgleich mit einer Sicherung, Terminmatrix und Kopie eines Projekts. Keine neuen Tests – umgesetzt sind drei bestätigte Punkte aus Runde 17.
+
+| Umgesetzt | Code | Nutzer |
+| --- | --- | --- |
+| Abgleich: Umbenannte Funktionen und die Einträge, die sie nennen, weisen aufeinander hin; die Kurzmeldung zählt offene Schritte, die ihre Person verloren haben; „Nichts zu übernehmen“, wenn nur der Bestand mehr führt | 5 | 5 |
+| Terminmatrix: Soll-Termine sind echte Excel-Daten, Überfälliges steht rot | 4 | 5 |
+| Kopie eines Projekts: Das Pflichtenheft kennt die Workflows und Personen der Kopie und meldet keine falschen Änderungen; der eigene Kontakt eines nicht markierten Projekts geht mit | 5 | 5 |
+
+**Nachgebessert:** Einmal. Die Kopie eines nicht markierten Projekts verlor den eigenen Kontakt (Noten nacheinander: Code
+5, 5; Nutzer 3, 5); dazu ein Hinweistext, der beim Tausch zweier Namen nicht stimmte (Code 4, 5).
+
+**Zurückgenommen:** nichts. **Offen:** Backlog Nr. 162 bis 164 neu.
+
 ## Runde 18 – 29.12.2026
 
 **Schwerpunkt:** Sicherung einspielen und Prüfbericht. Keine neuen Tests – umgesetzt sind zwei bestätigte Punkte aus Runde 17.

@@ -757,7 +757,12 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Wortlaut muss die bisherigen Einträge weiter erkennen). Wer eine Funktion behält, sagt allein
     `werBehaelt` (Übernahme `besetzungKlaeren`, Anzeige `besetzungNachAuswahl`). Vorgewählt ist nur Neues,
     und davon nicht, was jemandem eine Funktion nähme oder anderswo Geführtes mehr als einordnete
-    (`nurEingeordnet`) – „Neueres vorwählen“ ist Frage 23 im Backlog,
+    (`nurEingeordnet`) – „Neueres vorwählen“ ist Frage 23 im Backlog. Umbenannte Funktionen und die
+    Einträge, die sie nennen, weisen aufeinander hin (`umbenannteFunktionenHinweisen`), mitgenommen wird
+    nichts von selbst. „Als Kopie übernehmen“ (`projektKopieren`): Welche Kontakte mitgehen, sagt allein
+    `kontakteDerKopie` (der eigene nur bei einem nicht markierten Projekt), das Pflichtenheft stellt
+    `pflichtenheftMitKennungen` um – **ein neues Feld des Pflichtenhefts mit Kennungen von Workflows oder
+    Personen dort nachtragen**,
   * `domain/terminrechner.ts` Terminrechner über `simulieren`/`rueckwaerts` (in Arbeitstagen; die
     freien Tage liefert allein `terminrechnerFeiertage`: ohne Projekt die Feiertage
     Baden-Württembergs, mit Projekt dessen freie Tage und für jedes Jahr des Rechenzeitraums, in dem
@@ -993,7 +998,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Änderung offene Schritte hat („2 offene Schritte jetzt bei …“) – gerechnet mit
     `zustaendigkeitenNachziehen` auf der Probe (`laufVergleiche`; für neue Läufe
     `zustaendigkeitNeuerLaeufe` mit `besetzteSchritte`, nach „Workflow ändern …“
-    `zustaendigkeitNachNeustart` – dazu alle offenen Schritte ohne Person), angehängt mit `mitZustaendigkeitsText`,
+    `zustaendigkeitNachNeustart` – dazu alle offenen Schritte ohne Person; nach einem Abgleich zählt
+    `neuOhnePerson`, wie viele ihre Person verloren haben), angehängt mit `mitZustaendigkeitsText`,
     ohne eigene Zuständigkeitsregel,
   * `domain/export.ts` Kurz- und Langfassung für Excel und PDF auf der Gliederung der Planlaufliste
     (`berichtBilden`): Was eine Zeile der Kurzfassung zeigt – auch Zuständig, Fortschritt und
@@ -1032,7 +1038,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     `berichtBilden`, nur aktuelle Planläufe; Spalten die Schritte aller Läufe in der Reihenfolge
     ihres ersten Auftretens im Verlauf (`pfad`), gleichnamige teilen eine Spalte – welcher von
     ihnen gilt, sagt allein `geltenderTermin` (in parallelen Zweigen der offene vor dem erledigten); Zelle
-    Ist-Datum bzw. Soll-Datum mit „(Soll)“, nach einem Rücksprung auch der weitere Weg aus
+    Ist-Datum bzw. Soll-Datum mit „(Soll)“ – beides echte Excel-Daten, der Zusatz im Zahlenformat
+    (`SOLL_FORMAT`), Überfälliges rot nach `ampelFuerSchritt` –, nach einem Rücksprung auch der weitere Weg aus
     `prognoseNachVerlauf` (ob die Matrix leer ist, fragt der Dialog ohne Prognose über
     `terminmatrixZeilen`); mitlaufende Pläne mit dem Lauf ihres Verzeichnisses. Eigene Datei
     neben `export.ts`, nicht dort hinein,
