@@ -18,13 +18,18 @@
  *   bisherigen Person (von Hand, `contactManuell`), die übrigen offenen folgen
  *   der neuen Besetzung – auch beim Aufheben einer Besetzung
  *   (`besetzungAufheben`).
+ * * `schritteVonHand`: offene Schritte, die einer Person von Hand zugewiesen
+ *   sind. Sie folgen keiner Besetzung und bleiben bei „Person ersetzen“ bei der
+ *   ausscheidenden – außer, sie werden ausdrücklich mit übergeben.
+ * * `wechselZiele`: an wen die Schritte aus `besetzungsWechsel` gehen und über
+ *   welche Funktion – für „Funktion löschen?“ und „Person löschen?“.
  * * `schritteOhneZustaendige` und `zustaendigkeitsLuecken`: offene Schritte
  *   laufender Planläufe, für die nach der Besetzung niemand zuständig ist – je
  *   Lauf und nach Funktion · Gewerk gruppiert (Karte „Lücken
  *   der Zuständigkeit“ im Reiter „Funktion“).
  */
 import { aktuelleSchritte, istErledigt } from './ablauf';
-import { kontaktFuerRolleUndGewerk, rolleFuerSchritt, zustaendigkeitenNachziehen } from './engine';
+import { kontaktFuerRolleUndGewerk, rolleFuerSchritt, zustaendigeRolle, zustaendigkeitenNachziehen } from './engine';
 import { anEigenePerson } from './mailRegeln';
 import { istAktuellerLauf, type AppData, type Contact, type ID, type Role, type RunStep, type Zuordnung } from './types';
 
@@ -203,6 +208,57 @@ export function besetzungsWechsel(vorher: AppData, nachher: AppData, projectId: 
   return wechsel;
 }
 
+/** Ein offener Schritt, der einer Person von Hand zugewiesen ist. */
+export type SchrittVonHand = Pick<Wechsel, 'runId' | 'stepId' | 'anstehend'>;
+
+/**
+ * Offene Schritte laufender Planläufe des Projekts, die der Person von Hand
+ * zugewiesen sind (`contactManuell`) – gleiche Läufe und Schritte wie in
+ * `besetzungsWechsel`.
+ */
+export function schritteVonHand(daten: Pick<AppData, 'runs'>, projectId: ID, kontaktId: ID): SchrittVonHand[] {
+  const schritte: SchrittVonHand[] = [];
+  for (const run of daten.runs) {
+    if (run.projectId !== projectId || run.status !== 'laufend') continue;
+    const vonHand = run.steps.filter((s) => s.contactManuell && s.contactId === kontaktId && !istErledigt(s));
+    if (vonHand.length === 0) continue;
+    const anstehend = new Set(aktuelleSchritte(run).map((s) => s.id));
+    schritte.push(...vonHand.map((s) => ({ runId: run.id, stepId: s.id, anstehend: anstehend.has(s.id) })));
+  }
+  return schritte;
+}
+
+/** An wen Schritte aus `besetzungsWechsel` gehen. */
+export interface WechselZiel {
+  /** null: niemand. */
+  an: ID | null;
+  /** Die Funktion, über die die Person zuständig wird (bei niemandem ohne Angabe). */
+  rolle: Role | undefined;
+  schritte: number;
+}
+
+/**
+ * Fasst die Schritte aus `besetzungsWechsel` danach zusammen, wer sie bekommt
+ * und über welche Funktion (`zustaendigeRolle` im Stand `nachher`) – die
+ * meisten zuerst, „niemand“ zuletzt.
+ */
+export function wechselZiele(wechsel: readonly Wechsel[], nachher: AppData, projectId: ID): WechselZiel[] {
+  const kontakte = nachher.contacts.filter((c) => c.projectId === projectId);
+  const rollen = nachher.roles.filter((r) => r.projectId === projectId);
+  const ziele = new Map<string, WechselZiel>();
+  for (const w of wechsel) {
+    const run = nachher.runs.find((r) => r.id === w.runId);
+    const schritt = run?.steps.find((s) => s.id === w.stepId);
+    const gewerk = nachher.documents.find((d) => d.id === run?.documentId)?.gewerk ?? '';
+    const rolle = w.an && schritt ? zustaendigeRolle(kontakte, rollen, schritt.roleName, gewerk) : undefined;
+    const schluessel = `${w.an ?? ''}|${rolle?.id ?? ''}`;
+    const ziel = ziele.get(schluessel);
+    if (ziel) ziel.schritte += 1;
+    else ziele.set(schluessel, { an: w.an, rolle, schritte: 1 });
+  }
+  return [...ziele.values()].sort((a, b) => Number(a.an === null) - Number(b.an === null) || b.schritte - a.schritte);
+}
+
 /**
  * Lässt die anstehenden Schritte, die `neu` an eine andere Person gäbe, bei der
  * bisherigen: Sie bekommt sie von Hand (`contactManuell`), so zieht
@@ -299,6 +355,8 @@ export interface Ersetzung {
   /** Angaben der neuen Person bzw. das, was bei der vorhandenen ergänzt wird. */
   angaben: Partial<KontaktAngaben>;
   anstehendeBehalten: boolean;
+  /** Auch die offenen Schritte übergeben, die der ausscheidenden Person von Hand zugewiesen sind (`schritteVonHand`). */
+  vonHandMitgeben: boolean;
 }
 
 /**
@@ -306,6 +364,8 @@ export interface Ersetzung {
  * ausscheidende bleibt ohne Funktion im Projekt (erledigte Schritte und
  * Erinnerungen nennen sie weiter). Offene Schritte laufender Planläufe folgen
  * der neuen Besetzung – außer den anstehenden, wenn `anstehendeBehalten`.
+ * Was der ausscheidenden von Hand zugewiesen war, bleibt bei ihr; mit
+ * `vonHandMitgeben` bekommt es die übernehmende, ebenso von Hand.
  */
 export function personErsetzen(daten: AppData, e: Ersetzung): AppData {
   const alt = daten.contacts.find((c) => c.id === e.altId && c.projectId === e.projectId);
@@ -323,7 +383,20 @@ export function personErsetzen(daten: AppData, e: Ersetzung): AppData {
     contacts.push({ ...KEINE_ANGABEN, ...e.angaben, id: e.neueId, projectId: e.projectId, zuordnungen: uebergeben, eigen: false });
   }
   const neu = { ...daten, contacts };
-  return e.anstehendeBehalten ? anstehendeBehalten(daten, neu, e.projectId) : neu;
+  const besetzt = e.anstehendeBehalten ? anstehendeBehalten(daten, neu, e.projectId) : neu;
+  if (!e.vonHandMitgeben) return besetzt;
+  // Aus dem Stand vorher: Was `anstehendeBehalten` eben von Hand bei der ausscheidenden ließ, geht nicht mit
+  const mit = new Set(schritteVonHand(daten, e.projectId, alt.id).map((s) => `${s.runId}|${s.stepId}`));
+  if (mit.size === 0) return besetzt;
+  const an = e.kontaktId ?? e.neueId;
+  return {
+    ...besetzt,
+    runs: besetzt.runs.map((run) =>
+      run.steps.some((s) => mit.has(`${run.id}|${s.id}`))
+        ? { ...run, steps: run.steps.map((s) => (mit.has(`${run.id}|${s.id}`) ? { ...s, contactId: an } : s)) }
+        : run,
+    ),
+  };
 }
 
 /** Zahlen für Rückfrage und Kurzmeldung: offene und anstehende Schritte, laufende Planläufe, bisherige Personen. */

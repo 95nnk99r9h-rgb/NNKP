@@ -34,7 +34,7 @@ import {
   EIGENE_ROLLE,
   funktionsName,
   istEigeneFunktion,
-  kuerzelAus,
+  kuerzelFuerNeue,
   type AppData,
   type Contact,
   type ID,
@@ -42,6 +42,7 @@ import {
   type Role,
 } from '../../domain/types';
 import { gewerkWieInListe, gewerkeFuerProjekt, kontaktName, zustaendigkeitenNachziehen } from '../../domain/engine';
+import { funktionLoeschen, kontaktLoeschen } from '../../domain/bestand';
 import {
   KEINE_ANGABEN,
   angabenFuerNeuePerson,
@@ -52,11 +53,14 @@ import {
   leereErgaenzen,
   lueckeName,
   personErsetzen as ersetzungRechnen,
+  schritteVonHand,
   vorhandenePerson,
   wechselZahlen,
+  wechselZiele,
   zustaendigkeitsLuecken,
   type KontaktAngaben,
   type Luecke,
+  type SchrittVonHand,
   type Wechsel,
 } from '../../domain/besetzung';
 import { webAdresse } from '../../domain/kontaktangaben';
@@ -77,7 +81,7 @@ import {
   useWahlNachziehen,
 } from '../../../../gemeinsam/FunktionsArten';
 import { artInfo, funktionenVergleich, nachArt } from '../../../../gemeinsam/funktionskatalog';
-import { funktionsSchluessel } from '../../../../gemeinsam/register';
+import { funktionsSchluessel, useRegister } from '../../../../gemeinsam/register';
 import { FunktionsMaske, useFunktionsFormular } from '../../components/FunktionsFelder';
 import { FunktionsZelle, anzahlText, inSchrittenGenannt } from '../../components/FunktionsListe';
 import { FunktionsAuswahl, type FunktionsWahl } from '../../components/FunktionsAuswahl';
@@ -105,8 +109,7 @@ import '../../components/funktionen.css';
 const SPALTEN = 5;
 
 export function RollenFunktionen({ project }: { project: Project }) {
-  const { data, deleteRole, deleteContact } = useStore();
-  const toast = useToast();
+  const { data } = useStore();
   const [artWahl, setArtWahl] = useState(ALLE_ARTEN);
   const [gewerkWahl, setGewerkWahl] = useState(ALLE_GEWERKE);
   const [suche, setSuche] = useState('');
@@ -371,37 +374,44 @@ export function RollenFunktionen({ project }: { project: Project }) {
                 </tr>
               </thead>
               <tbody>
-                {ohneFunktion.map((c) => (
-                  <tr key={c.id} className="clickable" {...alsKlickZeile(() => setPerson(c))}>
-                    <td>
-                      <span className="row" style={{ gap: 8 }}>
-                        <Avatar name={`${c.vorname} ${c.nachname}`} />
-                        <strong>
-                          {c.vorname} {c.nachname}
-                        </strong>
-                      </span>
-                    </td>
-                    <td className="small muted col-optional">{c.firma || '–'}</td>
-                    <td className="small">{c.email || '–'}</td>
-                    <td className="actions">
-                      <button type="button" className="btn-icon" aria-label="Person bearbeiten" title="Person bearbeiten">
-                        <Icon name="bearbeiten" size={15} />
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-icon"
-                        aria-label="Person löschen"
-                        title="Person löschen"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setPersonLoeschen(c);
-                        }}
-                      >
-                        <Icon name="loeschen" size={15} />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {ohneFunktion.map((c) => {
+                  // Bleiben bei der Person, auch wenn jemand anderes ihre Funktionen übernommen hat
+                  const vonHand = schritteVonHand(data, project.id, c.id).length;
+                  return (
+                    <tr key={c.id} className="clickable" {...alsKlickZeile(() => setPerson(c))}>
+                      <td>
+                        <span className="row" style={{ gap: 8 }}>
+                          <Avatar name={`${c.vorname} ${c.nachname}`} />
+                          <strong>
+                            {c.vorname} {c.nachname}
+                          </strong>
+                        </span>
+                        {vonHand > 0 ? (
+                          <div className="small text-orange-text">noch {schritte(vonHand)} von Hand zugewiesen</div>
+                        ) : null}
+                      </td>
+                      <td className="small muted col-optional">{c.firma || '–'}</td>
+                      <td className="small">{c.email || '–'}</td>
+                      <td className="actions">
+                        <button type="button" className="btn-icon" aria-label="Person bearbeiten" title="Person bearbeiten">
+                          <Icon name="bearbeiten" size={15} />
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-icon"
+                          aria-label="Person löschen"
+                          title="Person löschen"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setPersonLoeschen(c);
+                          }}
+                        >
+                          <Icon name="loeschen" size={15} />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -490,27 +500,11 @@ export function RollenFunktionen({ project }: { project: Project }) {
       {importOffen ? <RollenImport project={project} onClose={() => setImportOffen(false)} /> : null}
 
       {loeschen ? (
-        <ConfirmDialog
-          titel="Funktion löschen?"
-          text={`„${funktionsName(loeschen)}“ wird aus diesem Projekt entfernt. Prozessschritte mit dieser Funktion bleiben bestehen, sind dann aber unbesetzt.`}
-          onConfirm={() => {
-            deleteRole(loeschen.id);
-            toast('Funktion gelöscht.');
-          }}
-          onClose={() => setLoeschen(null)}
-        />
+        <FunktionLoeschenDialog rolle={loeschen} inhaber={besetztVon(loeschen)} onClose={() => setLoeschen(null)} />
       ) : null}
 
       {personLoeschen ? (
-        <ConfirmDialog
-          titel="Person löschen?"
-          text={personLoeschenText(personLoeschen)}
-          onConfirm={() => {
-            deleteContact(personLoeschen.id);
-            toast('Person gelöscht.');
-          }}
-          onClose={() => setPersonLoeschen(null)}
-        />
+        <PersonLoeschenDialog person={personLoeschen} onClose={() => setPersonLoeschen(null)} />
       ) : null}
     </div>
   );
@@ -518,9 +512,112 @@ export function RollenFunktionen({ project }: { project: Project }) {
 
 /* ------------------------------------------------------------------ */
 
-/** Rückfrage „Person löschen?“ – in der Liste und im Personendialog dieselbe (siehe kontaktLoeschen). */
-function personLoeschenText(person: Pick<Contact, 'vorname' | 'nachname' | 'firma'>): string {
-  return `${kontaktName(person)} wird aus diesem Projekt entfernt. Offene Prozessschritte, denen die Person von Hand zugewiesen ist, folgen danach wieder der Besetzung ihrer Funktion. Erledigte Schritte nennen sie weiter.`;
+/** Vorgang für eine Probe – was gelöscht würde, wird nur gerechnet, nicht gespeichert. */
+const PROBE = { zeitpunkt: '', bearbeiter: '' };
+
+/**
+ * Was ein Löschen an der Zuständigkeit ändert: „Katrin Berger verliert dadurch
+ * 3 offene Schritte in 2 laufenden Planläufen (davon 1 anstehend). Sie haben
+ * danach keine zuständige Person.“ Leer, wenn kein Schritt die Person wechselt.
+ * `probe`: der Bestand nach dem Löschen.
+ */
+function loeschFolgeText(vorher: AppData, probe: AppData, projectId: ID): string {
+  const nachher = zustaendigkeitenNachziehen(probe);
+  const wechsel = besetzungsWechsel(vorher, nachher, projectId);
+  if (wechsel.length === 0) return '';
+  const zahlen = wechselZahlen(wechsel);
+  const von = zahlen.von.map((id) => kontaktName(vorher.contacts.find((c) => c.id === id))).join(' und ');
+  const steht = zahlen.anstehend === 0 ? '' : zahlen.offen === 1 ? ' (steht an)' : ` (davon ${zahlen.anstehend} anstehend)`;
+  const ziele = wechselZiele(wechsel, nachher, projectId);
+  /** „an Petra Neumann (übergreifende Funktion „Fachplaner“)“ */
+  const an = (z: (typeof ziele)[number]) =>
+    `an ${kontaktName(nachher.contacts.find((c) => c.id === z.an))}${
+      z.rolle ? ` (${z.rolle.gewerk === null ? 'übergreifende ' : ''}Funktion „${funktionsName(z.rolle)}“)` : ''
+    }`;
+  const wer =
+    ziele.length === 1
+      ? ziele[0].an
+        ? `${zahlen.offen === 1 ? 'Er geht' : 'Sie gehen'} ${an(ziele[0])}.`
+        : `${zahlen.offen === 1 ? 'Er hat' : 'Sie haben'} danach keine zuständige Person.`
+      : `Davon ${ziele
+          .map((z) =>
+            z.an
+              ? `${z.schritte === 1 ? 'geht' : 'gehen'} ${z.schritte} ${an(z)}`
+              : `${z.schritte === 1 ? 'hat' : 'haben'} ${z.schritte} danach keine zuständige Person`,
+          )
+          .join(', ')}.`;
+  return `${von} ${zahlen.von.length === 1 ? 'verliert' : 'verlieren'} dadurch ${
+    zahlen.offen === 1 ? '1 offenen Schritt' : `${zahlen.offen} offene Schritte`
+  } in ${zahlen.laeufe === 1 ? '1 laufenden Planlauf' : `${zahlen.laeufe} laufenden Planläufen`}${steht}. ${wer}`;
+}
+
+/** Rückfrage „Funktion löschen?“ – nennt, wer sie ausfüllt und was aus dessen offenen Schritten wird. */
+function FunktionLoeschenDialog({ rolle, inhaber, onClose }: { rolle: Role; inhaber: Contact | undefined; onClose: () => void }) {
+  const { data, deleteRole } = useStore();
+  const toast = useToast();
+  const folge = loeschFolgeText(data, funktionLoeschen(data, rolle.id, PROBE), rolle.projectId);
+  return (
+    <ConfirmDialog
+      titel="Funktion löschen?"
+      text={[
+        `„${funktionsName(rolle)}“ wird aus diesem Projekt entfernt.`,
+        inhaber ? `${kontaktName(inhaber)} füllt sie aus und bleibt im Projekt.` : '',
+        folge || 'Kein offener Schritt eines laufenden Planlaufs wechselt dadurch die Person.',
+        'Die Prozessschritte bleiben bestehen.',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      onConfirm={() => {
+        deleteRole(rolle.id);
+        toast('Funktion gelöscht.');
+      }}
+      onClose={onClose}
+    />
+  );
+}
+
+/**
+ * Rückfrage „Person löschen?“ – in der Liste und im Personendialog dieselbe:
+ * nennt die offenen Schritte der Person und wer sie übernimmt (siehe
+ * kontaktLoeschen). Führt auch die Projektsteuerung die Person – das Register
+ * kennt dort eine Kennung –, löscht der Abgleich sie dort mit.
+ */
+function PersonLoeschenDialog({
+  person,
+  onClose,
+  onGeloescht,
+}: {
+  person: Contact;
+  onClose: () => void;
+  /** Nach dem Löschen – etwa den Personendialog schließen. */
+  onGeloescht?: () => void;
+}) {
+  const { data, ladeZustand, deleteContact } = useStore();
+  const register = useRegister();
+  const toast = useToast();
+  // Mit einem Bestand, der sich nicht laden ließ, gleicht der Bereich nicht ab
+  const auchDort =
+    ladeZustand === 'ok' && register.personen.some((p) => p.ids.planlauf === person.id && Boolean(p.ids.projektsteuerung));
+  const folge = loeschFolgeText(data, kontaktLoeschen(data, person.id, PROBE), person.projectId);
+  return (
+    <ConfirmDialog
+      titel="Person löschen?"
+      text={[
+        `${kontaktName(person)} wird aus diesem Projekt entfernt.`,
+        folge || 'Kein offener Schritt eines laufenden Planlaufs wechselt dadurch die Person.',
+        'Erledigte Schritte nennen die Person weiter.',
+        auchDort ? 'Auch in der Projektsteuerung wird sie entfernt.' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      onConfirm={() => {
+        deleteContact(person.id);
+        toast('Person gelöscht.');
+        onGeloescht?.();
+      }}
+      onClose={onClose}
+    />
+  );
 }
 
 /**
@@ -667,7 +764,7 @@ function BesetzungsDialog({
   /** Nach dem Speichern mit Funktion – die Liste folgt ihr in ihre Art und ihr Gewerk. */
   onBesetzt?: (rolle: Role) => void;
 }) {
-  const { data, funktionBesetzen, besetzungAufheben, deleteContact } = useStore();
+  const { data, funktionBesetzen, besetzungAufheben } = useStore();
   const toast = useToast();
   const bisher = kontakt ?? (rolle ? kontakte.find((c) => c.zuordnungen.some((z) => z.roleId === rolle.id)) : undefined);
   const [personId, setPersonId] = useState<ID | ''>(bisher?.id ?? '');
@@ -1127,16 +1224,7 @@ function BesetzungsDialog({
       ) : null}
 
       {loeschen && bisher ? (
-        <ConfirmDialog
-          titel="Person löschen?"
-          text={personLoeschenText(bisher)}
-          onConfirm={() => {
-            deleteContact(bisher.id);
-            toast('Person gelöscht.');
-            onClose();
-          }}
-          onClose={() => setLoeschen(false)}
-        />
+        <PersonLoeschenDialog person={bisher} onGeloescht={onClose} onClose={() => setLoeschen(false)} />
       ) : null}
     </>
   );
@@ -1304,6 +1392,25 @@ function PersonSchonImProjekt({
 /** Höchstens so viele Schritte nennt „Zuständigkeit wechselt“ beim Namen. */
 const WECHSEL_GENANNT = 8;
 
+/** Offene Schritte mit Planlauf – höchstens `WECHSEL_GENANNT`, dann „und … weitere“. */
+function SchrittListe({ schritte: liste, runs }: { schritte: readonly SchrittVonHand[]; runs: AppData['runs'] }) {
+  return (
+    <ul className="list-disc pl-5 small text-zweitrangig flex flex-col gap-0.5">
+      {liste.slice(0, WECHSEL_GENANNT).map((w) => {
+        const run = runs.find((r) => r.id === w.runId);
+        const schritt = run?.steps.find((x) => x.id === w.stepId);
+        return (
+          <li key={`${w.runId}|${w.stepId}`}>
+            {run?.name ?? 'Planlauf'}: {schritt?.name ?? 'Schritt'}
+            {w.anstehend ? ' (steht an)' : ''}
+          </li>
+        );
+      })}
+      {liste.length > WECHSEL_GENANNT ? <li>und {liste.length - WECHSEL_GENANNT} weitere</li> : null}
+    </ul>
+  );
+}
+
 /**
  * Rückfrage: Die Änderung gibt offene Schritte laufender Planläufe an eine
  * andere Person (oder an niemanden – „Besetzung aufheben“). Sagt, wie viele
@@ -1366,19 +1473,7 @@ function WechselFrage({
             : ''}
           .
         </p>
-        <ul className="list-disc pl-5 small text-zweitrangig flex flex-col gap-0.5">
-          {wechsel.slice(0, WECHSEL_GENANNT).map((w) => {
-            const run = vorher.runs.find((r) => r.id === w.runId);
-            const schritt = run?.steps.find((x) => x.id === w.stepId);
-            return (
-              <li key={`${w.runId}|${w.stepId}`}>
-                {run?.name ?? 'Planlauf'}: {schritt?.name ?? 'Schritt'}
-                {w.anstehend ? ' (steht an)' : ''}
-              </li>
-            );
-          })}
-          {wechsel.length > WECHSEL_GENANNT ? <li>und {wechsel.length - WECHSEL_GENANNT} weitere</li> : null}
-        </ul>
+        <SchrittListe schritte={wechsel} runs={vorher.runs} />
         {zahlen.anstehend > 0 ? (
           <label className="checkbox">
             <input type="checkbox" checked={behalten} onChange={(e) => setBehalten(e.target.checked)} />
@@ -1403,7 +1498,9 @@ function WechselFrage({
  * Funktionen auf einmal. Die ausscheidende bleibt ohne Funktion im Projekt
  * („Personen ohne Funktion“); erledigte Schritte nennen sie weiter. Offene
  * Schritte laufender Planläufe gehen an die übernehmende – die anstehenden auf
- * Wunsch nicht.
+ * Wunsch nicht. Was der ausscheidenden von Hand zugewiesen ist, folgt keiner
+ * Besetzung: Der Dialog nennt diese Schritte mit Planlauf; sie bleiben bei ihr,
+ * außer das Kästchen (nicht vorgewählt) gibt sie mit.
  */
 function PersonErsetzenDialog({
   project,
@@ -1424,6 +1521,7 @@ function PersonErsetzenDialog({
   const [personId, setPersonId] = useState<ID | ''>('');
   const [form, setForm] = useState<KontaktAngaben>(KEINE_ANGABEN);
   const [behalten, setBehalten] = useState(false);
+  const [vonHandMit, setVonHandMit] = useState(false);
   const [doppelt, setDoppelt] = useState<{ kontakt: Contact; grund: 'email' | 'name' } | null>(null);
   const set = <K extends keyof KontaktAngaben>(k: K, v: string) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -1444,9 +1542,14 @@ function PersonErsetzenDialog({
       neueId: NEUE_PERSON,
       angaben: personId ? {} : form,
       anstehendeBehalten: false,
+      // Von Hand zugewiesene stehen für sich – „Anstehende Schritte bei … lassen“ meint sie nicht
+      vonHandMitgeben: false,
     }),
   );
   const zahlen = wechselZahlen(besetzungsWechsel(data, nachher, project.id));
+  // Der ausscheidenden Person von Hand zugewiesen – das folgt der neuen Besetzung nicht
+  const vonHand = schritteVonHand(data, project.id, alt.id);
+  const vonHandLaeufe = new Set(vonHand.map((s) => s.runId)).size;
   const anName = gewaehlt ? kontaktName(gewaehlt) : kontaktName(form as Contact) || 'die neue Person';
 
   const uebergeben = (ent: { doppelt?: 'vorhanden' | 'neu' } = {}) => {
@@ -1470,15 +1573,22 @@ function PersonErsetzenDialog({
       }
     }
     const bleiben = behalten ? zahlen.anstehend : 0;
-    personErsetzen({ projectId: project.id, altId: alt.id, kontaktId, angaben, anstehendeBehalten: bleiben > 0 });
+    personErsetzen({ projectId: project.id, altId: alt.id, kontaktId, angaben, anstehendeBehalten: bleiben > 0, vonHandMitgeben: vonHandMit });
     const n = funktionen.length;
     const mit = zahlen.offen - bleiben;
-    const schritteText =
-      zahlen.offen > 0
-        ? ` (${mit > 0 ? `${schritte(mit)} ${mit === 1 ? 'geht' : 'gehen'} mit` : 'ohne offene Schritte'}${
-            bleiben > 0 ? `, ${schritte(bleiben, 'anstehend')} ${bleiben === 1 ? 'bleibt' : 'bleiben'} bei ${altName}` : ''
-          })`
-        : '';
+    const teile: string[] = [];
+    if (mit > 0) teile.push(`${schritte(mit)} ${mit === 1 ? 'geht' : 'gehen'} mit`);
+    else if (zahlen.offen > 0 && !(vonHandMit && vonHand.length > 0)) teile.push('ohne offene Schritte');
+    if (bleiben > 0) teile.push(`${schritte(bleiben, 'anstehend')} ${bleiben === 1 ? 'bleibt' : 'bleiben'} bei ${altName}`);
+    if (vonHand.length > 0) {
+      const eins = vonHand.length === 1;
+      teile.push(
+        `${eins ? '1 von Hand zugewiesener' : `${vonHand.length} von Hand zugewiesene`} ${
+          vonHandMit ? (eins ? 'geht mit' : 'gehen mit') : `${eins ? 'bleibt' : 'bleiben'} bei ${altName}`
+        }`,
+      );
+    }
+    const schritteText = teile.length > 0 ? ` (${teile.join(', ')})` : '';
     toast(
       `${n === 1 ? '1 Funktion' : `${n} Funktionen`} von ${altName} an ${name} übergeben${schritteText}. ${altName} steht jetzt unter „Personen ohne Funktion“.`,
     );
@@ -1579,9 +1689,26 @@ function PersonErsetzenDialog({
                 </div>
               ) : null}
             </Callout>
-          ) : (
+          ) : vonHand.length === 0 ? (
             <Callout icon="i">Kein offener Schritt eines laufenden Planlaufs wechselt dadurch die Person.</Callout>
-          )}
+          ) : null}
+          {vonHand.length > 0 ? (
+            <Callout ton="warn" icon="!">
+              <strong>{schritte(vonHand.length)}</strong> in{' '}
+              {vonHandLaeufe === 1 ? '1 laufenden Planlauf' : `${vonHandLaeufe} laufenden Planläufen`}{' '}
+              {vonHand.length === 1 ? 'ist' : 'sind'} {altName} von Hand zugewiesen und{' '}
+              {vonHandMit
+                ? `${vonHand.length === 1 ? 'geht' : 'gehen'} mit an ${anName}:`
+                : `${vonHand.length === 1 ? 'bleibt' : 'bleiben'} dort:`}
+              <div style={{ margin: '6px 0 8px' }}>
+                <SchrittListe schritte={vonHand} runs={data.runs} />
+              </div>
+              <label className="checkbox">
+                <input type="checkbox" checked={vonHandMit} onChange={(e) => setVonHandMit(e.target.checked)} />
+                Auch von Hand zugewiesene Schritte übergeben
+              </label>
+            </Callout>
+          ) : null}
         </div>
       </Modal>
 
@@ -1665,7 +1792,7 @@ function FunktionsDialog({
     const werte = {
       ...form,
       name,
-      kuerzel: form.kuerzel.trim() || kuerzelAus(name),
+      kuerzel: form.kuerzel.trim() || kuerzelFuerNeue(name, form.gewerk, data.roles.filter((r) => r.projectId === project.id)),
     };
     if (rolle) {
       // Übergreifende Workflows ziehen bei einer Umbenennung nicht mit (sie gelten für alle Projekte):
