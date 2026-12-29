@@ -1,17 +1,35 @@
 {
- "at": "2026-12-29T20:13:38Z",
+ "at": "2026-12-29T20:25:39Z",
  "runde": 22,
- "phase": "Umsetzen",
- "stufe": 4,
+ "phase": "Abnahme",
+ "stufe": 5,
  "aktiv": [
   {
-   "name": "entwickler",
-   "mit": "einstufer",
-   "tut": "Nr. 185, 186, 187",
-   "seit": "2026-12-29T20:13:38Z"
+   "name": "abnahme-code",
+   "mit": "entwickler",
+   "tut": "Liest den Diff",
+   "seit": "2026-12-29T20:25:39Z"
+  },
+  {
+   "name": "abnahme-nutzer",
+   "mit": "entwickler",
+   "tut": "Prüft im Browser",
+   "seit": "2026-12-29T20:25:39Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-29T20:25:39Z",
+   "von": "chef",
+   "an": "abnahme-code",
+   "text": "Code bewerten"
+  },
+  {
+   "zeit": "2026-12-29T20:25:39Z",
+   "von": "entwickler",
+   "an": "chef",
+   "text": "4 Commits fertig"
+  },
   {
    "zeit": "2026-12-29T20:13:38Z",
    "von": "chef",
@@ -71,18 +89,6 @@
    "von": "chef",
    "an": "tester-planlaufmanager",
    "text": "Test Runde 22"
-  },
-  {
-   "zeit": "2026-12-29T19:28:03Z",
-   "von": "chef",
-   "an": "GitHub",
-   "text": "Runde 21 online"
-  },
-  {
-   "zeit": "2026-12-29T19:25:47Z",
-   "von": "abnahme-nutzer",
-   "an": "chef",
-   "text": "Alle drei gut"
   }
  ],
  "ergebnis": ""
