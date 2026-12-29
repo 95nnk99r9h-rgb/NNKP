@@ -3,6 +3,25 @@
 Neueste Runde oben. Je Runde: Datum, Schwerpunkt, Befunde (gemeldet / bestätigt), umgesetzte Punkte
 mit den Noten der beiden Abnahmen, Zurückgenommenes mit Grund, Pull Request.
 
+## Runde 22 – 29.12.2026
+
+**Schwerpunkt:** Planlauf bearbeiten – Schritte, Rücksprung, neuer Index.
+
+**Befunde:** 27 gemeldet, mehrere davon doppelt. Keiner ganz verworfen: zwei stimmen nur teilweise, fünf betreffen
+dokumentiertes oder gewolltes Verhalten, die übrigen sind bestätigt.
+
+| Umgesetzt | Code | Nutzer |
+| --- | --- | --- |
+| „Wieder öffnen“: Eine Korrektur ist nicht mehr möglich, wenn ein nachfolgender Schritt nach einem Rücksprung neu eingegangen ist – sein Eingang ging sonst verloren, und der Planlauf zeigte falschen Verzug | 4 | 5 |
+| „Schritt anpassen“: Ein berichtigtes Ist oder ein berichtigter Eingang zieht nach Rückfrage alle Eingänge nach, die sich danach richten, auch über mehrere Schritte und parallele Zweige | 5 | 5 |
+| „Schritt anpassen“: Eine andere Person oder Funktion an einem erledigten Schritt steht jetzt auch in Planlauf, Export und Terminnachweis | 4 | 4 |
+| „Workflow ändern …“ nennt vorher, welche eigenen Anpassungen der neue Planlauf nicht übernimmt | 4 | 5 |
+
+**Nachgebessert:** Person und Funktion am erledigten Schritt einmal (zuerst Code 2, sperrend): „Schritt anpassen“ schrieb an
+offenen Schritten überzählige Werte in den Bestand. Beim Neustart kamen Art, Nachweis und Anliegen dazu (zuerst Nutzer 4).
+
+**Zurückgenommen:** nichts. **Offen:** Backlog Nr. 188 bis 203 neu, Fragen 29 und 30 neu.
+
 ## Runde 21 – 29.12.2026
 
 **Schwerpunkt:** bestätigte Punkte aus dem Backlog. Keine neuen Tests – umgesetzt sind drei Punkte aus Runde 20.

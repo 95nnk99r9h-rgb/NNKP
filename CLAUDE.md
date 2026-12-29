@@ -569,7 +569,17 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     `LANGER_ZEITRAUM`; das Kreuz eines Eintrags nur, wenn das Entfernen etwas verschiebt,
     `EntfernenDialog`); das Änderungsprotokoll schreibt je Speichern eine Zeile „Projekt: …“
     (`freieTageText` in `domain/protokoll.ts`, mit der Bezeichnung),
-  * `domain/abschluss.ts` Statuswechsel (`schrittStatusSetzen`), Wieder öffnen, Einfügen,
+  * `domain/abschluss.ts` Statuswechsel (`schrittStatusSetzen`), Wieder öffnen, Einfügen. Ob der Eingang
+    eines Schritts aus einem Rücksprung oder einer erneuten Bearbeitung stammt, sagt allein
+    `wiedereingang` (am Zeitpunkt, zu dem die Vorgänger erledigt wurden – nicht an den Nummern der
+    Durchläufe, das sperrte berechtigte Korrekturen); danach richtet sich, ob `wiederOeffnenArt` eine Korrektur zulässt.
+    Welche Eingänge einem berichtigten Ist oder Eingang folgen, sagt allein `eingangNachziehen`
+    (nur Vorschlag für die Rückfrage, nichts still nachziehen). Funktion und Person eines erledigten Schritts samt
+    `abschlussInfo` ändert allein `zustaendigkeitBerichtigen`, nur auf ausdrückliche Wahl; `zeitpunkt` und
+    `bearbeiter` bleiben,
+  * `domain/neustart.ts` welche Anpassungen eines Laufs ein Neustart nicht übernimmt
+    (`entfallendeAnpassungen` – nur für den Hinweis in „Workflow ändern …“, übernommen wird nichts; das
+    Kennzeichen `abweichung` allein genügt nicht, es steht auch am Schritt vor einem eingefügten),
   * `domain/simulation.ts` Prognose, Basisplan und Rückwärtsrechnung – erledigt die Schritte mit
     `schrittStatusSetzen` und rechnet mit `recalcSollDaten`, also ohne eigene Regeln; der Basisplan
     (`basisplanFestlegen`) beginnt am früheren Datum aus Start und Eingang Soll – der erste Schritt
