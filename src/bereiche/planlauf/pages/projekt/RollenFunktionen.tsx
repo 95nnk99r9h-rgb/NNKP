@@ -517,8 +517,9 @@ const PROBE = { zeitpunkt: '', bearbeiter: '' };
 
 /**
  * Was ein Löschen an der Zuständigkeit ändert: „Katrin Berger verliert dadurch
- * 3 offene Schritte in 2 laufenden Planläufen (davon 1 anstehend). Sie haben
- * danach keine zuständige Person.“ Leer, wenn kein Schritt die Person wechselt.
+ * 3 offene Schritte in 2 laufenden Planläufen (davon 1 anstehend). Die Schritte
+ * haben danach keine zuständige Person.“ Leer, wenn kein Schritt die Person
+ * wechselt.
  * `probe`: der Bestand nach dem Löschen.
  */
 function loeschFolgeText(vorher: AppData, probe: AppData, projectId: ID): string {
@@ -537,14 +538,10 @@ function loeschFolgeText(vorher: AppData, probe: AppData, projectId: ID): string
   const wer =
     ziele.length === 1
       ? ziele[0].an
-        ? `${zahlen.offen === 1 ? 'Er geht' : 'Sie gehen'} ${an(ziele[0])}.`
-        : `${zahlen.offen === 1 ? 'Er hat' : 'Sie haben'} danach keine zuständige Person.`
-      : `Davon ${ziele
-          .map((z) =>
-            z.an
-              ? `${z.schritte === 1 ? 'geht' : 'gehen'} ${z.schritte} ${an(z)}`
-              : `${z.schritte === 1 ? 'hat' : 'haben'} ${z.schritte} danach keine zuständige Person`,
-          )
+        ? `${zahlen.offen === 1 ? 'Der Schritt geht' : 'Die Schritte gehen'} ${an(ziele[0])}.`
+        : `${zahlen.offen === 1 ? 'Der Schritt hat' : 'Die Schritte haben'} danach keine zuständige Person.`
+      : `Die Schritte verteilen sich: ${ziele
+          .map((z) => (z.an ? `${z.schritte} ${an(z)}` : `${z.schritte} danach ohne zuständige Person`))
           .join(', ')}.`;
   return `${von} ${zahlen.von.length === 1 ? 'verliert' : 'verlieren'} dadurch ${
     zahlen.offen === 1 ? '1 offenen Schritt' : `${zahlen.offen} offene Schritte`
@@ -1792,7 +1789,14 @@ function FunktionsDialog({
     const werte = {
       ...form,
       name,
-      kuerzel: form.kuerzel.trim() || kuerzelFuerNeue(name, form.gewerk, data.roles.filter((r) => r.projectId === project.id)),
+      // Ohne die Funktion selbst – sonst käme beim Bearbeiten das eben geleerte Kürzel zurück
+      kuerzel:
+        form.kuerzel.trim() ||
+        kuerzelFuerNeue(
+          name,
+          form.gewerk,
+          data.roles.filter((r) => r.projectId === project.id && r.id !== rolle?.id),
+        ),
     };
     if (rolle) {
       // Übergreifende Workflows ziehen bei einer Umbenennung nicht mit (sie gelten für alle Projekte):

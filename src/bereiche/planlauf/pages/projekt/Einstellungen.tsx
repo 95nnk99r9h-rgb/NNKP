@@ -170,9 +170,9 @@ export function Einstellungen({ project, navigate }: { project: Project; navigat
 
 /**
  * Rückfrage „Projekt löschen?“: nennt in Zahlen, was mit dem Projekt entfällt
- * (Einträge und Planläufe gezählt wie in seinem Reiter „Planläufe“), bietet an,
- * den Bestand vorher zu sichern, und verweist auf das Archiv – der Hinweis
- * entfällt, wenn das Projekt schon archiviert ist.
+ * (auch durch einen neuen Index ersetzte Planläufe – sie werden mit gelöscht),
+ * bietet an, den Bestand vorher zu sichern, und verweist auf das Archiv – der
+ * Hinweis entfällt, wenn das Projekt schon archiviert ist.
  */
 function ProjektLoeschenDialog({
   project,
