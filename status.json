@@ -1,5 +1,5 @@
 {
- "at": "2026-12-29T15:02:16Z",
+ "at": "2026-12-29T15:03:43Z",
  "runde": 20,
  "phase": "Testen",
  "stufe": 1,
@@ -9,15 +9,15 @@
    "mit": "Chef",
    "tut": "testet Personalwechsel",
    "seit": "2026-12-29T14:52:15Z"
-  },
-  {
-   "name": "Projektleiter",
-   "mit": "Chef",
-   "tut": "testet Zuständigkeit",
-   "seit": "2026-12-29T14:52:15Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-29T15:03:43Z",
+   "von": "Projektleiter",
+   "an": "Chef",
+   "text": "9 Befunde gemeldet"
+  },
   {
    "zeit": "2026-12-29T15:02:16Z",
    "von": "Einsteiger",
@@ -82,12 +82,6 @@
    "zeit": "2026-12-29T11:02:59Z",
    "von": "Chef",
    "an": "Abnahme Nutzer",
-   "text": "zweite Prüfung"
-  },
-  {
-   "zeit": "2026-12-29T11:02:59Z",
-   "von": "Chef",
-   "an": "Abnahme Code",
    "text": "zweite Prüfung"
   }
  ],
