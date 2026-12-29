@@ -1,17 +1,29 @@
 {
- "at": "2026-12-29T09:22:50Z",
+ "at": "2026-12-29T09:32:52Z",
  "runde": 17,
- "phase": "Prüfen",
- "stufe": 2,
+ "phase": "Einstufen",
+ "stufe": 3,
  "aktiv": [
   {
-   "name": "Prüfer",
+   "name": "Einstufer",
    "mit": "Chef",
-   "tut": "26 Befunde nachstellen",
-   "seit": "2026-12-29T09:22:50Z"
+   "tut": "Nutzen und Risiko",
+   "seit": "2026-12-29T09:32:52Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-29T09:32:52Z",
+   "von": "Chef",
+   "an": "Einstufer",
+   "text": "bestätigte Befunde"
+  },
+  {
+   "zeit": "2026-12-29T09:32:52Z",
+   "von": "Prüfer",
+   "an": "Chef",
+   "text": "Befunde geprüft"
+  },
   {
    "zeit": "2026-12-29T09:22:50Z",
    "von": "Chef",
@@ -70,18 +82,6 @@
    "zeit": "2026-12-28T04:58:05Z",
    "von": "Chef",
    "an": "Abnahme",
-   "text": "3 Pakete"
-  },
-  {
-   "zeit": "2026-12-28T04:58:05Z",
-   "von": "Entwickler",
-   "an": "Chef",
-   "text": "3 Pakete fertig"
-  },
-  {
-   "zeit": "2026-12-28T04:42:30Z",
-   "von": "Chef",
-   "an": "Entwickler",
    "text": "3 Pakete"
   }
  ],
