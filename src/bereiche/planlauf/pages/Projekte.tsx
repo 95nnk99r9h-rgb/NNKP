@@ -268,8 +268,8 @@ function NummerVergebenHinweis({ projectId, nummer }: { projectId: string; numme
   const gleiche = register.projekte.filter(
     (p) => p.id !== eigenes.id && p.nummer.trim().toLowerCase() === n && bereicheVon(p).length > 0,
   );
-  /** Steht unter „Projekte aus anderen Bereichen“ – überall archivierte und schon hier geführte nicht. */
-  const uebernehmbar = (p: RegisterProjekt) => !p.bereiche.planlauf && bereicheVon(p).some((b) => !p.bereiche[b.id]!.archiviert);
+  /** Steht unter „Projekte aus anderen Bereichen“ – dieselbe Bedingung wie `fremdeTreffer` (gemeinsam/ProjektBereiche.tsx). */
+  const uebernehmbar = (p: RegisterProjekt) => !p.bereiche.planlauf && !Object.values(p.bereiche).every((m) => m?.archiviert);
   const anderes = gleiche.find(uebernehmbar) ?? gleiche[0];
   if (!anderes) return null;
   const gefuehrtIn = bereicheVon(anderes)
