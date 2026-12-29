@@ -904,10 +904,10 @@ export function NeuerIndexSammelDialog({
  * und neu starten“ im Planlauf; die bisherigen enden als „neu gestartet“.
  * Jeder neue Lauf behält den Start des bisherigen, das Eingang Soll der
  * Einträge bleibt – auch ein zurückliegendes (der Dialog nennt, wie viele
- * Einträge ihren ersten Schritt dann sofort überfällig hätten) – und wo eigene
- * Anpassungen entfallen (`entfallendeAnpassungen`). Schritte für
- * einen einzelnen Lauf anpassen lässt sich nur im Planlauf selbst. Im Projekt
- * umbenannte Funktionen behalten je Lauf ihren heutigen Namen
+ * Einträge ihren ersten Schritt dann sofort überfällig hätten). Er nennt auch, bei
+ * welchen Einträgen eigene Anpassungen entfallen (`entfallendeAnpassungen`).
+ * Schritte für einen einzelnen Lauf anpassen lässt sich nur im Planlauf selbst. Im
+ * Projekt umbenannte Funktionen behalten je Lauf ihren heutigen Namen
  * (`vorlageMitProjektnamen`).
  */
 export function WorkflowAendernDialog({
@@ -972,7 +972,7 @@ export function WorkflowAendernDialog({
   ).length;
   /** Einträge, deren bisheriger Lauf Anpassungen hat, die der neue nicht mitbekommt – welche, nennt der Dialog im Planlauf. */
   const mitAnpassungen = vorschau.filter(
-    ({ run, steps }) => entfallendeAnpassungen(run.steps, steps, kontakte, data.templates).length > 0,
+    ({ run, steps }) => entfallendeAnpassungen(run, steps, kontakte, data.templates).length > 0,
   );
 
   const starten = () => {

@@ -1558,7 +1558,7 @@ function NeustartDialog({
   // Vorschau: wie viele Schritte übernommen würden
   const probe = laufSchritte();
   const uebernommen = uebernehmen ? probe.filter(istErledigt).length : 0;
-  const entfallend = entfallendeAnpassungen(run.steps, probe, kontakte, data.templates);
+  const entfallend = entfallendeAnpassungen(run, probe, kontakte, data.templates);
   // Geplantes Ende vorher und nachher: der Basisplan, den der Store beim Start festlegt (`planlaufNeuStarten`)
   // Beim Tippen des Jahres steht im Feld kurz „0002“ oder „0020“ – bis es vollständig ist, gibt es kein neues Ende
   const eingangUnfertig = eingangSoll.startsWith('0');
