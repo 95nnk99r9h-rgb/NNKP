@@ -1,17 +1,29 @@
 {
- "at": "2026-12-29T19:49:02Z",
+ "at": "2026-12-29T19:53:06Z",
  "runde": 22,
- "phase": "Testen",
- "stufe": 1,
+ "phase": "Prüfen",
+ "stufe": 2,
  "aktiv": [
   {
-   "name": "tester-planlaufmanager",
+   "name": "pruefer-befunde",
    "mit": "chef",
-   "tut": "Planlauf bearbeiten",
-   "seit": "2026-12-29T19:31:52Z"
+   "tut": "21 Punkte nachstellen",
+   "seit": "2026-12-29T19:53:06Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-29T19:53:06Z",
+   "von": "chef",
+   "an": "pruefer-befunde",
+   "text": "Befunde nachstellen"
+  },
+  {
+   "zeit": "2026-12-29T19:53:06Z",
+   "von": "tester-planlaufmanager",
+   "an": "chef",
+   "text": "10 Befunde"
+  },
   {
    "zeit": "2026-12-29T19:49:02Z",
    "von": "tester-projektleiter",
@@ -71,18 +83,6 @@
    "von": "entwickler",
    "an": "abnahme-nutzer",
    "text": "Neuer Build"
-  },
-  {
-   "zeit": "2026-12-29T16:25:12Z",
-   "von": "entwickler",
-   "an": "abnahme-code",
-   "text": "3 Commits"
-  },
-  {
-   "zeit": "2026-12-29T16:16:50Z",
-   "von": "chef",
-   "an": "entwickler",
-   "text": "Auftrag Runde 21"
   }
  ],
  "ergebnis": ""
