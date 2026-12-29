@@ -7,17 +7,26 @@
  * als“ bleibt erhalten, sofern nicht ausdrücklich der Name aus der Sicherung
  * gewählt wird); „Abgleichen und auswählen“ zeigt die Unterschiede und
  * übernimmt nur das Gewählte (components/Abgleich.tsx).
+ *
+ * Der Dialog nennt vorher, wann in Bestand und Sicherung zuletzt etwas geändert
+ * wurde (`letzteAenderung`, aus den Daten), welche Projekte entfallen und bei
+ * welchen Projekten Stammdaten und Personen auf dem gemeinsamen Stand des
+ * Projektregisters bleiben, weil auch ein anderer Bereich sie führt.
  */
+import { geteilteProjekte } from '../../../gemeinsam/abgleich';
 import { benutzerAendern } from '../../../gemeinsam/benutzer';
-import { useEffect, useRef, useState } from 'react';
-import { STANDARD_BEARBEITER, type AppData, type ISODate } from '../domain/types';
+import { BEREICH_TITEL, projektTitel, useRegister } from '../../../gemeinsam/register';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { kurzeListe, namenListe } from '../domain/abgleich';
+import { letzteAenderung } from '../domain/bestand';
+import { STANDARD_BEARBEITER, type AppData, type ISODate, type Project } from '../domain/types';
 import { exportiereDaten, rohdatenHerunterladen, rohkopieVorEinspielen, sicherungLesen } from '../store/storage';
 import { useStore } from '../store/store';
 import { useToast } from '../../../shared/toast';
 import { Callout, Modal } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
 import { toISO } from '../../../shared/dates';
-import { AbgleichDialog } from './Abgleich';
+import { AbgleichDialog, zeitText } from './Abgleich';
 
 /** Gelesene Sicherung samt Dateiname und Stand (Änderungsdatum der Datei). */
 export interface Sicherung {
@@ -73,6 +82,9 @@ export function SicherungWaehlen({ onGelesen }: { onGelesen: (sicherung: Sicheru
   );
 }
 
+/** Kennung derselben Fassung eines Projekts auf einem anderen Gerät: Projektnummer und Bezeichnung. */
+const projektSchluessel = (p: Project) => projektTitel(p).trim().toLowerCase();
+
 /**
  * Nach dem Lesen: nennt den Inhalt der Sicherung und bietet „Alles ersetzen“
  * (mit Rückfrage und dem Angebot, vorher zu sichern) oder „Abgleichen und
@@ -108,6 +120,21 @@ export function SicherungEinspielenDialog({
   const ohneBestand = ladeZustand !== 'ok';
   // Gilt nur, solange der gespeicherte Stand unlesbar bleibt (ein anderes Fenster kann ihn ersetzen)
   const kopieFehlt = ohneKopie && ohneBestand;
+
+  const register = useRegister();
+  const folgen = useMemo(() => {
+    const { daten } = sicherung;
+    const inSicherung = new Set(daten.projects.flatMap((p) => [p.id, projektSchluessel(p)]));
+    return {
+      zuletztBestand: letzteAenderung(data),
+      zuletztSicherung: letzteAenderung(daten),
+      entfallen: data.projects.filter((p) => !inSicherung.has(p.id) && !inSicherung.has(projektSchluessel(p))).map(projektTitel),
+      geteilt: geteilteProjekte('planlauf', register, daten.projects).map(
+        ({ projekt, bereiche }) => `„${projektTitel(projekt)}“ (${bereiche.map((b) => BEREICH_TITEL[b]).join(', ')})`,
+      ),
+    };
+  }, [sicherung, data, register]);
+  const bestandNeuer = !ohneBestand && folgen.zuletztBestand !== null && folgen.zuletztBestand > (folgen.zuletztSicherung ?? '');
 
   // Nach dem Hinweis steht der Fokus auf dem Herunterladen, nicht mehr auf dem Ersetzen
   useEffect(() => {
@@ -198,6 +225,10 @@ export function SicherungEinspielenDialog({
           )}{' '}
           und {anzahl(sicherung.daten.runs.length, 'Planlauf', 'Planläufe')}.
         </p>
+        <p>
+          Zuletzt geändert – Sicherung: {zeitText(folgen.zuletztSicherung)}
+          {ohneBestand ? '' : ` · jetziger Bestand: ${zeitText(folgen.zuletztBestand)}`}
+        </p>
         <div className="ab-wahl-liste">
           <div className="ab-wahl-option">
             <strong>Abgleichen und auswählen</strong>
@@ -207,6 +238,18 @@ export function SicherungEinspielenDialog({
           <div className="ab-wahl-option">
             <strong>Alles ersetzen</strong>
             Der gesamte jetzige Bestand in diesem Browser wird durch die Sicherung ersetzt.
+            {!ohneBestand && folgen.entfallen.length > 0 ? (
+              <div className="ab-wahl-folge">
+                {folgen.entfallen.length === 1 ? 'Dieses Projekt entfällt' : `Diese ${folgen.entfallen.length} Projekte entfallen`}:{' '}
+                {namenListe(folgen.entfallen)}.
+              </div>
+            ) : null}
+            {!neuereFassung && folgen.geteilt.length > 0 ? (
+              <div className="ab-wahl-folge">
+                Auch in anderen Bereichen geführt: {kurzeListe(folgen.geteilt)}. Stammdaten und Personen bleiben bei{' '}
+                {folgen.geteilt.length === 1 ? 'diesem Projekt' : 'diesen Projekten'} auf dem gemeinsamen Stand.
+              </div>
+            ) : null}
           </div>
         </div>
         {neuereFassung ? (
@@ -227,6 +270,7 @@ export function SicherungEinspielenDialog({
           </Callout>
         ) : (
           <Callout ton="warn" icon="!">
+            {bestandNeuer ? 'Der jetzige Bestand ist neuer als die Sicherung. ' : ''}
             „Alles ersetzen“ lässt sich nicht rückgängig machen – wer den jetzigen Bestand noch braucht, sichert ihn vorher.
           </Callout>
         )}

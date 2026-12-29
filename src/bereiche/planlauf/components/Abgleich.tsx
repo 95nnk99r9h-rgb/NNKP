@@ -50,7 +50,7 @@ const ZUSTAND_FARBE: Record<AbgleichElement['zustand'], string> = {
 };
 
 /** Zeitpunkt für „zuletzt geändert“ – ohne Angabe „unbekannt“. */
-function zeitText(iso: string | null): string {
+export function zeitText(iso: string | null): string {
   if (!iso) return 'unbekannt';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return 'unbekannt';

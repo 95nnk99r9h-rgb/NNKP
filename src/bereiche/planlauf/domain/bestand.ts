@@ -242,6 +242,25 @@ export function geaendertAmSetzen(alt: AppData, neu: AppData, zeitpunkt: string)
   return { ...neu, projects, documents, contacts, roles, templates };
 }
 
+/**
+ * Zeitpunkt der jüngsten Änderung in einem Bestand – aus den Angaben an seinen
+ * Objekten, den Änderungsprotokollen, den vorbereiteten E-Mails und den
+ * Löschvermerken; null, wenn nichts einen Zeitpunkt trägt.
+ */
+export function letzteAenderung(d: AppData): string | null {
+  let juengste: string | null = null;
+  const pruefen = (wert: string | null | undefined) => {
+    if (wert && (juengste === null || wert > juengste)) juengste = wert;
+  };
+  for (const liste of [d.projects, d.documents, d.contacts, d.roles, d.templates]) for (const x of liste) pruefen(x.geaendertAm);
+  for (const r of d.runs) {
+    r.protokoll.forEach((p) => pruefen(p.zeitpunkt));
+    r.steps.forEach((s) => s.erinnerungen.forEach((e) => pruefen(e.zeitpunkt)));
+  }
+  d.geloescht.forEach((g) => pruefen(g.am));
+  return juengste;
+}
+
 /* ------------------------------------------------------------------ */
 /* Löschen mit Vermerk                                                 */
 /* ------------------------------------------------------------------ */

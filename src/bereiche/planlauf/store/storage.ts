@@ -53,7 +53,7 @@ import { workflowStandWert } from '../domain/pflichtenheft';
 import { artAus, umbenannt } from '../../../gemeinsam/funktionskatalog';
 import { eintraegeLesen } from '../domain/plancodierung';
 import { GEWERKE_BIS_FASSUNG6, UEBERGREIFEND_BIS_FASSUNG6, funktionenAufKatalogUmstellen } from './katalogUmstellung';
-import { formatDate, today } from '../../../shared/dates';
+import { formatDate, today, toISO } from '../../../shared/dates';
 import { nachRaeumenSpeichern, rohkopieVorEinspielen as rohkopieAnlegen, speicherVoll, type RohkopieErgebnis } from '../../../shared/speicher';
 
 /** Frühere Bezeichnung der eigenen Rolle. */
@@ -1609,8 +1609,11 @@ function herunterladen(text: string, dateiname: string): void {
   URL.revokeObjectURL(url);
 }
 
+/** Lädt den Bestand als Sicherung herunter – mit Tag und Uhrzeit im Namen, damit mehrere eines Tages zu unterscheiden sind. */
 export function exportiereDaten(daten: AppData): void {
-  herunterladen(JSON.stringify(daten, null, 2), `planlauf-export-${today()}.json`);
+  const jetzt = new Date();
+  const uhrzeit = [jetzt.getHours(), jetzt.getMinutes()].map((n) => String(n).padStart(2, '0')).join('-');
+  herunterladen(JSON.stringify(daten, null, 2), `planlauf-export-${toISO(jetzt)}_${uhrzeit}.json`);
 }
 
 /**

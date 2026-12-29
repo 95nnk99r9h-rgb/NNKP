@@ -397,12 +397,15 @@ const eintragName = (d: Pick<PlanDocument, 'kind' | 'nummer' | 'titel'>) =>
 
 const anzahl = (n: number, eins: string, mehr: string) => `${n} ${n === 1 ? eins : mehr}`;
 
-/** „„A“, „B“ und 3 weitere“. */
-function namenListe(namen: string[], hoechstens = 4): string {
-  const gezeigt = namen.length > hoechstens + 1 ? namen.slice(0, hoechstens) : namen;
-  const rest = namen.length - gezeigt.length;
-  return `${gezeigt.map((n) => `„${n}“`).join(', ')}${rest ? ` und ${rest} weitere` : ''}`;
+/** „A, B und 3 weitere“. */
+export function kurzeListe(texte: string[], hoechstens = 4): string {
+  const gezeigt = texte.length > hoechstens + 1 ? texte.slice(0, hoechstens) : texte;
+  const rest = texte.length - gezeigt.length;
+  return `${gezeigt.join(', ')}${rest ? ` und ${rest} weitere` : ''}`;
 }
+
+/** „„A“, „B“ und 3 weitere“. */
+export const namenListe = (namen: string[], hoechstens = 4): string => kurzeListe(namen.map((n) => `„${n}“`), hoechstens);
 
 /** Ein Feldwert in einer Zeile: Datum TT.MM.JJJJ, Umbrüche als Komma, Langes gekürzt, leer als „–“. */
 function wertText(wert: unknown): string {
