@@ -1,23 +1,23 @@
 {
- "at": "2026-12-29T19:17:05Z",
+ "at": "2026-12-29T19:25:47Z",
  "runde": 21,
- "phase": "Nachbessern",
- "stufe": 4,
+ "phase": "Mergen",
+ "stufe": 5,
  "aktiv": [
   {
-   "name": "entwickler",
-   "mit": "abnahme-code",
-   "tut": "Bessert Nr. 169 nach",
-   "seit": "2026-12-29T19:17:05Z"
-  },
-  {
-   "name": "abnahme-nutzer",
-   "mit": "entwickler",
-   "tut": "Im Browser prüfen",
-   "seit": "2026-12-29T16:25:12Z"
+   "name": "chef",
+   "mit": "GitHub",
+   "tut": "Prüfung und Merge",
+   "seit": "2026-12-29T19:25:47Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-29T19:25:47Z",
+   "von": "abnahme-nutzer",
+   "an": "chef",
+   "text": "Alle drei gut"
+  },
   {
    "zeit": "2026-12-29T19:17:05Z",
    "von": "abnahme-code",
@@ -83,12 +83,6 @@
    "von": "Einstufer",
    "an": "Chef",
    "text": "18 Pakete bewertet"
-  },
-  {
-   "zeit": "2026-12-29T15:19:49Z",
-   "von": "Prüfer",
-   "an": "Chef",
-   "text": "Befunde nachgestellt"
   }
  ],
  "ergebnis": ""
