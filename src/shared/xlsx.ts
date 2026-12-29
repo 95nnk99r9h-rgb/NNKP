@@ -43,7 +43,10 @@ export interface Stil {
 
 export interface FormatierteZelle {
   wert: string | number | null | undefined;
-  /** Der Wert ist ein Datum JJJJ-MM-TT – er wird als Excel-Datum (TT.MM.JJJJ) abgelegt. */
+  /**
+   * Der Wert ist ein Datum JJJJ-MM-TT – er wird als Excel-Datum abgelegt, angezeigt als
+   * TT.MM.JJJJ oder im `zahlenformat` des Stils (etwa mit einem Zusatz hinter dem Tag).
+   */
   datum?: boolean;
   /**
    * Formel ohne führendes „=“, etwa „SUM(D6:D9)“. `wert` ist ihr vorab
@@ -364,7 +367,7 @@ class Formate {
         )
       : 0;
     const rahmen = stil.rahmen ? 1 : 0;
-    const zahl = datum ? 164 : stil.zahlenformat ? this.zahlenformat(stil.zahlenformat) : 0;
+    const zahl = stil.zahlenformat ? this.zahlenformat(stil.zahlenformat) : datum ? 164 : 0;
     // Ohne die neuen Angaben entstehen dieselben Formate wie zuvor (zentriert bzw. Datum linksbündig).
     const waagerecht = stil.zentriert ? 'center' : stil.rechts ? 'right' : datum ? 'left' : '';
     const senkrecht = stil.oben ? 'top' : stil.zentriert ? 'center' : '';
