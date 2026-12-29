@@ -1,17 +1,16 @@
 {
- "at": "2026-12-29T15:59:48Z",
+ "at": "2026-12-29T16:01:50Z",
  "runde": 20,
- "phase": "Merge",
- "stufe": 5,
- "aktiv": [
-  {
-   "name": "Chef",
-   "mit": "GitHub",
-   "tut": "wartet auf Prüfung",
-   "seit": "2026-12-29T15:59:48Z"
-  }
- ],
+ "phase": "Fertig",
+ "stufe": 0,
+ "aktiv": [],
  "zuletzt": [
+  {
+   "zeit": "2026-12-29T16:01:50Z",
+   "von": "Chef",
+   "an": "GitHub",
+   "text": "Runde 20 online"
+  },
   {
    "zeit": "2026-12-29T15:59:48Z",
    "von": "Abnahme Nutzer",
@@ -77,13 +76,7 @@
    "von": "Chef",
    "an": "Tester",
    "text": "Runde 20 gestartet"
-  },
-  {
-   "zeit": "2026-12-29T14:51:39Z",
-   "von": "Chef",
-   "an": "GitHub",
-   "text": "Runde 19 ist online"
   }
  ],
- "ergebnis": ""
+ "ergebnis": "R20: Personen, Projekte online"
 }
