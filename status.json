@@ -1,23 +1,23 @@
 {
- "at": "2026-12-29T11:13:44Z",
+ "at": "2026-12-29T11:27:39Z",
  "runde": 18,
- "phase": "Umsetzen",
- "stufe": 3,
+ "phase": "Abnehmen",
+ "stufe": 4,
  "aktiv": [
   {
-   "name": "Chef",
-   "mit": "Entwickler",
-   "tut": "steuert Runde 18",
-   "seit": "2026-12-29T11:13:44Z"
-  },
-  {
-   "name": "Entwickler",
+   "name": "Abnahme",
    "mit": "Chef",
-   "tut": "Alles ersetzen",
-   "seit": "2026-12-29T11:13:44Z"
+   "tut": "Code und Browser",
+   "seit": "2026-12-29T11:27:39Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-29T11:27:39Z",
+   "von": "Chef",
+   "an": "Abnahme",
+   "text": "Runde 18 zur Prüfung"
+  },
   {
    "zeit": "2026-12-29T11:13:44Z",
    "von": "Chef",
@@ -83,13 +83,7 @@
    "von": "Chef",
    "an": "Entwickler schwer",
    "text": "Paket 144"
-  },
-  {
-   "zeit": "2026-12-29T09:48:34Z",
-   "von": "Entwickler",
-   "an": "Chef",
-   "text": "PDF fertig"
   }
  ],
- "ergebnis": "R17: Abgleich, PDF online"
+ "ergebnis": ""
 }
