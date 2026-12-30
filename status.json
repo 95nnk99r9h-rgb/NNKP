@@ -1,17 +1,23 @@
 {
- "at": "2026-12-30T01:28:15Z",
- "runde": 23,
- "phase": "Fertig",
- "stufe": 5,
+ "at": "2026-12-30T01:32:00Z",
+ "runde": 24,
+ "phase": "Umsetzen",
+ "stufe": 3,
  "aktiv": [
   {
-   "name": "Chef",
-   "mit": "",
-   "tut": "Runde 23 online",
-   "seit": "2026-12-30T01:28:15Z"
+   "name": "Entwickler",
+   "mit": "Chef",
+   "tut": "Nr. 192, 189 und 191",
+   "seit": "2026-12-30T01:32:00Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-30T01:32:00Z",
+   "von": "Chef",
+   "an": "Entwickler",
+   "text": "Runde 24 begonnen"
+  },
   {
    "zeit": "2026-12-30T01:28:15Z",
    "von": "Chef",
@@ -77,13 +83,7 @@
    "von": "chef",
    "an": "entwickler-schwer",
    "text": "Runde 23 beginnt"
-  },
-  {
-   "zeit": "2026-12-29T20:50:13Z",
-   "von": "chef",
-   "an": "alle",
-   "text": "Runde 22 ist online"
   }
  ],
- "ergebnis": "2 Verbesserungen online"
+ "ergebnis": ""
 }
