@@ -3,6 +3,23 @@
 Neueste Runde oben. Je Runde: Datum, Schwerpunkt, Befunde (gemeldet / bestätigt), umgesetzte Punkte
 mit den Noten der beiden Abnahmen, Zurückgenommenes mit Grund, Pull Request.
 
+## Runde 24 – 30.12.2026
+
+**Schwerpunkt:** „Aktueller Stand“ und neuer Index. Keine neuen Tests – umgesetzt sind vier Punkte aus Runde 22 und 23.
+
+| Umgesetzt | Code | Nutzer |
+| --- | --- | --- |
+| „Aktueller Stand“ nennt eine Antwort, die zu Nacharbeit führt („BVB-Freigabe: Nein“) – in Planlaufliste, Kurz- und Langfassung | 4 | 4 |
+| „Aktueller Stand“ bei Ablehnung und erneuter Vorlage am selben Tag: „Erneute Vorlage von Planer“ statt „Eingang PLM“ | 5 | 4 |
+| Abgelöster Lauf eines Planverzeichnisses: Index und Lauf der Pläne sind als heutiger Stand gekennzeichnet, dazu steht dort, welche Pläne zur damaligen Ausgabe gehörten | 5 | 4 |
+| Neuer Index: Derselbe Index in anderer Schreibweise („b“ statt „B“) startet keinen neuen Planlauf mehr, im Eintragsdialog gilt er als Berichtigung; ein niedrigerer bekommt einen Hinweis, das Feld ein passendes Beispiel | 5 | 5 |
+
+**Nachgebessert:** „Aktueller Stand“ zweimal (zuerst Code 3, dann noch einmal 3, beide sperrend): Nach einem übersprungenen
+Schritt stand ein Schritt aus dem Durchlauf vor der Ablehnung dort, in sehr seltenen Fällen auch ein „Nein“, das längst durch
+ein „Ja“ überholt war.
+
+**Zurückgenommen:** nichts. **Offen:** Backlog Nr. 209 bis 212 neu.
+
 ## Runde 23 – 30.12.2026
 
 **Schwerpunkt:** erneute Bearbeitung nach dem Blockende. Keine neuen Tests – umgesetzt sind zwei Punkte aus Runde 22.

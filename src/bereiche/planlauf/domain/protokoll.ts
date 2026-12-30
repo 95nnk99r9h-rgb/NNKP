@@ -419,6 +419,9 @@ export interface AusgabePlan {
   eigenerLauf: boolean;
 }
 
+/** Anfang des Vermerks zu den Plänen einer Ausgabe – an ihm erkennt ihn `ausgabeVermerkVon`. */
+const AUSGABE_ANFANG = 'Zur Ausgabe ';
+
 /**
  * Vermerk im bisherigen Planlauf eines gebündelten Planverzeichnisses, wenn
  * es eine neue Ausgabe erhält (`neuerIndexStarten`): welche Pläne mit welchem
@@ -438,7 +441,15 @@ export function ausgabeVermerk(bisherAusgabe: string, neueAusgabe: string, plaen
           .map((p) => `${p.name} ${p.bisher.trim() || 'ohne'} → ${p.neu.trim() || 'ohne'}`)
           .join(', ')}`
       : `mit Ausgabe ${neueAusgabe || '–'} behalten die Pläne ihren Index`;
-  return `Zur Ausgabe ${bisherAusgabe.trim() || '–'} gehörten: ${liste} – ${danach}`;
+  return `${AUSGABE_ANFANG}${bisherAusgabe.trim() || '–'} gehörten: ${liste} – ${danach}`;
+}
+
+/**
+ * Der Vermerk eines Verzeichnislaufs, an dessen Stelle eine neue Ausgabe trat – der einzige
+ * Beleg dafür, welche Pläne mit welchem Index in ihm liefen. Null ohne neue Ausgabe.
+ */
+export function ausgabeVermerkVon(run: Pick<PlanRun, 'protokoll'>): string | null {
+  return (run.protokoll ?? []).filter((e) => e.stepId === null && e.text.startsWith(AUSGABE_ANFANG)).at(-1)?.text ?? null;
 }
 
 /**

@@ -20,9 +20,10 @@ import {
   verlaufDerKette,
   type Ampel,
 } from './engine';
-import { istErledigt, type Verlauf } from './ablauf';
+import { istErledigt, massgeblicheAntwort, zielVon, type Verlauf } from './ablauf';
 import { vorlaufVon, type Vorlauf } from './zaehlweise';
 import {
+  INDEX_LABEL,
   RUN_STATUS_LABEL,
   hatEigenenPlanlauf,
   istAktuellerLauf,
@@ -35,6 +36,7 @@ import {
   type Project,
   type RunStatus,
   type RunStep,
+  type SchrittDurchlauf,
 } from './types';
 
 /** Farbton einer Statusangabe – entspricht den Badges der Oberfläche. */
@@ -110,21 +112,41 @@ export function paketVon(documents: PlanDocument[], doc: PlanDocument | undefine
  * Historie. Er zählt trotzdem, wenn er bis zum Wiedereingang eines anstehenden
  * Schritts erledigt wurde – nicht aber, was eine erneute Bearbeitung
  * zurücksetzte (siehe wiedereingangsStand).
+ * Endete der Schritt mit einer Nacharbeit-Antwort, steht sie dabei
+ * („BVB-Freigabe: Nein“) – sonst läse sich eine Ablehnung wie eine Freigabe.
  */
 export function letzterAbgeschlossenerSchritt(run: PlanRun | undefined): LaufStand | undefined {
   if (!run) return undefined;
   const verlauf = verlaufDerKette(run.steps);
-  return wiedereingangsStand(run, verlauf.schritte, standAufDemWeg(verlauf.abschnitte));
+  const stand = standAufDemWeg(verlauf.abschnitte);
+  return wiedereingangsStand(run, verlauf.schritte, stand) ?? (stand && standVonSchritt(stand));
 }
 
-/** Aktueller Stand eines Laufs: Bezeichnung und Ist des zuletzt erledigten Schritts. */
+/** Aktueller Stand eines Laufs: der zuletzt erledigte Schritt in Worten und sein Ist. */
 export interface LaufStand {
-  name: string;
+  /** Bezeichnung des Schritts, nach einer Nacharbeit-Antwort mit ihr (standText). */
+  text: string;
   istDatum: string | null;
 }
 
+/** „BVB-Freigabe“ bzw. mit der Antwort, die in Nacharbeit führte, „BVB-Freigabe: Nein“. */
+const standText = (name: string, nacharbeitAntwort: string | null | undefined): string =>
+  nacharbeitAntwort ? `${name}: ${nacharbeitAntwort}` : name;
+
+/** Stand aus einem erledigten Schritt des laufenden Durchlaufs. */
+function standVonSchritt(s: RunStep): LaufStand {
+  const antwort = s.typ === 'entscheidung' ? massgeblicheAntwort(s) : undefined;
+  return { text: standText(s.name, antwort?.nacharbeit ? antwort.text : null), istDatum: s.istDatum };
+}
+
+/** Stand aus einem früheren Durchlauf – die Antwort steht nur noch im Historieneintrag. */
+const standVonDurchlauf = (h: SchrittDurchlauf): LaufStand => ({
+  text: standText(h.name, h.antwortNacharbeit ? h.antwort : null),
+  istDatum: h.ist,
+});
+
 /** Später erledigter von zwei Schritten (nach Ist). */
-const spaeter = <T extends LaufStand>(a: T | undefined, b: T) => (!a || (b.istDatum ?? '') >= (a.istDatum ?? '') ? b : a);
+const spaeter = <T extends Pick<LaufStand, 'istDatum'>>(a: T | undefined, b: T) => (!a || (b.istDatum ?? '') >= (a.istDatum ?? '') ? b : a);
 
 /** Wann ein Schritt zuletzt durch einen Rücksprung zurückgesetzt wurde (Zeitstempel). */
 const letzterRuecksprung = (s: RunStep): string | undefined =>
@@ -137,17 +159,23 @@ const letzterRuecksprung = (s: RunStep): string | undefined =>
  * eines zurückgesetzten Schritts. Eine erneute Bearbeitung („Wieder öffnen“)
  * zählt nicht: Was sie zurücksetzt, liegt hinter dem wieder geöffneten Schritt.
  * Er hat dann nur die Rücksprünge vor sich, die ihn selbst zurückgesetzt hatten.
+ * Am selben Tag gilt der Auslöser, soweit er sich belegen lässt (ausloeserDesRuecksprungs);
+ * sonst entscheidet das Ist – nie ein Durchlauf, der vor dem bisherigen Stand endete (seine Antwort
+ * wäre überholt). Undefined: Es bleibt beim bisherigen Stand.
  */
-function wiedereingangsStand(run: PlanRun, aufDemWeg: RunStep[], stand: LaufStand | undefined): LaufStand | undefined {
-  if (run.status !== 'laufend') return stand;
+function wiedereingangsStand(run: PlanRun, aufDemWeg: RunStep[], stand: RunStep | undefined): LaufStand | undefined {
+  if (run.status !== 'laufend') return undefined;
   const wieder = aktuelleSchritte(run).filter((s) => (s.durchlauf ?? 1) > 1 && s.eingangIst && letzterRuecksprung(s));
   const eingang = wieder
     .map((s) => s.eingangIst as string)
     .sort()
     .pop();
-  if (!eingang || (stand?.istDatum && stand.istDatum >= eingang)) return stand;
+  if (!eingang || (stand?.istDatum && stand.istDatum > eingang)) return undefined;
   // Ein Rücksprung, der keinen der anstehenden Schritte zurücksetzte, führte zu einem Schritt dahinter
   const bis = wieder.map((s) => letzterRuecksprung(s) as string).sort().pop() as string;
+  const belegt = ausloeserDesRuecksprungs(run, wieder, bis);
+  if (belegt?.istDatum === eingang) return belegt;
+  if (stand?.istDatum === eingang) return undefined;
   const weg = new Set(aufDemWeg.map((s) => s.id));
   const passt = (ist: string | null): ist is string =>
     Boolean(ist) && (ist as string) <= eingang && (!stand?.istDatum || (ist as string) >= stand.istDatum);
@@ -155,11 +183,32 @@ function wiedereingangsStand(run: PlanRun, aufDemWeg: RunStep[], stand: LaufStan
   for (const s of run.steps) {
     for (const h of s.historie ?? []) {
       if (h.grund !== 'ruecksprung' || h.beendetAm > bis) continue;
-      if (h.status === 'erledigt' && passt(h.ist)) ausloeser = spaeter(ausloeser, { name: h.name, istDatum: h.ist });
+      // Endete der Durchlauf, bevor der bisherige Stand erledigt wurde, ist er der ältere
+      if (stand && h.beendetAm <= (stand.abschlussInfo?.zeitpunkt ?? '')) continue;
+      if (h.status === 'erledigt' && passt(h.ist)) ausloeser = spaeter(ausloeser, standVonDurchlauf(h));
     }
-    if (!weg.has(s.id) && s.status === 'erledigt' && passt(s.istDatum)) ausloeser = spaeter(ausloeser, s);
+    if (!weg.has(s.id) && s.status === 'erledigt' && passt(s.istDatum)) ausloeser = spaeter(ausloeser, standVonSchritt(s));
   }
-  return ausloeser ?? stand;
+  return ausloeser;
+}
+
+/**
+ * Der Schritt, der den Rücksprung zum Zeitpunkt `bis` auslöste – nur unmittelbar danach,
+ * solange seither nichts erledigt oder übersprungen wurde (abschlussInfo.zeitpunkt): Nur dann
+ * stehen genau die Schritte an, zu denen er führte. Aus einem parallelen Block hinaus löst ihn
+ * erst der letzte Zweig aus, nicht die Entscheidung – dort zählt nur ein Rücksprung im Block.
+ * Undefined, wenn es sich nicht belegen lässt oder der Auslöser übersprungen wurde.
+ */
+function ausloeserDesRuecksprungs(run: PlanRun, wieder: RunStep[], bis: string): LaufStand | undefined {
+  if (run.steps.some((s) => istErledigt(s) && (s.abschlussInfo?.zeitpunkt ?? bis) >= bis)) return undefined;
+  for (const s of run.steps) {
+    const h = (s.historie ?? []).at(-1);
+    if (!h || h.grund !== 'ruecksprung' || h.beendetAm !== bis || h.status !== 'erledigt') continue;
+    const zielId = zielVon(s, (x) => x.antworten.find((a) => a.text === h.antwort));
+    const ziel = wieder.find((w) => w.id === zielId);
+    if (ziel && (!s.parallel || s.parallel.block === ziel.parallel?.block)) return standVonDurchlauf(h);
+  }
+  return undefined;
 }
 
 /** Der zuletzt erledigte Schritt auf dem Weg vor dem ersten offenen. */
@@ -287,6 +336,18 @@ export function mitlaufendePlaene(documents: PlanDocument[], verzeichnisId: ID):
     (d) => d.kind === 'plan' && d.parentId === verzeichnisId && !hatEigenenPlanlauf(d, documents),
   );
 }
+
+/**
+ * Plan unter einem nicht mehr aktuellen Verzeichnislauf (neue Ausgabe, abgebrochen): Der Eintrag
+ * kennt nur den heutigen Index, und mit läuft der Plan allenfalls im aktuellen Lauf – beides so
+ * gekennzeichnet, für Planlaufliste und Planlauf dieselben Worte.
+ */
+export const indexHeute = (plan: Pick<PlanDocument, 'index'>): string =>
+  `heute ${plan.index ? `${INDEX_LABEL.plan} ${plan.index}` : 'ohne Index'}`;
+
+/** Wo dieser Plan heute mitläuft – `verzeichnisLaeuft`: Das Verzeichnis hat einen aktuellen Lauf. */
+export const mitlaufHeute = (verzeichnisLaeuft: boolean): string =>
+  verzeichnisLaeuft ? 'läuft im aktuellen Planlauf mit' : 'kein aktueller Planlauf';
 
 /**
  * Mitlaufende Pläne je Planverzeichnis (wie mitlaufendePlaene), in einem Zug

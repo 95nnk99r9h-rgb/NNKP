@@ -44,7 +44,9 @@ import {
   knotenBilden,
   laufAmpel,
   laufFortschritt,
+  indexHeute,
   letzterAbgeschlossenerSchritt,
+  mitlaufHeute,
   paketStand as paketStandVon,
   paketVon as paketVonIn,
   statusWert,
@@ -535,7 +537,7 @@ export function PlanlaufListe({
     const pct = laufFortschritt(data, run);
     const kontakt = data.contacts.find((c) => c.id === step?.contactId);
     // Aktueller Stand: der zuletzt erledigte Schritt des Verlaufs (übersprungene zählen nicht),
-    // nach einem Rücksprung der Schritt, der den Wiedereingang auslöste
+    // nach einem Rücksprung der Schritt, der den Wiedereingang auslöste – mit der Antwort, die in Nacharbeit führte
     const stand = letzterAbgeschlossenerSchritt(run);
     // Pläne eines gebündelten Verzeichnisses stehen aufklappbar darunter –
     // mitlaufend oder, wenn herausgelöst, mit eigenem Stand.
@@ -618,7 +620,7 @@ export function PlanlaufListe({
             <td className="small">
               {stand ? (
                 <>
-                  <div>{stand.name}</div>
+                  <div>{stand.text}</div>
                   <span className="tertiary small">{stand.istDatum ? formatDate(stand.istDatum) : 'ohne Datum'}</span>
                 </>
               ) : (
@@ -727,15 +729,19 @@ export function PlanlaufListe({
                   <span style={{ minWidth: 0 }}>
                     <span className="num">
                       {plan.nummer}
-                      {plan.index ? ` · ${INDEX_LABEL[plan.kind]} ${plan.index}` : ''}
+                      {abgebrochen ? ' ·' : plan.index ? ` · ${INDEX_LABEL[plan.kind]} ${plan.index}` : ''}
                     </span>
+                    {/* Eigene Spanne: bricht bei wenig Platz um, statt die Spalte für alle Zeilen zu verbreitern */}
+                    {abgebrochen ? <> <span className="num">{indexHeute(plan)}</span></> : null}
                     <div className="small">{getroffen ? <strong>{plan.titel}</strong> : plan.titel}</div>
                   </span>
                 </span>
               </td>
               <td className="small muted">{plan.gewerk || '–'}</td>
               <td className="small tertiary" colSpan={3}>
-                läuft im Planlauf des Verzeichnisses mit
+                {abgebrochen
+                  ? mitlaufHeute(data.runs.some((r) => r.documentId === doc?.id && istAktuellerLauf(r)))
+                  : 'läuft im Planlauf des Verzeichnisses mit'}
               </td>
               <td className="col-optional" />
               <td />

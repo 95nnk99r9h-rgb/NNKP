@@ -72,6 +72,8 @@ import {
 import { ENTFAELLT_ABGEBROCHEN, sollNachAbbruch } from '../../domain/export';
 import { basisplanFestlegen } from '../../domain/simulation';
 import { entfallendeAnpassungen } from '../../domain/neustart';
+import { indexHeute, mitlaufHeute } from '../../domain/uebersicht';
+import { ausgabeVermerkVon } from '../../domain/protokoll';
 import { freigabeVon, hatFreigabeschritt, terminnachweis } from '../../domain/nachweis';
 import {
   abweichungVomSoll,
@@ -249,7 +251,6 @@ export function PlanlaufDetail({
   const [berichtStepId, setBerichtStepId] = useState<ID | null>(null);
   const [aufgeklappt, setAufgeklappt] = useState<string[]>([]);
   const [durchlaeufeOffen, setDurchlaeufeOffen] = useState<string[]>([]);
-  /** Karte „Prozessschritte“: der Ablauf oder alle Ausführungen in zeitlicher Folge. */
   /** Die Pläne eines Verzeichnisses sind zunächst zugeklappt. */
   const [plaeneOffen, setPlaeneOffen] = useState(false);
   const [nachtrag, setNachtrag] = useState<
@@ -265,6 +266,13 @@ export function PlanlaufDetail({
   /** Pläne, die selbst laufen sollen (hatEigenenPlanlauf), aber keinen aktuellen Lauf haben – wie in der Planliste. */
   const nichtGestartet = plaene.filter((p) => hatEigenenPlanlauf(p, data.documents) && !eigenerLaufVon(p.id)).length;
   const ohneEigenenLauf = plaene.filter((p) => !eigenerLaufVon(p.id));
+  /**
+   * Ein nicht mehr aktueller Lauf (neue Ausgabe, abgebrochen): Index und Lauf der Pläne sind die von
+   * heute und so gekennzeichnet – was damals galt, belegt allein der Vermerk im Protokoll.
+   */
+  const plaeneHeute = !istAktuellerLauf(run);
+  const ausgabeVermerk = plaeneHeute ? ausgabeVermerkVon(run) : null;
+  const verzeichnisLaeuft = doc !== undefined && eigenerLaufVon(doc.id) !== undefined;
   /** Nur ein laufender, gebündelter Verzeichnislauf lässt sich herauslösen bzw. aufteilen. */
   const nachtraeglich = doc?.kind === 'verzeichnis' && verzeichnisGebuendelt(doc) && run.status === 'laufend';
   /** Pläne mit eigenem Lauf lassen sich wieder bündeln – auch nach dem Aufteilen. */
@@ -1012,11 +1020,13 @@ export function PlanlaufDetail({
         <Card>
           <CardHeader
             titel="Pläne dieses Verzeichnisses"
-            sub={`${
+            sub={`${plaeneHeute ? 'Heute ' : ''}${
               verzeichnisGebuendelt(doc)
                 ? `${plaene.length} ${plaene.length === 1 ? 'Plan' : 'Pläne'} · ${mitlaufend.length} ${
-                    mitlaufend.length === 1 ? 'läuft' : 'laufen'
-                  } in diesem Planlauf mit · ${plaene.length - mitlaufend.length - nichtGestartet} mit eigenem Lauf`
+                    plaeneHeute && !verzeichnisLaeuft
+                      ? 'ohne aktuellen Planlauf'
+                      : `${mitlaufend.length === 1 ? 'läuft' : 'laufen'} ${plaeneHeute ? 'im aktuellen' : 'in diesem'} Planlauf mit`
+                  } · ${plaene.length - mitlaufend.length - nichtGestartet} mit eigenem Lauf`
                 : `${plaene.length} ${plaene.length === 1 ? 'Plan' : 'Pläne'} · jeder mit eigenem Planlauf`
             }${nichtGestartet > 0 ? ` · ${nichtGestartet} nicht gestartet` : ''}`}
             actions={
@@ -1045,6 +1055,9 @@ export function PlanlaufDetail({
               </span>
             }
           />
+          {plaeneOffen && ausgabeVermerk ? (
+            <p className="card-pad small muted [overflow-wrap:anywhere]">{ausgabeVermerk}.</p>
+          ) : null}
           {plaeneOffen
             ? plaene.map((plan) => {
                 const eigener = eigenerLaufVon(plan.id);
@@ -1054,7 +1067,11 @@ export function PlanlaufDetail({
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <span className="num">
                         {plan.nummer}
-                        {plan.index ? ` · ${INDEX_LABEL.plan} ${plan.index}` : ''}
+                        {plaeneHeute
+                          ? ` · ${indexHeute(plan)}`
+                          : plan.index
+                            ? ` · ${INDEX_LABEL.plan} ${plan.index}`
+                            : ''}
                       </span>
                       <div>
                         <strong>{plan.titel}</strong>
@@ -1075,7 +1092,9 @@ export function PlanlaufDetail({
                       <span className="small tertiary">nicht gestartet</span>
                     ) : (
                       <>
-                        <span className="small tertiary">läuft mit</span>
+                        <span className="small tertiary">
+                          {plaeneHeute ? mitlaufHeute(verzeichnisLaeuft) : 'läuft mit'}
+                        </span>
                         {nachtraeglich ? (
                           <button
                             type="button"
