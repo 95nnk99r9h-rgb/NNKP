@@ -265,7 +265,7 @@ interface ZeilenWerte {
   titel: string;
   zusatz: string;
   gewerk: string;
-  stand: { name: string; datum: string } | null;
+  stand: { text: string; datum: string } | null;
   /** Anstehende Schritte – der führende (frühestes Soll) zuerst, in parallelen Zweigen mehrere. */
   schritte: { name: string; soll: string; frist: string; funktion: string; person: string }[];
   pct: number | null;
@@ -396,7 +396,7 @@ function zeilenWerte(
     titel: doc?.titel ?? run.name,
     zusatz: plaene > 0 ? `${plaene} ${plaene === 1 ? 'Plan' : 'Pläne'}` : '',
     gewerk: doc?.gewerk ?? '',
-    stand: abgebrochen || !stand ? null : { name: stand.name, datum: stand.istDatum ? formatDate(stand.istDatum) : '' },
+    stand: abgebrochen || !stand ? null : { text: stand.text, datum: stand.istDatum ? formatDate(stand.istDatum) : '' },
     schritte: schritte.map((step) => ({
       name: step.name,
       soll: step.sollDatum ? formatDate(step.sollDatum) : '',
@@ -519,7 +519,7 @@ export function kurzBlatt(data: AppData, project: Project, auswahl?: Set<ID>, te
         naechster = abbruchHinweis(run, doc?.kind ?? 'plan');
       } else {
         const fertig = letzterAbgeschlossenerSchritt(run);
-        stand = fertig?.name ?? '';
+        stand = fertig?.text ?? '';
         datum = fertig?.istDatum ?? null;
         // Alle anstehenden Schritte; die Frist ist die früheste, gefärbt nach dem dringlichsten
         const schritte = zeile.eintrag.schritte;
@@ -555,7 +555,8 @@ export function kurzBlatt(data: AppData, project: Project, auswahl?: Set<ID>, te
         zelle(index),
         zelle(doc?.titel ?? run.name),
         zelle(doc?.gewerk),
-        zelle(stand),
+        // Umbruch: Die Antwort steht am Ende – abgeschnitten läse sich eine Ablehnung wie eine Freigabe
+        zelle(stand, { ...grund, umbruch: true }),
         zelle(datum, grund, true),
         zelle(naechster),
         frist,
@@ -1115,7 +1116,7 @@ function kurzHtml(data: AppData, project: Project, bericht: Bericht, termine: re
                   .map(([oben, unten]) => `<div class="schritt"><div>${html(oben)}</div><span class="klein grau">${html(unten)}</span></div>`)
                   .join('')}</td>`;
           return `<tr class="${klassen}">${erste}${gewerk}${
-            w.stand ? zweizeilig(w.stand.name, w.stand.datum || 'ohne Datum') : '<td class="klein grau">–</td>'
+            w.stand ? zweizeilig(w.stand.text, w.stand.datum || 'ohne Datum') : '<td class="klein grau">–</td>'
           }${mehrzeilig(w.schritte.map((s) => [s.name, s.frist]))}${mehrzeilig(
             w.schritte.map((s) => [s.funktion || '–', s.person || 'keine Person']),
           )}<td>${balken(w.pct)}</td>${terminZellen(w)}<td>${badge(w.status)}</td></tr>`;
@@ -1169,7 +1170,7 @@ function langHtml(data: AppData, project: Project, bericht: Bericht): string {
       );
       const meta = `<div class="meta grau${zeile.ebene > 0 ? ' block-unter' : ''}">Gewerk: ${html(w.gewerk || '–')} ·
         Planlauf „${html(run.name)}“ (${html(RUN_STATUS_LABEL[run.status])}${w.pct !== null ? `, ${w.pct} %` : ''}) ·
-        Aktueller Stand: ${w.stand ? `${html(w.stand.name)}${w.stand.datum ? ` (${w.stand.datum})` : ''}` : '–'} ·
+        Aktueller Stand: ${w.stand ? `${html(w.stand.text)}${w.stand.datum ? ` (${w.stand.datum})` : ''}` : '–'} ·
         ${w.schritte.length > 1 ? 'Anstehende Schritte' : 'Nächster Schritt'}: ${
           w.schritte.length > 0
             ? w.schritte.map((s) => `${html(s.name)}${s.soll ? ` (Soll ${s.soll})` : ''}`).join('; ')

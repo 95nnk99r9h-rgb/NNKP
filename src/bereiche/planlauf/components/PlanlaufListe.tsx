@@ -535,7 +535,7 @@ export function PlanlaufListe({
     const pct = laufFortschritt(data, run);
     const kontakt = data.contacts.find((c) => c.id === step?.contactId);
     // Aktueller Stand: der zuletzt erledigte Schritt des Verlaufs (übersprungene zählen nicht),
-    // nach einem Rücksprung der Schritt, der den Wiedereingang auslöste
+    // nach einem Rücksprung der Schritt, der den Wiedereingang auslöste – mit der Antwort, die in Nacharbeit führte
     const stand = letzterAbgeschlossenerSchritt(run);
     // Pläne eines gebündelten Verzeichnisses stehen aufklappbar darunter –
     // mitlaufend oder, wenn herausgelöst, mit eigenem Stand.
@@ -618,7 +618,7 @@ export function PlanlaufListe({
             <td className="small">
               {stand ? (
                 <>
-                  <div>{stand.name}</div>
+                  <div>{stand.text}</div>
                   <span className="tertiary small">{stand.istDatum ? formatDate(stand.istDatum) : 'ohne Datum'}</span>
                 </>
               ) : (

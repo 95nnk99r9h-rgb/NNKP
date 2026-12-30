@@ -20,7 +20,7 @@ import {
   verlaufDerKette,
   type Ampel,
 } from './engine';
-import { istErledigt, type Verlauf } from './ablauf';
+import { istErledigt, massgeblicheAntwort, type Verlauf } from './ablauf';
 import { vorlaufVon, type Vorlauf } from './zaehlweise';
 import {
   RUN_STATUS_LABEL,
@@ -35,6 +35,7 @@ import {
   type Project,
   type RunStatus,
   type RunStep,
+  type SchrittDurchlauf,
 } from './types';
 
 /** Farbton einer Statusangabe – entspricht den Badges der Oberfläche. */
@@ -110,21 +111,41 @@ export function paketVon(documents: PlanDocument[], doc: PlanDocument | undefine
  * Historie. Er zählt trotzdem, wenn er bis zum Wiedereingang eines anstehenden
  * Schritts erledigt wurde – nicht aber, was eine erneute Bearbeitung
  * zurücksetzte (siehe wiedereingangsStand).
+ * Endete der Schritt mit einer Nacharbeit-Antwort, steht sie dabei
+ * („BVB-Freigabe: Nein“) – sonst läse sich eine Ablehnung wie eine Freigabe.
  */
 export function letzterAbgeschlossenerSchritt(run: PlanRun | undefined): LaufStand | undefined {
   if (!run) return undefined;
   const verlauf = verlaufDerKette(run.steps);
-  return wiedereingangsStand(run, verlauf.schritte, standAufDemWeg(verlauf.abschnitte));
+  const stand = standAufDemWeg(verlauf.abschnitte);
+  return wiedereingangsStand(run, verlauf.schritte, stand && standVonSchritt(stand));
 }
 
-/** Aktueller Stand eines Laufs: Bezeichnung und Ist des zuletzt erledigten Schritts. */
+/** Aktueller Stand eines Laufs: der zuletzt erledigte Schritt in Worten und sein Ist. */
 export interface LaufStand {
-  name: string;
+  /** Bezeichnung des Schritts, nach einer Nacharbeit-Antwort mit ihr (standText). */
+  text: string;
   istDatum: string | null;
 }
 
+/** „BVB-Freigabe“ bzw. mit der Antwort, die in Nacharbeit führte, „BVB-Freigabe: Nein“. */
+const standText = (name: string, nacharbeitAntwort: string | null | undefined): string =>
+  nacharbeitAntwort ? `${name}: ${nacharbeitAntwort}` : name;
+
+/** Stand aus einem erledigten Schritt des laufenden Durchlaufs. */
+function standVonSchritt(s: RunStep): LaufStand {
+  const antwort = s.typ === 'entscheidung' ? massgeblicheAntwort(s) : undefined;
+  return { text: standText(s.name, antwort?.nacharbeit ? antwort.text : null), istDatum: s.istDatum };
+}
+
+/** Stand aus einem früheren Durchlauf – die Antwort steht nur noch im Historieneintrag. */
+const standVonDurchlauf = (h: SchrittDurchlauf): LaufStand => ({
+  text: standText(h.name, h.antwortNacharbeit ? h.antwort : null),
+  istDatum: h.ist,
+});
+
 /** Später erledigter von zwei Schritten (nach Ist). */
-const spaeter = <T extends LaufStand>(a: T | undefined, b: T) => (!a || (b.istDatum ?? '') >= (a.istDatum ?? '') ? b : a);
+const spaeter = <T extends Pick<LaufStand, 'istDatum'>>(a: T | undefined, b: T) => (!a || (b.istDatum ?? '') >= (a.istDatum ?? '') ? b : a);
 
 /** Wann ein Schritt zuletzt durch einen Rücksprung zurückgesetzt wurde (Zeitstempel). */
 const letzterRuecksprung = (s: RunStep): string | undefined =>
@@ -155,9 +176,9 @@ function wiedereingangsStand(run: PlanRun, aufDemWeg: RunStep[], stand: LaufStan
   for (const s of run.steps) {
     for (const h of s.historie ?? []) {
       if (h.grund !== 'ruecksprung' || h.beendetAm > bis) continue;
-      if (h.status === 'erledigt' && passt(h.ist)) ausloeser = spaeter(ausloeser, { name: h.name, istDatum: h.ist });
+      if (h.status === 'erledigt' && passt(h.ist)) ausloeser = spaeter(ausloeser, standVonDurchlauf(h));
     }
-    if (!weg.has(s.id) && s.status === 'erledigt' && passt(s.istDatum)) ausloeser = spaeter(ausloeser, s);
+    if (!weg.has(s.id) && s.status === 'erledigt' && passt(s.istDatum)) ausloeser = spaeter(ausloeser, standVonSchritt(s));
   }
   return ausloeser ?? stand;
 }
