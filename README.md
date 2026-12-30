@@ -1349,7 +1349,8 @@ Eine automatische Prüfung der Plancodierung gibt es nicht – den Punkt setzt, 
 mit Funktion (z.B. Erdungsprüfer), Frist und Nachweis. Die Funktion (*Verantwortlicher*) wählt man
 hier wie in *Schritt anpassen* in einem Feld mit Suche (`FunktionsAuswahl`, wie im Workflow-Editor)
 aus den Funktionen des Gewerks und den übergreifenden, nach Art gegliedert; eine schon gesetzte
-Funktion bleibt wählbar, auch wenn sie nicht zum Gewerk passt. Eine eingefügte **Entscheidung** bekommt
+Funktion bleibt wählbar, auch wenn sie nicht zum Gewerk passt. Ohne Funktion und ohne Person von Hand weist der
+Dialog darauf hin, dass niemand zuständig ist; gespeichert wird trotzdem. Eine eingefügte **Entscheidung** bekommt
 ihre **Antworten** gleich mit – vorbelegt mit „Ja“ (weiter, wohin es an der
 Stelle bisher ging) und „Nein“ (zurück zum Schritt, hinter dem eingefügt wird, mit Nacharbeit – die
 Vorbelegung zieht mit, wenn eine andere Stelle gewählt wird; im Workflow-Editor führen dagegen zunächst
@@ -1375,7 +1376,9 @@ Ein Planlauf ist die laufende Instanz einer Prozesskette für einen Plan oder ei
 Planverzeichnis. Beim Start werden die Schritte der Vorlage kopiert und lassen sich **für diesen Lauf**
 noch ergänzen, ändern oder entfernen – **individuelle Abweichungen** wirken deshalb nur auf den
 jeweiligen Lauf und sind als solche gekennzeichnet. Als Abweichung zählen eine geänderte
-Bezeichnung, Art, Funktion oder Frist und ein eingefügter Schritt; nur dann nennt der Dialog
+Bezeichnung, Art, Funktion oder Frist, ein eingefügter und ein beim Anlegen verschobener Schritt – gekennzeichnet
+ist nur er selbst, nicht der Schritt davor. Beim Anlegen entfernte Schritte nennt der Planlauf beim Namen („Ein
+Schritt des Standard-Workflows ist entfernt („…“).“). Nur bei einer solchen Änderung nennt der Dialog
 *Schritt anpassen* die Änderung „(individuelle Abweichung)“. Ein Soll von Hand samt Grund,
 Person, Nachweis, Bemerkung oder Ist sind keine Abweichung. Die Frist ist eine ganze Zahl von 0 bis
 999, Ist und Eingang liegen höchstens heute: Passt eine Eingabe nicht, steht die Meldung am Feld, und
@@ -1548,8 +1551,12 @@ gültig. Filter und Gliederung der Listen stellt *Zurück* nicht wieder her.
   Planlauf nicht:“): eingefügte oder umbenannte Schritte, an offenen Schritten eine geänderte Frist
   oder Art, einen anderen Nachweis oder ein anderes Anliegen, dazu Person und Soll von Hand und
   eine Bemerkung. Folgt ein laufender Planlauf
-  noch einer früheren Fassung seines Workflows, weist er darauf hin und bietet **Auf aktuelle
-  Fassung umstellen …** (derselbe Workflow, erledigte Schritte übernommen). Eine im Projekt
+  noch einer früheren Fassung seines Workflows, weist er darauf hin, nennt, was sich seit dem Start
+  geändert hat („Geändert: Frist „Freigabe“ 3 → 4 Arbeitstage, neu „Vorprüfung“.“), und bietet **Auf aktuelle
+  Fassung umstellen …** (derselbe Workflow, erledigte Schritte übernommen). Dafür hält jeder Planlauf beim
+  Start fest, wie sein Workflow lautete; Anpassungen dieses Laufs lösen den Hinweis nicht aus, ebenso wenig
+  geänderte E-Mail-Regeln und Hinweise zum Schritt. An Planläufen, die vor dieser Neuerung begonnen haben,
+  nennt er nur, was der Lauf selbst belegt – manche Änderung bleibt dort unerwähnt. Eine im Projekt
   umbenannte Funktion zählt nicht als frühere Fassung; beim Neustart – auch über *Workflow ändern …* für
   mehrere Einträge – behalten die Schritte ihre heutige Bezeichnung, und der Dialog sagt es:
   „„Planprüfer“ heißt in diesem Projekt „Prüfer Statik“ – die Schritte behalten Bezeichnung und
@@ -3416,6 +3423,8 @@ src/
                      (eingangNachziehen), Person und Funktion am erledigten Schritt
                      (zustaendigkeitBerichtigen)
         neustart.ts  Anpassungen eines Planlaufs, die „Workflow ändern …“ nicht übernimmt
+        workflowStand.ts  Der Workflow beim Start eines Planlaufs: was sich seither geändert hat
+                     (workflowAenderungen), welche Schritte abweichen oder entfernt sind
         email.ts     Platzhalter und Aufbereitung der Vorlagen, Sammel-E-Mail, Versandmail,
                      auslösende Entscheidung eines Schritts (ausloeserVon, {{ausloeser.…}}),
                      Freigabe-Nr. und Freigabedatum eines Planlaufs (freigabeNummer,
