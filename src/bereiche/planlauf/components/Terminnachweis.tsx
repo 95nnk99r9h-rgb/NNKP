@@ -24,11 +24,12 @@ import { useEffect, useId, useMemo, useRef, useState, type MouseEvent } from 're
 import { flushSync } from 'react-dom';
 import {
   AUSFUEHRUNGS_ART_LABEL,
-  funktionBeiGleichemNamen,
+  ausfuehrungsStand,
   KALENDER_LAUF_TEXT,
   personMitFirma,
   POSTEN_ART_LABEL,
   terminnachweis,
+  unterscheidungBeiGleichemNamen,
   verzugVerteilen,
   type AusfuehrungsZustand,
   type NachweisAusfuehrung,
@@ -129,6 +130,22 @@ function keinVerzugText(run: Pick<PlanRun, 'status'>, nw: Terminnachweis, leer: 
   return nw.gesamtverzug === 0 ? 'Kein Verzug – der Planlauf liegt im Basisplan.' : 'Keine Ausführung mit gezähltem Verzug.';
 }
 
+/** Warum ein Teil eines Postens nicht zählt – im Nachlauf eines Blocks gibt es keinen Puffer (restGrund). */
+function restText(p: NachweisPosten): string {
+  switch (p.restGrund) {
+    case 'parallel':
+      return p.prognose ? 'läuft parallel' : 'lief parallel';
+    case 'zeitgewinn':
+      return 'durch Zeitgewinn ausgeglichen';
+    case 'kalender':
+      return 'durch geänderte freie Tage entfallen';
+    case 'ohne_wirkung':
+      return 'nicht terminwirksam';
+    default:
+      return 'durch Puffer aufgefangen';
+  }
+}
+
 /**
  * Text einer Posten-Zeile (Karte und PDF): Beschreibung, Tage mit ihrer
  * Darstellung und Zusatz. Ein Zeitgewinn im parallelen Zweig zählt nicht für
@@ -149,23 +166,20 @@ function postenTeile(p: NachweisPosten): {
         text,
         tage: `${tageText(p.tage)} gewonnen`,
         ton: 'ohneWirkung',
-        zusatz: ' (läuft parallel – zählt nur, soweit der ganze Block früher fertig ist)',
+        zusatz: !p.restGrund
+          ? ' (läuft parallel – zählt nur, soweit der ganze Block früher fertig ist)'
+          : p.restGrund === 'zeitgewinn'
+            ? ' (mit den übrigen Tagen dieser Ausführung verrechnet)'
+            : ' (nicht terminwirksam)',
       };
     }
     return { text, tage: `${tageText(p.gezaehlt)} gewonnen`, ton: 'gewonnen', zusatz: '' };
   }
-  // Im Nachlauf eines Blocks gibt es keinen Puffer (restGrund)
-  const warum =
-    p.restGrund === 'zeitgewinn'
-      ? 'durch Zeitgewinn ausgeglichen'
-      : p.restGrund === 'parallel'
-        ? `${p.prognose ? 'läuft' : 'lief'} parallel`
-        : 'durch Puffer aufgefangen';
   const vorgabe = p.seite ? ` · Vorgabe ${SEITE_LABEL[p.seite]}` : '';
   if (p.gezaehlt === 0 && p.tage > 0) {
-    return { text, tage: tageText(p.tage), ton: 'aufgefangen', zusatz: ` (${warum})${vorgabe}` };
+    return { text, tage: tageText(p.tage), ton: 'aufgefangen', zusatz: ` (${restText(p)})${vorgabe}` };
   }
-  const rest = p.gezaehlt < p.tage ? ` (von ${p.tage}, Rest ${warum})` : '';
+  const rest = p.gezaehlt < p.tage ? ` (von ${p.tage}, Rest ${restText(p)})` : '';
   return { text, tage: tageText(p.gezaehlt), ton: 'verzug', zusatz: `${rest}${vorgabe}` };
 }
 
@@ -211,19 +225,17 @@ const istBeendet = (a: NachweisAusfuehrung) => a.zustand === 'erledigt' || a.zus
  * „Prüfung der Nachreichung“ gibt es in beiden Zweigen der Prüfung. Leer, wenn der Name genügt.
  */
 function unterscheidung(nw: Terminnachweis, a: NachweisAusfuehrung): string {
-  const funktion = funktionBeiGleichemNamen(nw.ausfuehrungen, a);
-  const stand =
-    a.zustand === 'offen_bei_abbruch' ? 'beim Abbruch offen' : !istBeendet(a) ? 'noch offen' : a.ist ? `Ist ${formatDate(a.ist)}` : '';
-  return funktion ? [funktion, stand].filter(Boolean).join(', ') : '';
+  if (!unterscheidungBeiGleichemNamen(nw.ausfuehrungen, a)) return '';
+  return [a.roleName || 'ohne Funktion', ausfuehrungsStand(a)].filter(Boolean).join(', ');
 }
 
 function ausfuehrungsName(a: Pick<NachweisAusfuehrung, 'name' | 'durchlauf'>): string {
   return a.durchlauf > 1 ? `${a.name} (${a.durchlauf}. Durchlauf)` : a.name;
 }
 
-/** Schritt in „Verzug je Ausführung“ (Karte, PDF, Excel) – bei gleichem Namen mit der Funktion. */
+/** Schritt in „Verzug je Ausführung“ (Karte, PDF, Excel) – bei gleichem Namen mit dem, was ihn unterscheidet. */
 const schrittName = (nw: Terminnachweis, a: NachweisAusfuehrung) =>
-  [a.name, funktionBeiGleichemNamen(nw.ausfuehrungen, a)].filter(Boolean).join(' · ');
+  [a.name, unterscheidungBeiGleichemNamen(nw.ausfuehrungen, a)].filter(Boolean).join(' · ');
 
 export function TerminnachweisKarte({
   project,
@@ -1416,9 +1428,7 @@ export function nachweisHtml(
           .join('')}</tbody></table>`;
 
   const fuss = `<p class="fuss">Erzeugt mit KaPlan am ${formatDate(today())}. Verzug gegenüber dem Basisplan in Arbeitstagen; Termine künftiger Schritte sind voraussichtlich (grau).${
-    alle || !mit('verzug') ? '' : ` Verzug je Ausführung ohne durch Puffer aufgefangene${
-          gruppen.some((g) => !wichtig.includes(g) && g.posten.some((p) => p.restGrund)) ? ' bzw. parallel gelaufene' : ''
-        } Posten und nicht gezählte Zeitgewinne.`
+    alle || !mit('verzug') ? '' : ' „Verzug je Ausführung“ ohne Ausführungen, von denen nichts gezählt wird.'
   }</p>`;
 
   return [

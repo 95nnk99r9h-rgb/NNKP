@@ -217,18 +217,25 @@ export function personMitFirma(name: string, kontakt: Pick<Contact, 'vorname' | 
   return `${name} (${firma})`;
 }
 
+/** Woran eine Ausführung zeitlich zu erkennen ist: ihr Ist bzw. dass sie noch offen ist oder beim Abbruch war. */
+export function ausfuehrungsStand(a: Pick<NachweisAusfuehrung, 'zustand' | 'ist'>): string {
+  if (a.zustand === 'offen_bei_abbruch') return 'beim Abbruch offen';
+  if (a.zustand !== 'erledigt' && a.zustand !== 'uebersprungen') return 'noch offen';
+  return a.ist ? `Ist ${formatDate(a.ist)}` : '';
+}
+
 /**
- * Funktion einer Ausführung, wenn eine andere im selben Durchlauf denselben Namen trägt („Prüfung
- * der Nachreichung“ gibt es in beiden Zweigen der Prüfung), sonst leer – die einzige Regel dafür,
- * in Karte, PDF, Excel und Warnung.
+ * Was eine Ausführung von einer gleichnamigen im selben Durchlauf unterscheidet („Prüfung der
+ * Nachreichung“ gibt es in beiden Zweigen der Prüfung): ihre Funktion, bei gleicher Funktion dazu
+ * ihr Stand; leer, wenn der Name genügt – die einzige Regel dafür, in Karte, PDF, Excel und Warnung.
  */
-export function funktionBeiGleichemNamen<T extends Pick<NachweisAusfuehrung, 'name' | 'durchlauf' | 'roleName'>>(
-  ausfuehrungen: readonly T[],
-  a: T,
-): string {
-  return ausfuehrungen.some((x) => x !== a && x.name === a.name && x.durchlauf === a.durchlauf)
-    ? a.roleName || 'ohne Funktion'
-    : '';
+export function unterscheidungBeiGleichemNamen<
+  T extends Pick<NachweisAusfuehrung, 'name' | 'durchlauf' | 'roleName' | 'zustand' | 'ist'>,
+>(ausfuehrungen: readonly T[], a: T): string {
+  const gleiche = ausfuehrungen.filter((x) => x !== a && x.name === a.name && x.durchlauf === a.durchlauf);
+  if (gleiche.length === 0) return '';
+  const stand = gleiche.some((x) => x.roleName === a.roleName) ? ausfuehrungsStand(a) : '';
+  return [a.roleName || 'ohne Funktion', stand].filter(Boolean).join(', ');
 }
 
 export interface NachweisPosten {
@@ -243,9 +250,11 @@ export interface NachweisPosten {
   /**
    * Nur im Nachlauf eines Blocks (siehe nachlaeufe) – er hat keinen Puffer: warum ein Teil nicht
    * zählt. `parallel` – er lief neben anderem; `zeitgewinn` – ein Zeitgewinn derselben Ausführung
-   * gleicht ihn aus. Fehlt = durch den Puffer des Blocks aufgefangen.
+   * gleicht ihn aus (am Zeitgewinn selbst: er ist damit verrechnet); `kalender` – die Tage sind
+   * inzwischen frei; `ohne_wirkung` – mehreres zugleich oder nicht zu belegen. Fehlt = durch den
+   * Puffer des Blocks aufgefangen.
    */
-  restGrund?: 'parallel' | 'zeitgewinn';
+  restGrund?: 'parallel' | 'zeitgewinn' | 'kalender' | 'ohne_wirkung';
   /** Vorbelegte Seite (Zeitgewinn: keine; „Kalender geändert“: Auftraggeber). */
   seite: Seite | null;
   /** Stammt aus der Prognose (noch nicht angefallen). */
@@ -1226,6 +1235,33 @@ export function terminnachweis(
   };
 
   /**
+   * Warum im Nachlauf ein Teil der Posten nicht zählt (`restGrund`). Der ungezählte Rest setzt sich
+   * zusammen aus der verstrichenen, aber nicht gezählten Zeit (`daneben` – sie lief neben dem Weg),
+   * dem Zeitgewinn der Ausführung und den Tagen, um die ihr festgehaltenes Soll vor Eingang + Frist
+   * mit den heutigen freien Tagen (`fs`) liegt (kein Posten, siehe kalenderVerschoben). Genannt wird
+   * ein Grund nur, wenn er den ganzen Rest erklärt.
+   */
+  const restBegruenden = (liste: NachweisPosten[], daneben: number, a: Roh, fs: ISODate) => {
+    const summe = (gewinn: boolean, wert: (p: NachweisPosten) => number) =>
+      liste.filter((p) => (p.art === 'zeitgewinn') === gewinn).reduce((n, p) => n + wert(p), 0);
+    const rest = summe(false, (p) => p.tage - p.gezaehlt);
+    const gewinn = summe(true, (p) => p.tage);
+    const entfallen = a.sollGezaehlt && !a.sollManuell ? Math.max(0, a.abw - t(fs, a.i)) : 0;
+    const grund: NachweisPosten['restGrund'] =
+      daneben > 0 && rest === daneben
+        ? 'parallel'
+        : daneben <= 0 && gewinn > 0 && entfallen === 0
+          ? 'zeitgewinn'
+          : daneben <= 0 && gewinn === 0 && entfallen > 0
+            ? 'kalender'
+            : 'ohne_wirkung';
+    for (const p of liste) {
+      if (p.gezaehlt >= p.tage) continue;
+      p.restGrund = p.art !== 'zeitgewinn' || (grund === 'zeitgewinn' && rest === gewinn) ? grund : 'ohne_wirkung';
+    }
+  };
+
+  /**
    * Nachlauf eines Blocks: Im Basisplan hat er keine Dauer – jeder Tag seit dem
    * letzten Abschluss davor (`pred`) zählt, verteilt entlang des Wegs, der sein
    * Ende bestimmt hat (wegImNachlauf). Was daneben lief oder sich mit den
@@ -1249,10 +1285,7 @@ export function terminnachweis(
           a.terminwirksam = true;
           zaehlenBis(liste, t(w.ab, w.bis), luecke, t(w.bis, a.i));
         }
-        // Zählt die Ausführung im Ganzen voll, gleicht den Rest ein Zeitgewinn darin aus – sonst lief er neben anderem
-        const ganz = liste.reduce((n, p) => n + (p.art === 'zeitgewinn' ? -p.tage : p.tage), 0);
-        const restGrund = w && ganz <= t(w.ab, w.bis) ? 'zeitgewinn' : 'parallel';
-        for (const p of liste) if (p.art !== 'zeitgewinn' && p.gezaehlt < p.tage) p.restGrund = restGrund;
+        restBegruenden(liste, luecke + t(a.e, a.i) - (w ? t(w.ab, w.bis) : 0), gemessen, fs);
         posten.push(...liste);
       });
     }
@@ -1469,8 +1502,8 @@ export function terminnachweis(
     const { anteile, ueberschuss } = verzugVerteilen(gefuehrtePosten, a, prognoseVon(a));
     verteilung.push(...anteile);
     for (const u of ueberschuss) {
-      const funktion = funktionBeiGleichemNamen(gefuehrt, a);
-      const text = `Zuordnung von Hand bei „${a.name}“ (${funktion ? `${funktion}, ` : ''}Durchlauf ${a.durchlauf}) übersteigt den Verzug um ${u.tage} AT (${SEITE_LABEL[u.seite]}).`;
+      const zusatz = unterscheidungBeiGleichemNamen(gefuehrt, a);
+      const text = `Zuordnung von Hand bei „${a.name}“ (${zusatz ? `${zusatz}, ` : ''}Durchlauf ${a.durchlauf}) übersteigt den Verzug um ${u.tage} AT (${SEITE_LABEL[u.seite]}).`;
       warnungen.push(text);
       zuordnungsWarnungen.push({ schluessel: a.schluessel, text });
     }
