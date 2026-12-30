@@ -160,7 +160,8 @@ const letzterRuecksprung = (s: RunStep): string | undefined =>
  * zählt nicht: Was sie zurücksetzt, liegt hinter dem wieder geöffneten Schritt.
  * Er hat dann nur die Rücksprünge vor sich, die ihn selbst zurückgesetzt hatten.
  * Am selben Tag gilt der Auslöser, soweit er sich belegen lässt (ausloeserDesRuecksprungs);
- * sonst entscheidet das Ist. Undefined: Es bleibt beim bisherigen Stand.
+ * sonst entscheidet das Ist – nie ein Durchlauf, der vor dem bisherigen Stand endete (seine Antwort
+ * wäre überholt). Undefined: Es bleibt beim bisherigen Stand.
  */
 function wiedereingangsStand(run: PlanRun, aufDemWeg: RunStep[], stand: RunStep | undefined): LaufStand | undefined {
   if (run.status !== 'laufend') return undefined;
@@ -182,6 +183,8 @@ function wiedereingangsStand(run: PlanRun, aufDemWeg: RunStep[], stand: RunStep 
   for (const s of run.steps) {
     for (const h of s.historie ?? []) {
       if (h.grund !== 'ruecksprung' || h.beendetAm > bis) continue;
+      // Endete der Durchlauf, bevor der bisherige Stand erledigt wurde, ist er der ältere
+      if (stand && h.beendetAm <= (stand.abschlussInfo?.zeitpunkt ?? '')) continue;
       if (h.status === 'erledigt' && passt(h.ist)) ausloeser = spaeter(ausloeser, standVonDurchlauf(h));
     }
     if (!weg.has(s.id) && s.status === 'erledigt' && passt(s.istDatum)) ausloeser = spaeter(ausloeser, standVonSchritt(s));
