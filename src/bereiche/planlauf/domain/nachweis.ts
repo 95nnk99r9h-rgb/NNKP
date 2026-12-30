@@ -44,6 +44,13 @@
  * feste Daten, die mit den freien Tagen nicht wandern – sie buchen keinen
  * geänderten Kalender, und ihr Abstand zählt mit den heutigen freien Tagen.
  *
+ * Ein erledigter oder übersprungener Schritt gilt frühestens an seinem Eingang
+ * als fertig, wie in der Fristenrechnung (recalcSollDaten): Liegt sein Ist davor,
+ * zählt er hier überall bis zum Eingang – Dauer, Abweichung, Übergabe an den
+ * nächsten, Ende von Zweig, Block und Lauf. Sonst stünden eine Übergabelücke ab dem
+ * Ist und ein ebenso erfundener Zeitgewinn nebeneinander. Angezeigt wird das Ist,
+ * wie es eingetragen ist, mit dem Kennzeichen `istVorEingang`.
+ *
  * Die „heutigen“ freien Tage sind die des Projekts nur, solange der Lauf läuft.
  * Ein beendeter zählt überall mit denen, die beim Beenden galten
  * (`zeitrahmenDesLaufs`, PlanRun.freieTageFest): Sein Nachweis ändert sich nicht
@@ -98,8 +105,9 @@ function sollHandText(a: Pick<NachweisAusfuehrung, 'sollGrund'>): string {
 }
 
 /** Zeitgewinn nach dem Nachlauf eines Blocks: eingegangen, bevor der letzte Schritt davor (`vor`) abgeschlossen war. */
-function ueberschneidungText(vor: Pick<NachweisAusfuehrung, 'name' | 'ist'> | null): string {
-  return `Überschneidung mit „${vor?.name}“ (abgeschlossen am ${formatDate(vor?.ist)}), gemeinsame Tage nur einmal gezählt`;
+function ueberschneidungText(vor: Pick<NachweisAusfuehrung, 'name' | 'ist' | 'eingang' | 'istVorEingang'> | null): string {
+  const gezaehlt = vor?.istVorEingang ? `, gezählt ab dem Eingang am ${formatDate(vor.eingang)}` : '';
+  return `Überschneidung mit „${vor?.name}“ (abgeschlossen am ${formatDate(vor?.ist)}${gezaehlt}), gemeinsame Tage nur einmal gezählt`;
 }
 
 /** Soll nach der Fristregel: Eingang + Frist in Arbeitstagen, mindestens der nächste Arbeitstag. */
@@ -154,15 +162,18 @@ export interface NachweisAusfuehrung {
   sollSeite: Seite | null;
   /** Ist bzw. bei laufenden und künftigen Ausführungen das voraussichtliche Ende; null, wenn beim Abbruch offen. */
   ist: ISODate | null;
+  /** Nur erledigt oder übersprungen: Das Ist liegt vor dem Eingang – gezählt ist die Ausführung ab dem Eingang. Fehlt sonst. */
+  istVorEingang?: true;
   frist: number;
   /** Frist laut Basisplan; null = Schritt nicht im Basisplan. */
   basisFrist: number | null;
-  /** tage(Eingang, Ist); null beim ersten Schritt mit Eingang Soll (keine Dauer) und ohne Ist. */
+  /** tage(Eingang, Ist), mindestens 0 (`istVorEingang`); null beim ersten Schritt mit Eingang Soll (keine Dauer) und ohne Ist. */
   dauer: number | null;
   /**
    * tage(Soll, Ist) – vor dem Soll erledigt mit den freien Tagen von damals
-   * (`abweichungVomSoll`), bei laufenden Ausführungen nur ein Überschreiten, beim
-   * Abbruch offene bis zum Abbruch.
+   * (`abweichungVomSoll`), bei einem Ist vor dem Eingang gezählt bis zum Eingang
+   * und nie ein Überschreiten, bei laufenden Ausführungen nur ein Überschreiten,
+   * beim Abbruch offene bis zum Abbruch.
    */
   abweichung: number;
   art: AusfuehrungsArt;
@@ -409,20 +420,21 @@ function blockPlan(
 interface Roh extends NachweisAusfuehrung {
   /** Reihenfolge bei gleichen Daten (Historie, laufender Durchlauf, Prognose). */
   seq: number;
-  /** Rechengrößen: Eingang und Ist ohne Lücken. */
+  /** Rechengrößen: Eingang und Abschluss ohne Lücken – der Abschluss ist das Ist, bei einem Ist vor dem Eingang der Eingang. */
   e: ISODate;
   i: ISODate;
-  /** Ende für die Kette (= Ist). */
+  /** Ende für die Kette (= `i`). */
   ende: ISODate;
-  /** max(Ist, Eingang) – ein Ist vor dem Eingang zählt als Eingang. */
+  /** Abschluss für die Reihenfolge: auch bei offenen Ausführungen frühestens der Eingang. */
   fertig: ISODate;
   /**
    * Soll, an dem gemessen wird: das Soll, bei einer Ausführung, die noch nicht
    * begonnen hat, frühestens ihr Eingang – ein Soll von Hand davor ist nicht zu
-   * halten und keine Fristüberschreitung. Angezeigt wird `soll`.
+   * halten und keine Fristüberschreitung. Ebenso bei einem Ist vor dem Eingang: Wer
+   * vor dem Soll fertig war, überschritte es sonst bis zum Eingang. Angezeigt wird `soll`.
    */
   sollGezaehlt: ISODate | null;
-  /** Abstand vom gezählten Soll zum Ist (siehe `abweichungVomSoll`), 0 ohne Soll. */
+  /** Abstand vom gezählten Soll zum Abschluss `i` (siehe `abweichungVomSoll`), 0 ohne Soll. */
   abw: number;
   /** Erster Schritt im ersten Durchlauf mit Eingang Soll des Eintrags. */
   mitEingangSoll: boolean;
@@ -649,7 +661,7 @@ export function terminnachweis(
 
   const roh: Roh[] = [];
   const hinzu = (
-    a: Omit<Roh, 'schluessel' | 'art' | 'basisFrist' | 'dauer' | 'abweichung' | 'e' | 'i' | 'ende' | 'fertig' | 'sollGezaehlt' | 'abw' | 'mitEingangSoll' | 'anfang' | 'pos' | 'ausloeser' | 'terminwirksam'>,
+    a: Omit<Roh, 'schluessel' | 'art' | 'basisFrist' | 'istVorEingang' | 'dauer' | 'abweichung' | 'e' | 'i' | 'ende' | 'fertig' | 'sollGezaehlt' | 'abw' | 'mitEingangSoll' | 'anfang' | 'pos' | 'ausloeser' | 'terminwirksam'>,
   ) => {
     const ist = a.ist ?? a.soll ?? a.eingang;
     if (!ist) return;
@@ -659,20 +671,33 @@ export function terminnachweis(
     const offen = a.zustand !== 'erledigt' && a.zustand !== 'uebersprungen';
     // Steht der Schritt mit festem Eingang schon an, zählt sein Soll wie in den Listen („überfällig“)
     const beginntErst = a.zustand === 'prognose' || (a.zustand === 'laufend' && e > heute);
-    const sollGezaehlt = a.soll && beginntErst ? spaeter(a.soll, e) : a.soll;
-    const abw = sollGezaehlt ? abweichungVomSoll(sollGezaehlt, ist, a.vorSollFest, rahmen) : 0;
+    // Abgeschlossen ist sie frühestens an ihrem Eingang (wie in recalcSollDaten) – offene zählen, wie sie sind
+    const abschluss = !offen && a.eingang ? spaeter(ist, a.eingang) : ist;
+    const istVorEingang = abschluss > ist;
+    const sollGezaehlt = a.soll && (beginntErst || istVorEingang) ? spaeter(a.soll, e) : a.soll;
+    // Der festgehaltene Abstand zum Soll gilt ab dem Ist. Vom Eingang bis zum Soll war es damals die Frist (Frist 0
+    // an einem arbeitsfreien Tag: 1) – mit den heutigen freien Tagen gezählt, wanderte der Vorsprung mit ihnen
+    const abstandDamals = istVorEingang && a.vorSollFest && !a.sollManuell && !mitEingangSoll;
+    const abw = !sollGezaehlt
+      ? 0
+      : abstandDamals
+        ? sollGezaehlt > abschluss
+          ? -Math.max(1, a.frist)
+          : 0
+        : abweichungVomSoll(sollGezaehlt, abschluss, a.vorSollFest, rahmen);
     roh.push({
       ...a,
       ist,
+      ...(istVorEingang ? { istVorEingang } : {}),
       schluessel: `${a.stepId}#${a.durchlauf}`,
       art: artVon(a.stepId),
       basisFrist: basis ? basisFrist(a.stepId) : a.frist,
-      dauer: mitEingangSoll ? null : t(e, ist),
+      dauer: mitEingangSoll ? null : t(e, abschluss),
       abweichung: offen ? Math.max(0, abw) : abw,
       e,
-      i: ist,
-      ende: ist,
-      fertig: spaeter(ist, e),
+      i: abschluss,
+      ende: abschluss,
+      fertig: spaeter(abschluss, e),
       sollGezaehlt,
       abw,
       mitEingangSoll,
@@ -944,9 +969,9 @@ export function terminnachweis(
   /*
    * Terminbestimmende Kette: Auf oberster Ebene und in jedem Zweig folgen die
    * Ausführungen in Abschlussreihenfolge aufeinander – jede beginnt mit dem
-   * Abschluss der vorigen. Liegt ein Eingang vor dem Abschluss der vorigen
-   * (etwa ein Ist vor dem Eingang), ergibt sich eine negative Übergabe, also ein
-   * Zeitgewinn; die Summe bleibt so stets genau.
+   * Abschluss der vorigen (`i`, frühestens ihr Eingang). Liegt ein Eingang vor dem
+   * Abschluss der vorigen (etwa nach einem später berichtigten Ist), ergibt sich eine
+   * negative Übergabe, also ein Zeitgewinn; die Summe bleibt so stets genau.
    */
   // Ein Nachlauf steht hinter allem, was mit ihm seine Geltung verlor – auch wenn sein Eingang davor
   // liegt –, bei gleichen Daten vor dem, was nach ihm kommt

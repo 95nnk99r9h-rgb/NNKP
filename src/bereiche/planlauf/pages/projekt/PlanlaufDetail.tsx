@@ -779,6 +779,12 @@ export function PlanlaufDetail({
       : run.status === 'abgeschlossen'
         ? { label: 'Abgeschlossen am', wert: formatDate(nw.ende) }
         : { label: 'Ende voraussichtlich', wert: nw.ende ? formatDate(nw.ende) : '–' };
+  // Das Ende ist frühestens der Eingang des letzten Schritts (domain/nachweis.ts) – liegt dessen Ist davor, steht es dabei
+  const letzte = nw.ausfuehrungen.at(-1);
+  const endeZusatz =
+    run.status === 'abgeschlossen' && letzte?.istVorEingang && letzte.eingang === nw.ende
+      ? ` · „${letzte.name}“ Ist ${formatDate(letzte.ist)}`
+      : '';
   // Freigabe getrennt vom Ende – das Ende schließt Genehmigung und Versand ein. Ohne
   // Freigabe sagt die Unterzeile, ob der Workflow keinen Schritt mit Freigabe-Nr. hat
   // oder der Lauf ihn nicht erreicht (Prognose) bzw. nicht erledigt hat (beendet).
@@ -952,11 +958,11 @@ export function PlanlaufDetail({
             label={ende.label}
             wert={ende.wert}
             sub={
-              nw.basisEnde
+              (nw.basisEnde
                 ? `geplant ${formatDate(nw.basisEnde)}`
                 : run.basis
                   ? 'geplantes Ende nicht berechenbar'
-                  : 'ohne Basisplan'
+                  : 'ohne Basisplan') + endeZusatz
             }
           />
           <Kennzahl
