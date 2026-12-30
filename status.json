@@ -1,23 +1,23 @@
 {
- "at": "2026-12-30T01:15:27Z",
+ "at": "2026-12-30T01:28:15Z",
  "runde": 23,
- "phase": "Abnehmen",
- "stufe": 4,
+ "phase": "Fertig",
+ "stufe": 5,
  "aktiv": [
   {
-   "name": "Abnahme Code",
-   "mit": "Chef",
-   "tut": "prüft 188 erneut",
-   "seit": "2026-12-30T01:15:27Z"
-  },
-  {
-   "name": "Abnahme Nutzer",
-   "mit": "Chef",
-   "tut": "prüft 188 im Browser",
-   "seit": "2026-12-30T01:15:27Z"
+   "name": "Chef",
+   "mit": "",
+   "tut": "Runde 23 online",
+   "seit": "2026-12-30T01:28:15Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-30T01:28:15Z",
+   "von": "Chef",
+   "an": "GitHub",
+   "text": "gemergt und online"
+  },
   {
    "zeit": "2026-12-30T01:15:27Z",
    "von": "Chef",
@@ -83,13 +83,7 @@
    "von": "chef",
    "an": "alle",
    "text": "Runde 22 ist online"
-  },
-  {
-   "zeit": "2026-12-29T20:48:03Z",
-   "von": "abnahme-nutzer",
-   "an": "chef",
-   "text": "Noten 5, 5, 4, 5"
   }
  ],
- "ergebnis": ""
+ "ergebnis": "2 Verbesserungen online"
 }
