@@ -580,7 +580,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   * `domain/neustart.ts` welche Anpassungen eines Laufs ein Neustart nicht übernimmt
     (`entfallendeAnpassungen` – nur für den Hinweis in „Workflow ändern …“, übernommen wird nichts; das
     Kennzeichen `abweichung` allein genügt nicht, in Läufen früherer Fassungen steht es auch am Schritt vor
-    einem eingefügten),
+    einem eingefügten) und welche beim Anlegen entfernten Schritte danach wieder im Ablauf stehen
+    (`wiederkehrendeSchritte`),
   * `domain/workflowStand.ts` der Workflow, wie er beim Start eines Laufs lautete (`PlanRun.workflowStand`): Ob
     und was sich seither geändert hat, sagt allein `workflowAenderungen` (damals gegen heute, nicht Lauf gegen
     Workflow), welche Schritte beim Anlegen abweichen `unveraenderteSchritte`, welche entfernt wurden
@@ -609,7 +610,11 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Läufen aus der Zeit der Kalendertage steckt darin ohne eigenen Text auch der
     Unterschied der Zählweise. Ein Soll von Hand zählt im laufenden Durchlauf des Schritts, auch an
     künftigen Schritten und in parallelen Zweigen (Posten „Soll von Hand gesetzt“ mit der Seite der
-    Funktion; an einem noch nicht begonnenen Schritt frühestens ab dessen Eingang, `sollGezaehlt`); „Ursache der Nacharbeit“ ohne festgelegten Wert zählt beim Planer; Personen stehen
+    Funktion; an einem noch nicht begonnenen Schritt frühestens ab dessen Eingang, `sollGezaehlt`).
+    Ein erledigter oder übersprungener Schritt zählt frühestens an seinem Eingang als fertig, wie in `recalcSollDaten`
+    (`i` und `ende`, Kennzeichen `istVorEingang`; sein Soll zählt dann ebenso frühestens dort – nicht das Eingang Soll
+    des ersten Schritts, ein festes Datum) – offene nicht; `ist` bleibt überall das eingetragene Datum. Eine negative
+    Übergabe benennt allein `vorAbschlussText`, nach einem Nachlauf `ueberschneidungText`. „Ursache der Nacharbeit“ ohne festgelegten Wert zählt beim Planer; Personen stehen
     mit Firma (`personMitFirma` – Firma aus dem heutigen Kontakt, nur bei gleichem Namen).
     Gesamtverzug = Seiten + Seite fehlt − Zeitgewinn, ein Rest ist `nichtErklaert`.
     Was nach dem Ende eines parallelen Blocks in seinen Zweigen erneut bearbeitet wird, ist ein eigener

@@ -118,7 +118,8 @@ Freigabedatum von Hand, `RunStep.freigabeDatum`, sonst dem Ist – weicht es ab,
 mit Freigabe-Nr.“, „laut Prognose nicht erreicht“ oder „nicht erteilt“, je nachdem, ob der
 Workflow einen solchen Schritt hat – `hatFreigabeschritt` – und ob der Lauf noch läuft),
 „Ende voraussichtlich“ (wie der Terminnachweis) bzw.
-„Abgeschlossen am“ samt geplantem Ende (Unterzeile „geplant …“; lässt sich das Ende des
+„Abgeschlossen am“ samt geplantem Ende (Unterzeile „geplant …“; ist das Ende der Eingang eines Schritts mit
+früherem Ist und fällt kein anderes Ist auf diesen Tag, dazu „ · „…“ Ist …“, `endeZusatz` in `PlanlaufDetail.tsx`; lässt sich das Ende des
 Basisplans nicht nachrechnen, „geplantes Ende nicht berechenbar“, ohne Basisplan „ohne
 Basisplan“), „Verzug gegenüber Basis“ (`basisVerzugText` in
 `zaehlweise.ts`: „im Plan“, „… früher“; ein Knopf mit dem Tooltip „Zum Terminnachweis“, `zuAbschnitt` zur
@@ -297,8 +298,10 @@ Basisplan, den der Store beim Start festlegt; ohne berechenbares Ende keine Zeil
 `src/bereiche/planlauf/components/PlanlisteAktionen.tsx`), bei eigenen Anpassungen des bisherigen
 Laufs der Hinweis „Diese Anpassungen übernimmt der neue Planlauf nicht:“ mit einer Zeile je Schritt
 (`entfallendeAnpassungen` in `src/bereiche/planlauf/domain/neustart.ts`: „steht so nicht im neuen Ablauf“,
-Frist, Art, Nachweis, Anliegen, „Person von Hand: …“, „Soll von Hand: …“, „Bemerkung“; in der
-Sammelaktion der Planliste nur die Einträge: „entfallen eigene Anpassungen: …“), dann Workflow, „Erledigte Schritte
+Frist, Art, Nachweis, Anliegen, „Person von Hand: …“, „Soll von Hand: …“, „Bemerkung“; dazu eine Zeile
+„… – beim Anlegen entfernt, steht wieder im Ablauf“, `wiederkehrendeSchritte` ebenda; in der
+Sammelaktion der Planliste nur die Einträge: „entfallen eigene Anpassungen: …“, bei wiederkehrenden Schritten mit
+„Dazu zählen beim Anlegen entfernte Schritte, die wieder im Ablauf stehen.“), dann Workflow, „Erledigte Schritte
 übernehmen“ (`erledigteUebernehmen` in `engine.ts` – ein Schritt, der schon im bisherigen Lauf
 anstand, behält dabei seinen festen Eingang, `eingangAnstehenderUebernehmen`), „Eingang Soll“
 (vorbelegt mit dem des Eintrags, auch wenn es zurückliegt – nur ein geändertes Datum wird am
@@ -443,7 +446,8 @@ abgeschlossen „endete“, neben gezähltem Verzug „Insgesamt kein Verzug –
 gezählte Posten und Zeitgewinne stehen ohne Aufklappen da, `postenGruppen`; ein nicht gezählter
 Zeitgewinn gedämpft mit „(läuft parallel – zählt nur, soweit der ganze Block früher fertig ist)“,
 `postenTeile`; Grund einer Zuordnung als „Von Hand: … – …“ unter den Posten,
-`zuordnungsGruende`; Texte in Karte und PDF gleich); ein beim Abbruch überfälliger Schritt trägt „offen bei Abbruch“, Zustand
+`zuordnungsGruende`; an einer erledigten Ausführung mit einem Ist vor dem Eingang „Ist … vor dem Eingang … – gezählt
+ab dem Eingang“, `istVorEingangText`, in den Tabellen von Excel und PDF als Zusatz am Zustand; Texte in Karte und PDF gleich); ein beim Abbruch überfälliger Schritt trägt „offen bei Abbruch“, Zustand
 `offen_bei_abbruch` in `nachweis.ts`). „Kalender geändert“
 ist die Verschiebung durch seit dem Basisplan geänderte freie Tage des Projekts – sie zählt zum
 Auftraggeber: das Ende des Basisplans mit den heutigen freien Tagen nachgerechnet – ohne später
@@ -504,7 +508,9 @@ zeitlich entlang des Wegs, der sein Ende bestimmt (`wegImNachlauf`), mit den Pos
 Abschluss von „…“ und der erneuten Bearbeitung im Block“ und „Nacharbeit nach Abschluss des Blocks
 (erneute Bearbeitung)“ bzw. „(erst danach abgeschlossen)“; ging der Schritt danach ein, bevor der letzte
 davor abgeschlossen war, steht ein Zeitgewinn „Überschneidung mit „…“ (abgeschlossen am …), gemeinsame
-Tage nur einmal gezählt“. Beginnt der Lauf mit einem parallelen Block und hat der
+Tage nur einmal gezählt“; sonst heißt ein Eingang vor dem Abschluss davor „Eingang vor dem Abschluss von „…“ (…)“,
+am Block „Eingang des Blocks vor dem Abschluss von „…“ (…)“ (`vorAbschlussText` in `nachweis.ts`, mit Ist, bei einem
+Ist vor dem Eingang auch „gezählt ab dem Eingang am …“). Beginnt der Lauf mit einem parallelen Block und hat der
 Eintrag ein Eingang Soll, misst der Nachweis jeden Zweiganfang wie einen ersten
 Einzelschritt an seinem geplanten Soll laut Basisplan und den Block an seinem
 geplanten Ende laut Basisplan. Der Basisplan beginnt am Eingang Soll des Eintrags, auch wenn es
