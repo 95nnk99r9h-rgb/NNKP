@@ -204,7 +204,8 @@ const istBeendet = (a: NachweisAusfuehrung) => a.zustand === 'erledigt' || a.zus
  */
 function unterscheidung(nw: Terminnachweis, a: NachweisAusfuehrung): string {
   const mehrere = nw.ausfuehrungen.some((x) => x !== a && x.name === a.name && x.durchlauf === a.durchlauf);
-  const stand = !istBeendet(a) ? 'noch offen' : a.ist ? `Ist ${formatDate(a.ist)}` : '';
+  const stand =
+    a.zustand === 'offen_bei_abbruch' ? 'beim Abbruch offen' : !istBeendet(a) ? 'noch offen' : a.ist ? `Ist ${formatDate(a.ist)}` : '';
   return mehrere ? [a.roleName, stand].filter(Boolean).join(', ') : '';
 }
 
@@ -256,8 +257,10 @@ export function TerminnachweisKarte({
     if (texte.length === 0) return [];
     // Zählt sie nichts, ist die ganze Zuordnung ohne Wirkung – ein Satz statt einem je Seite
     const wirkungslos = kapazitaet(nw, a.schluessel) === 0;
+    // „derzeit“ nur, solange sich daran noch etwas ändern kann – nicht nach dem Abbruch
+    const derzeit = istBeendet(a) || a.zustand === 'offen_bei_abbruch' ? '' : 'derzeit ';
     const satz = wirkungslos
-      ? `„${a.name}“ (Durchlauf ${a.durchlauf}) zählt ${istBeendet(a) ? '' : 'derzeit '}keinen Verzug – die Zuordnung von Hand bleibt ohne Wirkung.`
+      ? `„${a.name}“ (Durchlauf ${a.durchlauf}) zählt ${derzeit}keinen Verzug – die Zuordnung von Hand bleibt ohne Wirkung.`
       : `${texte.join(' ').replace(/\.$/, '')} – anpassen über „Zuordnen …“ an der Zeile.`;
     return [{ a, satz, wirkungslos }];
   });
