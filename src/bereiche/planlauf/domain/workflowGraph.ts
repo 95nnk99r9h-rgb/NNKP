@@ -636,9 +636,10 @@ export function einfuegenAn(steps: ProcessTemplateStep[], stelle: Einfuegestelle
 
 /**
  * Entfernt einen Schritt, ohne die Blockregeln wiederherzustellen (siehe
- * `entfernen`). Ergebnis mit vereinfachten Zielen. `anschlussNeu`: Schritte,
- * die dabei ihren Zweig verlassen, ließen sich nur hinter einen Block stellen –
- * dort geht es nun mit ihnen weiter (ANSCHLUSS_HINWEIS).
+ * `entfernen`). Ergebnis mit vereinfachten Zielen. `anschlussNeu`: Hinter
+ * einem Block geht es nun anders weiter (ANSCHLUSS_HINWEIS) – sein Anschluss
+ * ließ sich nicht erhalten, oder Schritte, die dabei ihren Zweig verlassen,
+ * ließen sich nur hinter ihn stellen.
  */
 function entfernenRoh(steps: ProcessTemplateStep[], id: ID): { steps: ProcessTemplateStep[]; anschlussNeu: boolean } {
   const i = steps.findIndex((s) => s.id === id);
@@ -674,8 +675,11 @@ function entfernenRoh(steps: ProcessTemplateStep[], id: ID): { steps: ProcessTem
       const andererZweig = Boolean(lage && eigene && eigene.block === lage.block && !gleicherZweig);
       const ziel = !lage || gleicherZweig ? ersatz : andererZweig ? 'ende' : blockErsatz;
       const ausserhalb = !lage || !eigene || eigene.block !== lage.block;
+      // Ein Ausstieg zum Schritt, mit dem der Planlauf endete, beendet nun nur den Zweig – weiter geht es am Anschluss
+      const andererAnschluss = !lage && eigene !== null && ersatz === 'ende' && (steps[eigene.block.ende]?.id ?? id) !== id;
       // Ein Verweis, der nun auf den Schritt selbst zeigte, führt zum nächsten der Liste
       const umgebogen = zieleUmbiegen(s, (z) => {
+        if (z === id && andererAnschluss) anschlussNeu = true;
         if (z === id) return ziel === s.id ? null : ziel;
         return ausserhalb && z !== null && verlassen.has(z) ? blockErsatz : z;
       });
@@ -709,6 +713,20 @@ function entfernenRoh(steps: ProcessTemplateStep[], id: ID): { steps: ProcessTem
   if (i === 0 && !lage && ersatz !== 'ende') {
     const start = rest.find((s) => s.id === ersatz);
     if (start) rest = [start, ...rest.filter((s) => s !== start)];
+    // Stand der neue Anfang hinter einem Block, fehlt er dort als Anschluss (im Block sagt es `geordnet`)
+    if (start && !start.parallel && struktur.lage[struktur.index.get(start.id)! - 1]) anschlussNeu = true;
+  }
+  /*
+   * Der Anschluss eines Blocks ist kein Verweis, sondern der Schritt, der in
+   * der Liste hinter ihm steht. War es der entfernte, geht es hinter dem Block
+   * mit dessen Standardziel weiter – nicht mit dem, der in der Liste folgt
+   * (etwa seine Nacharbeit).
+   */
+  const blockDavor = !lage && i > 0 ? struktur.lage[i - 1]?.block : undefined;
+  if (blockDavor) {
+    const liste = anschlussHerstellen(rest, blockDavor.id, ersatz);
+    if (liste) rest = liste;
+    else anschlussNeu = true;
   }
   return { steps: vereinfachen(rest), anschlussNeu };
 }
@@ -770,6 +788,43 @@ function einheitenVon(liste: ProcessTemplateStep[]): Einheit[] {
 }
 
 /**
+ * Ordnet die Einheiten so, dass hinter jedem Block die mit seinem Anschluss
+ * steht (`soll` je Block-ID, `'ende'` = Listenende). Die erste bleibt vorn, im
+ * Übrigen gilt die bisherige Reihenfolge. `null`: Das geht nicht für alle –
+ * zwei Blöcke haben denselben Anschluss, er ist der erste Schritt, oder sie
+ * bilden einen Ring.
+ */
+function ketteOrdnen(e: Einheit[], soll: ReadonlyMap<ID, ID | 'ende'>): ProcessTemplateStep[] | null {
+  const nach = new Map<Einheit, Einheit>();
+  const angehaengt = new Set<Einheit>();
+  let schluss: Einheit | null = null;
+  for (const x of e) {
+    if (!x.block) continue;
+    const ziel = soll.get(x.key);
+    if (ziel === 'ende') {
+      if (schluss) return null;
+      schluss = x;
+      continue;
+    }
+    const f = e.find((y) => y.schritte.some((s) => s.id === ziel));
+    if (!f || f === x || f === e[0] || angehaengt.has(f)) return null;
+    nach.set(x, f);
+    angehaengt.add(f);
+  }
+  const ketten = e
+    .filter((x) => !angehaengt.has(x))
+    .map((kopf) => {
+      const kette = [kopf];
+      for (let x = nach.get(kopf); x; x = nach.get(x)) kette.push(x);
+      return kette;
+    });
+  const letzte = ketten.find((k) => schluss !== null && k.includes(schluss));
+  if (letzte && letzte === ketten[0] && ketten.length > 1) return null;
+  const reihe = [...ketten.filter((k) => k !== letzte), ...(letzte ? [letzte] : [])].flat();
+  return reihe.length === e.length ? reihe.flatMap((x) => x.schritte) : null;
+}
+
+/**
  * Sorgt dafür, dass hinter dem Block `blockId` die Einheit mit `ziel` steht
  * (bzw. bei `'ende'` das Listenende), ohne den übrigen Ablauf zu ändern. Die
  * Ziele sind fest geschrieben; dann zählt die Lage nur noch für den ersten
@@ -786,10 +841,9 @@ function anschlussHerstellen(liste: ProcessTemplateStep[], blockId: ID, ziel: ID
     if (bi === e.length - 1) return liste;
     // Den Block ans Listenende stellen
     if (bi > 0 && !vorBlock(bi) && !e[e.length - 1].block) return flach([...e.slice(0, bi), ...e.slice(bi + 1), e[bi]]);
-    return null;
   }
   const zi = e.findIndex((x) => x.schritte.some((s) => s.id === ziel));
-  if (zi < 0 || zi === bi) return null;
+  if (zi === bi) return null;
   if (zi === bi + 1) return liste;
   // a) Die Ziel-Einheit (ein Einzelschritt) direkt hinter den Block holen
   if (zi > 0 && !e[zi].block && !vorBlock(zi)) {
@@ -803,11 +857,16 @@ function anschlussHerstellen(liste: ProcessTemplateStep[], blockId: ID, ziel: ID
     const z = ohne.indexOf(e[zi]);
     return flach([...ohne.slice(0, z), e[bi], ...ohne.slice(z)]);
   }
-  return null;
+  // c) Hängt eines davon an einem weiteren Block: im Ganzen ordnen
+  const soll = new Map<ID, ID | 'ende'>(e.map((x, k) => [x.key, e[k + 1]?.schritte[0].id ?? 'ende']));
+  return ketteOrdnen(e, soll.set(blockId, ziel));
 }
 
 const NICHT_PARALLEL =
   'Das geht an dieser Stelle nicht, ohne den übrigen Ablauf zu ändern – der bisherige Nachfolger lässt sich nicht hinter den Block stellen.';
+
+const NICHT_VERSCHIEBBAR =
+  'Das geht an dieser Stelle nicht, ohne den übrigen Ablauf zu ändern – hinter einem parallelen Block ginge es danach mit einem anderen Schritt weiter.';
 
 /**
  * „Parallel dazu ausführen“: Aus einem Schritt außerhalb von Blöcken wird ein
@@ -985,7 +1044,8 @@ export function verschiebbar(g: Gliederung, id: ID): { frueher: boolean; spaeter
  * eine Stelle. Im Zweig eines Blocks bewegt er sich im Standardweg des Zweigs.
  * Abweichungen bleiben, wo sie sind – auch Sprünge von anderswo zum Schritt
  * (Rücksprung, Nacharbeit: „Erneute Vorlage“ → „Formale Prüfung“) führen
- * danach weiter zu ihm.
+ * danach weiter zu ihm. Lässt sich dabei der Anschluss eines Blocks nicht
+ * erhalten, bleibt alles, wie es ist, und der Hinweis sagt es.
  */
 export function imVerlaufVerschieben(steps: ProcessTemplateStep[], id: ID, richtung: -1 | 1): Bearbeitung {
   const g = gliedern(steps);
@@ -1020,6 +1080,8 @@ export function imVerlaufVerschieben(steps: ProcessTemplateStep[], id: ID, richt
   const ohne = festschreiben(entfernen(steps, id));
   // Einfügen hinter der Stelle, die danach unmittelbar davor stehen soll
   let ergebnis: ProcessTemplateStep[];
+  /** Der Block, hinter dem der Schritt danach steht. */
+  let neuDavor: ID | null = null;
   const hinter = (vor: ID) => {
     const vi = ohne.findIndex((s) => s.id === vor);
     return einfuegen(ohne, vor, standardKante(ohne, vi).antwortId, schritt);
@@ -1032,6 +1094,7 @@ export function imVerlaufVerschieben(steps: ProcessTemplateStep[], id: ID, richt
       const b = strukturVon(ohne).bloecke.get(vor.block);
       if (!b) return unveraendert;
       ergebnis = hinterBlockSetzen(ohne, b, schritt);
+      neuDavor = vor.block;
     } else {
       ergebnis = hinter(vor);
     }
@@ -1040,7 +1103,31 @@ export function imVerlaufVerschieben(steps: ProcessTemplateStep[], id: ID, richt
     ergebnis = vor === null ? einfuegenAmZweiganfang(ohne, l.b.block, l.z.zweig, schritt) : hinter(vor);
   }
   const mitSpruengen = spruenge.reduce((liste, k) => zielSetzen(liste, k.von, k.antwortId, id), festschreiben(ergebnis));
-  return geordnet(vereinfachen(mitSpruengen));
+  /*
+   * Hinter jedem Block geht es weiter wie bisher (auch hinter einem in der
+   * Nacharbeit, der zum Schritt führt) – nur hinter dem, nach dem der Schritt
+   * im Standardverlauf stand, mit dessen Nachfolger, und hinter dem neuen
+   * Vorgänger mit ihm. Geprüft am Ergebnis: Was ohne den Schritt nicht
+   * aufging, kann mit ihm an der neuen Stelle aufgehen.
+   */
+  const soll = new Map<ID, ID | 'ende'>();
+  for (const b of st.bloecke.values()) {
+    const bisher = steps[b.ende]?.id ?? 'ende';
+    const loest = bisher === id && davor !== null && istBlockAnzeige(davor) && davor.block === b.id;
+    soll.set(b.id, b.id === neuDavor ? id : loest ? (standardZiel(schritt) ?? 'ende') : bisher);
+  }
+  const geordnete = ketteOrdnen(einheitenVon(festschreiben(geordnet(mitSpruengen).steps)), soll);
+  if (!geordnete) return { steps, hinweis: NICHT_VERSCHIEBBAR };
+  if (l.art === 'oben') {
+    // Im Standardverlauf haben genau die beiden Nachbarn getauscht (sonst etwa ein Ausstieg am Schritt vorbei)
+    const erwartet = g.hauptAnzeige.map((e) => (istBlockAnzeige(e) ? e.block : e));
+    [erwartet[l.k], erwartet[l.k + richtung]] = [erwartet[l.k + richtung], erwartet[l.k]];
+    const jetzt = gliedern(geordnete).hauptAnzeige;
+    if (jetzt.length !== erwartet.length || jetzt.some((e, k) => (istBlockAnzeige(e) ? e.block : e) !== erwartet[k])) {
+      return { steps, hinweis: NICHT_VERSCHIEBBAR };
+    }
+  }
+  return { steps: vereinfachen(geordnete), hinweis: null };
 }
 
 /** Kopie eines Schritts, eingefügt direkt hinter ihm im Standardverlauf (im selben Zweig). */
