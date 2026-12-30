@@ -785,8 +785,8 @@ Pläne folgen dem Paket ihres Verzeichnisses), **Neues Planpaket aus Auswahl …
   mitläuft, ein Lauf, dessen erster Schritt erledigt ist, oder ein abgeschlossener – und warnt vor
   einem Datum in der Vergangenheit.
 * **Neuer Index …** startet für jeden gewählten Eintrag mit aktuellem eigenem Planlauf einen neuen
-  Index bzw. eine neue Ausgabe – vorgeschlagen ist der nächste („B“ nach „A“, „03“ nach „02“), ein
-  leeres Feld lässt den Eintrag aus. Es gilt dasselbe wie für *Neuer Index …* am Eintrag (siehe
+  Index bzw. eine neue Ausgabe – als Beispiel steht im Feld der nächste („B“ nach „A“, „03“ nach
+  „02“), ein leeres Feld lässt den Eintrag aus. Es gilt dasselbe wie für *Neuer Index …* am Eintrag (siehe
   *Planänderung: neuer Index*), mit denselben Schritten wie bisher; ein gemeinsames Eingang Soll
   ist freiwillig, und sind laufende Planläufe dabei, ist der Grund des Abbruchs Pflicht.
   Mitlaufende Pläne eines gewählten Verzeichnisses übernehmen dessen neues Eingang Soll; unter dem
@@ -931,8 +931,9 @@ auf „Demnächst fällig“ bzw. „Überfällig“ und rollt zu ihr – die Li
 die Kachel zählt. Je Eintrag
 steht in der Spalte **Aktueller Stand** der zuletzt erledigte Prozessschritt vor dem offenen –
 übersprungene Schritte zählen nicht, und auch nach dem Wiederöffnen eines früheren Schritts (als
-Korrektur oder zur erneuten Bearbeitung) liegt er nie dahinter; nach einem Rücksprung ist es der zuletzt bis zum Wiedereingang erledigte –, darunter
-in Grau sein Erledigungsdatum, und in der Spalte **Nächster Schritt** der offene Schritt mit seiner
+Korrektur oder zur erneuten Bearbeitung) liegt er nie dahinter; nach einem Rücksprung ist es der zuletzt bis zum Wiedereingang erledigte, am selben
+Tag der, der zurückführte –, nach einer Antwort, die zu Nacharbeit führt, mit ihr („BVB-Freigabe:
+Nein“), darunter in Grau sein Erledigungsdatum, und in der Spalte **Nächster Schritt** der offene Schritt mit seiner
 Frist. Stehen in parallelen Zweigen mehrere Schritte an, nennt die Zeile den dringlichsten mit
 „+n parallel“; Erinnern und Erledigt-Haken fragen dann in einem Menü nach dem Schritt („Welcher
 Schritt ist erledigt?“ bzw. „Erinnerung zu welchem Schritt?“). Status, Filter und Suche
@@ -1573,7 +1574,10 @@ Abbruch) und **Workflow des neuen Planlaufs** ab: In der Regel durchläuft der n
 Workflow – vorgewählt ist „Wie bisher: …“ mit denselben Schritten wie im bisherigen Lauf, wählbar
 ist jeder Workflow des Projekts. Beim laufenden Lauf ist der **Grund des Abbruchs** Pflicht, beim
 abgeschlossenen ist der **Anlass der Änderung** freiwillig; **Neuen Planlauf starten** öffnet den
-neuen Lauf. Was im Eintragsdialog sonst geändert war, gilt mit dem neuen Index.
+neuen Lauf. Was im Eintragsdialog sonst geändert war, gilt mit dem neuen Index. Der bisherige Index
+in anderer Schreibweise („b“ bei „B“, „2“ bei „02“) ist kein neuer und wird nicht angenommen; liegt
+der neue vor dem bisherigen, weist KaPlan nur darauf hin („„A“ liegt vor dem bisherigen „B“ – bitte
+prüfen.“).
 
 * Ein **laufender** Lauf endet als *abgebrochen (neuer Index)* – wie beim Abbruch mit neuem Index.
 * Ein **abgeschlossener** Lauf bleibt abgeschlossen – mit seinem Ist, seinen Soll-Terminen und
@@ -1594,7 +1598,10 @@ neuen Lauf. Was im Eintragsdialog sonst geändert war, gilt mit dem neuen Index.
   nennt er nur – ihren neuen Index erfasst man einzeln. Das Protokoll des bisherigen Laufs vermerkt,
   welche Pläne mit welchem Index zur Ausgabe gehörten und welche mit der neuen einen anderen tragen
   („Zur Ausgabe B gehörten: … – mit Ausgabe C neuer Index: …“), die Kurzmeldung zählt die Pläne mit
-  neuem Index. Ebenso im Dialog *Planlauf abbrechen* und beim Excel-Import.
+  neuem Index. Ebenso im Dialog *Planlauf abbrechen* und beim Excel-Import. Im bisherigen Lauf zeigt
+  die Karte **Pläne dieses Verzeichnisses** diesen Vermerk und kennzeichnet, was sie sonst nennt, als
+  heutigen Stand („heute Index D“, „läuft im aktuellen Planlauf mit“) – ebenso die Planlaufliste
+  unter *Abgebrochen* und ein ersatzlos abgebrochener Lauf.
 * **Ein aktueller Lauf je Eintrag:** Planlaufliste, Zähler, Fristen, Export, Kennzahlen und
   Sammelaktionen führen nur den neuen Lauf; der ersetzte erscheint dort nicht, auch nicht unter
   *Abgebrochen*. Wird der neue Lauf gelöscht, lässt sich der Eintrag wieder mit einem Planlauf
@@ -1612,7 +1619,8 @@ Name und Index des Planlaufs nach; der Lauf bleibt, wie er ist. Trat er als neue
 Stelle eines Vorgängers, nennt auch dessen Vermerk („ersetzt durch …“) und der Zusatz in der
 Planliste den berichtigten Index. **Neuer Index – neuer Planlauf …**
 öffnet den Dialog **Neuer Index**, vorbelegt mit dem neuen Index und einem geänderten Eingang Soll.
-Nach einem **ersatzlosen Abbruch** ändert *Nur berichtigen* nur den Eintrag („Etwa ein
+Ist der Index nur anders geschrieben („b“ statt „B“), speichert KaPlan ohne Rückfrage wie *Nur
+berichtigen*. Nach einem **ersatzlosen Abbruch** ändert *Nur berichtigen* nur den Eintrag („Etwa ein
 Schreibfehler: Nur der Eintrag ändert sich, der abgebrochene Planlauf bleibt, wie er ist.“), und
 *Neuer Index – neuer Planlauf …* startet wie im Excel-Import einen neuen Planlauf („Der Planlauf „…“
 bleibt ersatzlos abgebrochen und zum Nachschlagen erhalten.“). **Zurück** speichert nichts. Ohne Index gibt es keinen neuen Planlauf – dann bleibt nur das
@@ -1976,7 +1984,8 @@ Planlaufliste eine Zeile mit den Spalten *Planpaket* („ohne Planpaket“, wenn
 Fortschritt und Status stammen aus denselben Zeilenwerten wie das PDF. Laufende Planläufe stehen zuerst; abgeschlossene
 folgen gesondert unter **Abgeschlossen (n)** grün hinterlegt, abgebrochene unter **Abgebrochen (n)**
 grau – jeweils in der Reihenfolge der Liste. Datum und Frist sind echte Excel-Daten; eine fällige
-Frist ist orange, eine überfällige rot hinterlegt. Ein mitlaufender Plan nennt in *Aktueller Stand*
+Frist ist orange, eine überfällige rot hinterlegt. *Aktueller Stand* bricht um, damit eine Antwort am
+Ende („…: Nein“) nicht abgeschnitten wird. Ein mitlaufender Plan nennt in *Aktueller Stand*
 das Verzeichnis, in dessen Planlauf er mitläuft; ein abgebrochener Lauf trägt sein Abbruchdatum und
 den Zusatz *ersatzlos* bzw. *ersetzt durch Index …*. Die Kopfzeilen bleiben beim Scrollen stehen,
 gedruckt wird quer auf Seitenbreite. Mit den **Terminen** steht die Freigabe als Excel-Datum

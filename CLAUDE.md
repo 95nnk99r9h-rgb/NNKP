@@ -1068,7 +1068,13 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     neben `export.ts`, nicht dort hinein,
   * `domain/uebersicht.ts` Gliederung und Zeilenwerte der Planlaufliste (auch für den Export). „Aktueller
     Stand“ liefert allein `letzterAbgeschlossenerSchritt`; aus der Historie zählt nur, was ein Rücksprung
-    zurückgesetzt hat, nicht eine erneute Bearbeitung (`wiedereingangsStand`). Ob Suche
+    zurückgesetzt hat, nicht eine erneute Bearbeitung (`wiedereingangsStand`), am selben Tag der Auslöser
+    des Rücksprungs, nur unmittelbar danach (`ausloeserDesRuecksprungs`), sonst entscheidet das Ist; ein
+    Durchlauf, der vor dem bisherigen Stand endete, zählt nie. Angezeigt wird `LaufStand.text` – mit der Antwort, wenn sie zu Nacharbeit führte
+    („BVB-Freigabe: Nein“), nie der Name allein. Pläne unter einem nicht mehr aktuellen Verzeichnislauf
+    zeigen nur Heutiges, gekennzeichnet über `indexHeute`/`mitlaufHeute`; was damals galt, belegt allein der
+    Vermerk `ausgabeVermerk` (gelesen von `ausgabeVermerkVon`, erkannt an seinem Anfang – ein geänderter
+    Wortlaut muss die bisherigen weiter erkennen). Ob Suche
     und Gewerkfilter einen Lauf treffen, sagt für Planlaufliste und Fristenliste allein `laufTreffer`
     – mitlaufende Pläne eines Verzeichnisses zählen mit (`mitlaufendeJeVerzeichnis`, einmal über alle
     Einträge statt je Zeile); `PlanlaufListe` klappt Treffer über die Prop `filter` auf,
@@ -1346,7 +1352,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   Lauf übernimmt keine Personen von Hand (`schritteFuerNeuenLauf`), und bei der neuen Ausgabe
   eines gebündelten Verzeichnisses gehen dessen mitlaufende Pläne im selben `mutate` mit (neues
   Eingang Soll, neuer Index über `plaene`, Vermerk `ausgabeVermerk` im Protokoll des bisherigen
-  Laufs) – ebenso für die Auswahl der Planliste und im Planlisten-Import. Ändert sich
+  Laufs) – ebenso für die Auswahl der Planliste und im Planlisten-Import. Ob ein Index wirklich neu
+  ist, sagt überall `gleicherIndex` („b“ ist „B“ – im Eintragsdialog dann Berichtigung ohne Rückfrage);
+  ein niedrigerer bekommt nur einen Hinweis (`IndexHinweis`), keine Sperre. Ändert sich
   im Eintragsdialog der Index eines Eintrags mit aktuellem eigenem Lauf, fragt `IndexFrage`:
   „Nur berichtigen“ (`eintragBerichtigen`: Eintrag samt Name und Index des Laufs und dem Vermerk
   „ersetzt durch …“ seines direkten Vorgängers, ein `mutate`)

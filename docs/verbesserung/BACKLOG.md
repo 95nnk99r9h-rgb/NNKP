@@ -93,7 +93,7 @@ Wer die Runden anhalten will, legt eine leere Datei `docs/verbesserung/PAUSE` an
 
 ## Offen
 
-Schwierigkeit und Risiko nach der Einstufung in Runde 1 (Nr. 1 bis 15), Runde 2 (Nr. 16 bis 34), Runde 3 (ab Nr. 39), Runde 5 (ab Nr. 62) Runde 9 (ab Nr. 88), Runde 13 (ab Nr. 111) Runde 15 (ab Nr. 126), Runde 17 (ab Nr. 146) Runde 20 (ab Nr. 167), Runde 22 (ab Nr. 189) und Runde 23 (ab Nr. 204). Pfade ab `src/bereiche/planlauf/`.
+Schwierigkeit und Risiko nach der Einstufung in Runde 1 (Nr. 1 bis 15), Runde 2 (Nr. 16 bis 34), Runde 3 (ab Nr. 39), Runde 5 (ab Nr. 62) Runde 9 (ab Nr. 88), Runde 13 (ab Nr. 111) Runde 15 (ab Nr. 126), Runde 17 (ab Nr. 146) Runde 20 (ab Nr. 167), Runde 22 (ab Nr. 189), Runde 23 (ab Nr. 204) und Runde 24 (ab Nr. 209). Pfade ab `src/bereiche/planlauf/`.
 
 | Nr. | Punkt | Nutzen | Schwierigkeit | Risiko | Stand |
 | --- | --- | --- | --- | --- | --- |
@@ -239,9 +239,6 @@ Schwierigkeit und Risiko nach der Einstufung in Runde 1 (Nr. 1 bis 15), Runde 2 
 | 182 | Projekt zurückholen, Restpunkte: Ist ein Teil schon da, fehlt „Ganzes Projekt wiederherstellen“, und der Rest steht einzeln da; „8 Einträge“ dort und 10 im Löschdialog (Pläne im Verzeichnis zählen verschieden); übergreifende Workflows, die inzwischen gelöscht sind, kommen ohne Hinweis nicht mit; erledigte Schritte der eigenen Person verlieren den Verweis auf ihren Kontakt (mit Nr. 163) | 2 | mittel | niedrig | Abnahme Runde 20 |
 | 183 | Wechselt eine Besetzung, wechselt auch an übersprungenen Schritten die Person (`zustaendigkeitenNachziehen` nimmt nur erledigte aus) | 1 | leicht | mittel | Abnahme Runde 20, schon vorher so |
 | 184 | Hinweis auf eine schon vergebene Projektnummer („Projekt bearbeiten“) nennt bei mehreren Treffern nur einen und schweigt, wenn allein zwei Projekte im Planlaufmanagement dieselbe Nummer tragen (`NummerVergebenHinweis` in `pages/Projekte.tsx`). Mit Nr. 6 | 1 | leicht | niedrig | bestätigt |
-| 189 | Durch eine neue Ausgabe ersetzter Verzeichnislauf nennt die heutigen Indizes der Pläne und „läuft mit“ (`PlanlaufDetail.tsx`) | 3 | leicht | niedrig | bestätigt |
-| 191 | „Neuer Index …“ nimmt denselben Index in anderer Schreibweise („b“ bei „B“, `gleicherIndex` verwenden) und einen niedrigeren ohne Hinweis (nicht sperren); Beispiel im Feld aus `naechsterIndex` | 3 | leicht | niedrig | bestätigt |
-| 192 | „Aktueller Stand“ nennt eine Ablehnung nicht: „BVB-Freigabe 29.12.“, obwohl „Nein“ (`LaufStand` in `domain/uebersicht.ts`, Liste, Kurz- und Langfassung, README) | 4 | leicht bis mittel | niedrig | bestätigt, Wunsch |
 | 193 | Ein eingefügter Schritt kennzeichnet auch den unveränderten Schritt davor als Abweichung („2 Schritte weichen … ab“); Hinweis bei „– keine Funktion –“. Nur mit Nr. 19 und 113, sonst entsteht der falsche Hinweis auf eine geänderte Fassung | 3 | mittel | mittel | bestätigt |
 | 194 | Abbruchdialog sagt nicht, dass ein ersatzloser Abbruch endgültig ist – ein Satz (Zurücknehmen: Nr. 17) | 3 | leicht | niedrig | bestätigt |
 | 195 | Abgeschlossener Lauf: Weg zum Berichtigen von Ist oder Freigabe-Nr. nennen (letzten Schritt als Korrektur öffnen) – ein Satz | 2 | leicht | niedrig | bestätigt |
@@ -257,7 +254,10 @@ Schwierigkeit und Risiko nach der Einstufung in Runde 1 (Nr. 1 bis 15), Runde 2 
 | 205 | „Verzug zuordnen“ sagt nicht, dass vom letzten Posten her abgezogen wird und wie viel von einem Posten zählt: Wer nur die Übergabelücke zuordnet, nimmt zuerst die Nacharbeit weg. Ein Satz im Dialog (Reihenfolge in `verzugVerteilen` nicht ändern). Dazu „Rest durch Puffer aufgefangen“ bei erneuter Bearbeitung → „lief parallel“ | 2 | leicht | niedrig | Abnahme Runde 23 |
 | 206 | Terminnachweis, Randfälle mit Rest „Nicht erklärt“: Block am Anfang des Laufs und geänderte freie Tage (etwa 1 von 1.000 Zufallsläufen). Ein halb erledigter, zurückgesetzter Block gilt als „früher fertig als geplant“ (dadurch verliert auch eine Zuordnung von Hand ihre Wirkung) | 2 | schwer | hoch | Abnahme Runde 23, schon vorher so |
 | 207 | Workflow-Editor: Eine Entscheidung mit Nacharbeit per Pfeil vor einen parallelen Block verschieben lässt die Schritte nach dem Block ohne Hinweis aus dem Standardverlauf fallen (`imVerlaufVerschieben` in `domain/workflowGraph.ts`) – an den Funktionen nachgestellt, im Browser noch nicht | 4 | mittel | mittel | zu bestätigen |
-| 208 | „Aktueller Stand“: Fallen Rücksprung und erneuter Eingang PLM auf denselben Tag, steht „Eingang PLM“ statt „Erneute Vorlage von Planer“. Mit Nr. 192 | 1 | leicht | niedrig | Abnahme Runde 23, schon vorher so |
+| 209 | „Aktueller Stand“ im parallelen Block: Haben beide Zweige am selben Tag erledigte Schritte, gewinnt der spätere Zweig in der Reihenfolge des Ablaufs – „Fachprüfung: Nein“ bleibt hinter „Prüfstatik“ verdeckt. Bei gleichem Ist den Zeitpunkt des Erledigens (`abschlussInfo.zeitpunkt`) entscheiden lassen; Ablehnung auch dann zeigen, wenn der andere Zweig später mit „Ja“ endet? (`domain/uebersicht.ts`) | 3 | leicht | mittel | Abnahme Runde 24 (beide), schon vorher so |
+| 210 | „Aktueller Stand“: Liegen Eingang PLM, Rücksprung und erneute Vorlage am selben Tag und wird dann ein Schritt übersprungen, steht bis zum nächsten erledigten Schritt wieder „Eingang PLM“ | 1 | mittel | mittel | Abnahme Runde 24, schon vorher so |
+| 211 | Planlaufliste unter „Abgebrochen“: Ein herausgelöster Plan steht unter dem alten Verzeichnislauf mit „Index D“, Stand, Status und Knöpfen wie ein laufender – „heute“ fehlt (`indexHeute`), daneben steht „heute Index C“. In einem aufgeteilten Verzeichnis fehlen die früheren abgebrochenen Verzeichnisläufe ganz | 2 | leicht | niedrig | Abnahme Runde 24, schon vorher so |
+| 212 | „Neuer Index …“, Kleinigkeiten: Kurzmeldung „… gilt schon“ verdeckt in der Sammelaktion einige Sekunden den Startknopf (Meldung am Feld); bei einem mitlaufenden Plan entfällt „b“ statt „B“ ohne Hinweis; ohne bisherigen Index fehlt das Beispiel („z.B. A“) | 2 | leicht | niedrig | Abnahme Runde 24 |
 
 Weitere Ideen aus einer früheren Durchsicht stehen in `docs/OPTIMIERUNG.md` (nicht neu geprüft).
 
