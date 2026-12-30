@@ -3,6 +3,22 @@
 Neueste Runde oben. Je Runde: Datum, Schwerpunkt, Befunde (gemeldet / bestätigt), umgesetzte Punkte
 mit den Noten der beiden Abnahmen, Zurückgenommenes mit Grund, Pull Request.
 
+## Runde 25 – 30.12.2026
+
+**Schwerpunkt:** parallele Blöcke. Keine neuen Tests – umgesetzt sind drei Punkte aus Runde 23 und 24.
+
+| Umgesetzt | Code | Nutzer |
+| --- | --- | --- |
+| Workflow-Editor: Wird ein Schritt direkt hinter einem parallelen Block verschoben oder entfernt, geht es dahinter mit dem richtigen Schritt weiter. Bisher rutschten Nacharbeitsschritte still in den Regelablauf (62 → 72 Arbeitstage) oder Schritte fielen heraus. Geht es nicht, sagt der Editor es | 4 | 5 |
+| Terminnachweis: „Zuordnung aufheben“ an der Warnung, wenn ein Schritt keinen Verzug mehr zählt und die Zuordnung von Hand damit ohne Wirkung ist | 4 | 5 |
+| „Aktueller Stand“ im parallelen Block: Am selben Tag gilt der zuletzt als erledigt eingetragene Schritt – ein „Nein“ in der Fachprüfung bleibt nicht mehr hinter der Prüfstatik verdeckt | 4 | 5 |
+
+**Nachgebessert:** alle drei einmal (zuerst Code 3, sperrend). Ein mit früherem Ist nachgetragener Schritt verdrängte den neueren
+Stand des anderen Zweigs; eine gehaltene Eingabetaste hob mehrere Zuordnungen auf, und an offenen Schritten stand das
+voraussichtliche Ende als „Ist“; der Editor lehnte auch in Workflows ohne Block mit einer Schleife ab.
+
+**Zurückgenommen:** nichts. **Offen:** Backlog Nr. 213 bis 217 neu.
+
 ## Runde 24 – 30.12.2026
 
 **Schwerpunkt:** „Aktueller Stand“ und neuer Index. Keine neuen Tests – umgesetzt sind vier Punkte aus Runde 22 und 23.

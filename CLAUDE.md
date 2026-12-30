@@ -608,7 +608,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Verlauf seit Beginn dieses Blockdurchgangs, nicht nach dem Platz in der Liste); gezählt wird zeitlich
     entlang `wegImNachlauf`, erst die Lücke, dann die Bearbeitung. Der Block davor behält seine Posten.
     Wie sich die gezählten Tage einer Ausführung nach einer Zuordnung von Hand verteilen, sagt allein
-    `verzugVerteilen` (abgezogen vom letzten Posten her) – auch im Dialog „Verzug zuordnen“. Ein abgebrochener
+    `verzugVerteilen` (abgezogen vom letzten Posten her) – auch im Dialog „Verzug zuordnen“. Übersteigt sie den
+    Verzug, steht das je Ausführung in `zuordnungsWarnungen`; „Zuordnung aufheben“ an der Karte gibt es nur, wenn
+    die Ausführung keinen Verzug zählt (sonst „Zuordnen …“ an der Zeile). `NachweisAusfuehrung.ist` ist nur an
+    beendeten Ausführungen ein Ist, sonst das voraussichtliche Ende. Ein abgebrochener
     Lauf rechnet dieselbe Prognose mit dem Stichtag `abbruchDatum` statt heute und lässt Künftiges erst
     **nach** Blöcken und Posten weg (sonst entsteht ein falscher Zeitgewinn); überschrittene offene
     Schritte tragen den Zustand `offen_bei_abbruch`, einen Gesamtverzug hat er nicht. Der Nachweis
@@ -972,6 +975,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     einzelner Planlauf): Ablaufbild und Tabelle „Schritte und Fristen“ (`SchrittTabelle`, in der
     Reihenfolge `bildFolge` aus `domain/workflowGraph.ts` – dieselbe im Druck) ändern denselben
     Stand mit denselben Rückgängig-Schritten (`aendern` mit `feld`); Fristfelder nur über `FristEingabe` (darf beim Tippen leer sein, 0 bis 999).
+    Wo es hinter einem parallelen Block weitergeht, sagt allein die Listenstelle hinter ihm: Wer Schritte
+    verschiebt oder entfernt, stellt den bisherigen Anschluss wieder her (`anschlussHerstellen`, `ketteOrdnen` in
+    `domain/workflowGraph.ts`) – `imVerlaufVerschieben` prüft das Ergebnis und lehnt sonst ab, `entfernen` weist
+    darauf hin; still ändert sich der Ablauf nie.
     Die Funktion eines Schritts wählt man in Schrittdetails und Tabelle aus `FunktionsAuswahl`
     (`components/FunktionsAuswahl.tsx`, Liste mit Suche, nach Art gegliedert, mit den Gewerken –
     Einträge `funktionsWahl` aus Prop `rollen`), ebenso den Empfänger „An“ einer E-Mail-Regel (feste
@@ -1070,7 +1077,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Stand“ liefert allein `letzterAbgeschlossenerSchritt`; aus der Historie zählt nur, was ein Rücksprung
     zurückgesetzt hat, nicht eine erneute Bearbeitung (`wiedereingangsStand`), am selben Tag der Auslöser
     des Rücksprungs, nur unmittelbar danach (`ausloeserDesRuecksprungs`), sonst entscheidet das Ist; ein
-    Durchlauf, der vor dem bisherigen Stand endete, zählt nie. Angezeigt wird `LaufStand.text` – mit der Antwort, wenn sie zu Nacharbeit führte
+    Durchlauf, der vor dem bisherigen Stand endete, zählt nie – außer der Stand wurde im anderen Zweig desselben
+    Blocks mit früherem Ist nachgetragen (`andererZweig`) und im eigenen Zweig ist seither nichts erledigt.
+    Zwischen den Zweigen eines Blocks entscheidet bei gleichem Ist der Zeitpunkt des Erledigens
+    (`spaetererZweig`) – nur dort, sonst sagt der Weg, was später war. Angezeigt wird `LaufStand.text` – mit der Antwort, wenn sie zu Nacharbeit führte
     („BVB-Freigabe: Nein“), nie der Name allein. Pläne unter einem nicht mehr aktuellen Verzeichnislauf
     zeigen nur Heutiges, gekennzeichnet über `indexHeute`/`mitlaufHeute`; was damals galt, belegt allein der
     Vermerk `ausgabeVermerk` (gelesen von `ausgabeVermerkVon`, erkannt an seinem Anfang – ein geänderter

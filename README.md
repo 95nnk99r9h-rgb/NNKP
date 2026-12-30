@@ -932,7 +932,8 @@ die Kachel zählt. Je Eintrag
 steht in der Spalte **Aktueller Stand** der zuletzt erledigte Prozessschritt vor dem offenen –
 übersprungene Schritte zählen nicht, und auch nach dem Wiederöffnen eines früheren Schritts (als
 Korrektur oder zur erneuten Bearbeitung) liegt er nie dahinter; nach einem Rücksprung ist es der zuletzt bis zum Wiedereingang erledigte, am selben
-Tag der, der zurückführte –, nach einer Antwort, die zu Nacharbeit führt, mit ihr („BVB-Freigabe:
+Tag der, der zurückführte, und zwischen den Zweigen eines parallelen Blocks am selben Tag der zuletzt
+als erledigt eingetragene –, nach einer Antwort, die zu Nacharbeit führt, mit ihr („BVB-Freigabe:
 Nein“), darunter in Grau sein Erledigungsdatum, und in der Spalte **Nächster Schritt** der offene Schritt mit seiner
 Frist. Stehen in parallelen Zweigen mehrere Schritte an, nennt die Zeile den dringlichsten mit
 „+n parallel“; Erinnern und Erledigt-Haken fragen dann in einem Menü nach dem Schritt („Welcher
@@ -1075,7 +1076,10 @@ Zweig, Abweichungen im Zweig gestrichelt darunter und Ausstiegen als Text; angel
 aufgelöst mit *Aus dem Block lösen*. Ändert sich dabei der Anschluss hinter einem Block, weist der
 Editor darauf hin. *Früher im Ablauf* / *Später im Ablauf* ändert nur die Reihenfolge im
 Standardverlauf: Sprünge anderer Schritte zum verschobenen Schritt (Rücksprung, Nacharbeit) führen
-weiter zu ihm. Fallen beim Entfernen oder Lösen Schritte aus ihrem Zweig heraus, werden sie nicht
+weiter zu ihm. Hinter einem parallelen Block geht es danach mit dem Schritt weiter, der auf den
+verschobenen oder entfernten folgte; geht das nicht, bleibt der Ablauf beim Verschieben unverändert
+(eine Meldung sagt, warum), und beim Entfernen weist der Editor auf den geänderten Anschluss hin.
+Fallen beim Entfernen oder Lösen Schritte aus ihrem Zweig heraus, werden sie nicht
 zum Anschluss des Blocks, sondern nicht mehr erreicht – die Fußzeile meldet sie. Block und Zweige
 lassen sich **benennen**: im Abschnitt *Parallel* der
 Schrittdetails mit *Name des Blocks* und *Name des Zweigs*; ein Klick auf den Kopf der
@@ -1703,6 +1707,8 @@ Zuordnung). Der Dialog nennt die Vorbelegung ohne Zuordnung von Hand („Vorbele
 Eingabe, wie viele Tage danach bei welcher Seite liegen („Danach: Planer 3 AT · Prüfer 1 AT“). Es
 zählen nur ganze Tage; unlesbare Tage, Tage ohne Grund und ein Grund ohne Tage stehen als Meldung am
 Feld und sperren das Speichern. Sind alle Felder leer, gilt nach dem Speichern wieder die Vorbelegung.
+Zählt eine Ausführung keinen Verzug mehr, bleibt ihre Zuordnung ohne Wirkung; die Karte sagt es oben und
+bietet dort **Zuordnung aufheben** an.
 Mit **Basis neu festlegen …** lässt sich der Basisplan erneuern (Grund Pflicht). Der Dialog sagt vorher, was das bewirkt: Der
 neue Basisplan wird mit dem heutigen Stand berechnet – Beginn am Eingang Soll des Eintrags (ohne
 Eingang Soll am Start), mit den heutigen Schritten, Fristen und freien Tagen (an einem abgeschlossenen
