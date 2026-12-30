@@ -2,7 +2,8 @@
  * „Workflow ändern …“ und „Auf aktuelle Fassung umstellen“: welche Anpassungen
  * des bisherigen Laufs der neue nicht mitbekommt. Übernommen wird hier nichts –
  * das regelt allein `erledigteUebernehmen` (engine.ts); die Dialoge nennen damit
- * vor dem Neustart, was danach fehlt.
+ * vor dem Neustart, was danach fehlt – und welche Schritte wiederkommen, die für
+ * den bisherigen Lauf entfernt waren.
  */
 import { formatDate } from '../../../shared/dates';
 import { istErledigt } from './ablauf';
@@ -18,6 +19,7 @@ import {
   type ProcessTemplateStep,
   type RunStep,
 } from './types';
+import { entfernteSchritte } from './workflowStand';
 import { tageText } from './zaehlweise';
 
 /** Ein Schritt des bisherigen Laufs und was von ihm entfällt. */
@@ -89,5 +91,25 @@ export function entfallendeAnpassungen(
       if (bemerkung && bemerkung !== gegenstueck?.bemerkung.trim() && !hinweise.has(bemerkung)) was.push('Bemerkung');
     }
     return was.length > 0 ? [{ stepId: s.id, name: s.name, was }] : [];
+  });
+}
+
+/**
+ * Schritte, die beim Anlegen des bisherigen Laufs entfernt wurden (`entfernteSchritte`)
+ * und im neuen wieder stehen – nur Bezeichnungen, wieder entfernt wird hier nichts.
+ * Zurück ist ein Schritt, wenn der neue Ablauf seine Bezeichnung öfter führt als der
+ * bisherige: So zählt weder einer, den der gewählte Workflow nicht hat, noch einer, den
+ * jemand im Lauf schon wieder eingefügt hat, und von zwei gleichnamigen nur der entfernte.
+ * Die Funktion spielt keine Rolle – der Workflow kann sie inzwischen geändert haben.
+ */
+export function wiederkehrendeSchritte(alt: Pick<PlanRun, 'steps' | 'workflowStand'>, neu: RunStep[]): string[] {
+  const norm = (t: string) => t.trim().toLowerCase();
+  const frei = new Map<string, number>();
+  for (const s of neu) frei.set(norm(s.name), (frei.get(norm(s.name)) ?? 0) + 1);
+  for (const s of alt.steps) frei.set(norm(s.name), (frei.get(norm(s.name)) ?? 0) - 1);
+  return entfernteSchritte(alt).filter((name) => {
+    const n = frei.get(norm(name)) ?? 0;
+    if (n > 0) frei.set(norm(name), n - 1);
+    return n > 0;
   });
 }
