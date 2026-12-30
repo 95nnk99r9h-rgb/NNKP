@@ -71,12 +71,12 @@ import {
   type WiederOeffnenArt,
 } from '../../domain/abschluss';
 import { ENTFAELLT_ABGEBROCHEN, sollNachAbbruch } from '../../domain/export';
-import { basisplanFestlegen } from '../../domain/simulation';
+import { basisplanFestlegen, regelwegSchritte } from '../../domain/simulation';
 import { entfallendeAnpassungen, wiederkehrendeSchritte } from '../../domain/neustart';
 import { entfernteSchritte, workflowAenderungen } from '../../domain/workflowStand';
 import { indexHeute, mitlaufHeute } from '../../domain/uebersicht';
 import { ausgabeVermerkVon } from '../../domain/protokoll';
-import { freigabeVon, hatFreigabeschritt, terminnachweis } from '../../domain/nachweis';
+import { freigabeVon, hatFreigabeschritt, terminnachweis, type Terminnachweis } from '../../domain/nachweis';
 import {
   abweichungVomSoll,
   basisVerzugText,
@@ -1136,7 +1136,12 @@ export function PlanlaufDetail({
       <Card data-fokus-liste="">
         <CardHeader
           titel="Prozessschritte"
-          sub="Die Frist zählt ab dem Ist des vorherigen Schritts."
+          sub={
+            // Abgeschlossen fehlen die Stifte „Schritt anpassen“ – berichtigt wird über den letzten Schritt
+            run.status === 'abgeschlossen' && istAktuellerLauf(run)
+              ? 'Ist oder Freigabe-Nr. berichtigen: den letzten Schritt aufklappen und über „Wieder öffnen …“ als Korrektur öffnen, den betroffenen Schritt mit „Schritt anpassen“ (Stift) ändern und den letzten mit seinem Ist wieder erledigen.'
+              : 'Die Frist zählt ab dem Ist des vorherigen Schritts.'
+          }
           actions={
             !beendet ? (
               <button type="button" className="btn btn-outline btn-sm" onClick={() => setNeuerSchritt(true)}>
@@ -1211,6 +1216,7 @@ export function PlanlaufDetail({
           stepId={bearbeitenId}
           verlauf={verlauf}
           nummer={nummer}
+          nw={nw}
           onClose={() => setBearbeitenId(null)}
         />
       ) : null}
@@ -1221,6 +1227,7 @@ export function PlanlaufDetail({
           run={run}
           verlauf={verlauf}
           nummer={nummer}
+          nw={nw}
           onClose={() => setNeuerSchritt(false)}
         />
       ) : null}
@@ -1887,6 +1894,7 @@ function SchrittDialog({
   stepId,
   verlauf,
   nummer,
+  nw,
   onClose,
 }: {
   project: Project;
@@ -1895,6 +1903,8 @@ function SchrittDialog({
   /** Verlauf des Laufs – Grundlage der Einfügeposition und der Nachfolger. */
   verlauf: Verlauf<RunStep>;
   nummer: Map<ID, number>;
+  /** Terminnachweis des Laufs – wie die Ausführung dieses Schritts dort zählt. */
+  nw: Terminnachweis;
   onClose: () => void;
 }) {
   const { data, aenderungenAnwenden, schrittImLaufEinfuegen } = useStore();
@@ -2059,6 +2069,35 @@ function SchrittDialog({
 
   /** Frist in Arbeitstagen – unverändert wie gespeichert, `null` bei einer ungültigen Eingabe. */
   const fristTage = step && form.frist === String(step.fristTage) ? step.fristTage : fristLesen(form.frist);
+
+  /*
+   * Was Frist und Soll von Hand im Terminnachweis bewirken (domain/nachweis.ts) – gesagt nur, wo es gilt: Eine
+   * längere Frist als im Basisplan zählt beim Auftraggeber, außer in Nacharbeit (dort bei deren Ursache) und am
+   * ersten Schritt mit Eingang Soll (dort zählt keine Frist). Eine kürzere ist ein Zeitgewinn, wie ein früheres Soll.
+   */
+  const ausfuehrung = step ? nw.ausfuehrungen.find((a) => a.schluessel === `${step.id}#${step.durchlauf ?? 1}`) : undefined;
+  const erster = Boolean(step && istErsterSchritt(step, verlauf));
+  const amEingangSoll = erster && Boolean(eingangSollDesLaufs(run, data.documents.find((d) => d.id === run.documentId)));
+  const soweitPuffer = step?.parallel ? ', soweit der Puffer des Blocks sie nicht auffängt' : '';
+  // Im Block gilt als geplant nur der Weg der ersten Antworten
+  const nachPlan = ausfuehrung?.art === 'regel' && (!step?.parallel || regelwegSchritte(run.steps).some((s) => s.id === step.id));
+  const fristImNachweis =
+    step && run.basis && ausfuehrung && (nachPlan || ausfuehrung.art === 'planaenderung') && !amEingangSoll &&
+    fristTage !== null && fristTage !== step.fristTage && fristTage > (ausfuehrung.basisFrist ?? step.fristTage)
+      ? ` – die längere Frist zählt im Terminnachweis ${erster ? '' : 'als Planänderung '}beim Auftraggeber${soweitPuffer}`
+      : '';
+  const sollImNachweis = (() => {
+    if (!step || !ausfuehrung || !form.sollManuell) return '';
+    // Eine früher gespeicherte Seite gilt, solange das Soll sein Datum behält (siehe `anwenden`)
+    const gewuenscht = step.sollManuell && form.sollDatum === step.sollDatum ? step.sollSeite : undefined;
+    const seite =
+      gewuenscht ??
+      (step.abschlussInfo && form.roleName === step.roleName ? step.abschlussInfo.seite : seiteFuerSchritt(form.roleName, rollen, gewerk));
+    const wo = seite
+      ? `beim ${SEITE_LABEL[seite]} (${gewuenscht ? 'auf dessen Wunsch gesetzt' : 'Seite der Funktion'})`
+      : 'unter „Seite fehlt“ – die Funktion hat keine Seite';
+    return ` Liegt es später als ${amEingangSoll ? 'das Eingang Soll' : 'nach der Frist'}, zählen die Tage dazwischen im Terminnachweis ${wo}${soweitPuffer}.`;
+  })();
 
   /** Texte der Antworten, die fehlen oder doppelt sind. */
   const antwortFehler = (a: AntwortEntwurf): string => {
@@ -2486,7 +2525,7 @@ function SchrittDialog({
           />
         </Field>
         {/* Fristen zählen in Arbeitstagen (zaehlweise.ts) */}
-        <Field label={`Frist (${tageEinheit()})`} hint="ab dem tatsächlichen Eingang">
+        <Field label={`Frist (${tageEinheit()})`} hint={`ab dem tatsächlichen Eingang${fristImNachweis}`}>
           <TextInput
             value={form.frist}
             onChange={(v) => set('frist', v)}
@@ -2563,7 +2602,7 @@ function SchrittDialog({
           <Field
             label="Soll-Termin festsetzen"
             full
-            hint="Überschreibt die Fristenrechnung ab diesem Schritt – keine Abweichung vom Workflow."
+            hint={`Überschreibt die Fristenrechnung ab diesem Schritt – keine Abweichung vom Workflow.${sollImNachweis}`}
           >
             <label className="checkbox">
               <input

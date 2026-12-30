@@ -1188,7 +1188,9 @@ export function LaeufeAbbrechenDialog({
             <Callout icon="i">
               {moeglich.length === 1
                 ? 'Der Planlauf endet ersatzlos – der Eintrag wird nicht weiterverfolgt. Der Lauf bleibt im Reiter „Planläufe“ ausgegraut sichtbar; in Übersicht und Fristen erscheint er nicht mehr.'
-                : 'Die Planläufe enden ersatzlos – die Einträge werden nicht weiterverfolgt. Die Läufe bleiben im Reiter „Planläufe“ ausgegraut sichtbar; in Übersicht und Fristen erscheinen sie nicht mehr.'}
+                : 'Die Planläufe enden ersatzlos – die Einträge werden nicht weiterverfolgt. Die Läufe bleiben im Reiter „Planläufe“ ausgegraut sichtbar; in Übersicht und Fristen erscheinen sie nicht mehr.'}{' '}
+              Das lässt sich nicht zurücknehmen – ein neuer Planlauf beginnt danach erst mit einem neuen Index bzw. einer
+              neuen Ausgabe im Eintrag.
             </Callout>
             <ul className="pli-liste">
               {moeglich.slice(0, LISTE_GRENZE).map(({ doc, run }) => (

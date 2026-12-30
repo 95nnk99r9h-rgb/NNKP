@@ -105,7 +105,11 @@ export function AbbruchDialog({
           formular.felder
         ) : (
           <Callout icon="i">
-            Der Lauf bleibt im Reiter „Planläufe“ ausgegraut sichtbar, sein Grund steht hier am Planlauf. In den
+            Ein ersatzloser Abbruch lässt sich nicht zurücknehmen
+            {doc
+              ? ` – ein neuer Planlauf beginnt danach erst mit ${doc.kind === 'verzeichnis' ? 'einer neuen Ausgabe' : 'einem neuen Index'} im Eintrag`
+              : ''}
+            . Der Lauf bleibt im Reiter „Planläufe“ ausgegraut sichtbar, sein Grund steht hier am Planlauf. In den
             übergeordneten Ansichten (Übersicht, Fristen) erscheint er nicht mehr.
           </Callout>
         )}
