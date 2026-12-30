@@ -153,13 +153,18 @@ const spaeter = <T extends Pick<LaufStand, 'istDatum'>>(a: T | undefined, b: T) 
  * Späterer Stand zweier Zweige eines parallelen Blocks: nach Ist, am selben Tag nach dem Zeitpunkt
  * des Erledigens – ohne ihn oder bei gleichem (Sammelaktion) gilt der Zweig weiter hinten. Nur
  * zwischen Zweigen: Sonst sagt die Reihenfolge des Wegs, was später war, auch wenn eine Korrektur
- * („Wieder öffnen“) einem früheren Schritt einen neueren Zeitpunkt gab.
+ * („Wieder öffnen“) einem früheren Schritt einen neueren Zeitpunkt gab. Zwischen den Zweigen zählt
+ * ein so berichtigter Schritt als zuletzt erledigt.
  */
 function spaetererZweig(a: RunStep | undefined, b: RunStep): RunStep {
   const [zeitA, zeitB] = [a?.abschlussInfo?.zeitpunkt, b.abschlussInfo?.zeitpunkt];
   if (a && a.istDatum === b.istDatum && zeitA && zeitB && zeitA > zeitB) return a;
   return spaeter(a, b);
 }
+
+/** Liegen zwei Schritte in verschiedenen Zweigen desselben parallelen Blocks? */
+const andererZweig = (a: RunStep, b: RunStep): boolean =>
+  Boolean(a.parallel && b.parallel && a.parallel.block === b.parallel.block && a.parallel.zweig !== b.parallel.zweig);
 
 /** Wann ein Schritt zuletzt durch einen Rücksprung zurückgesetzt wurde (Zeitstempel). */
 const letzterRuecksprung = (s: RunStep): string | undefined =>
@@ -196,8 +201,13 @@ function wiedereingangsStand(run: PlanRun, aufDemWeg: RunStep[], stand: RunStep 
   for (const s of run.steps) {
     for (const h of s.historie ?? []) {
       if (h.grund !== 'ruecksprung' || h.beendetAm > bis) continue;
-      // Endete der Durchlauf, bevor der bisherige Stand erledigt wurde, ist er der ältere
-      if (stand && h.beendetAm <= (stand.abschlussInfo?.zeitpunkt ?? '')) continue;
+      // Endete der Durchlauf, bevor der bisherige Stand erledigt wurde, ist er der ältere. Ein im anderen Zweig
+      // mit früherem Ist nachgetragener Stand überholt ihn nicht – nur, was danach im eigenen Zweig erledigt wurde
+      const nachgetragen = stand && andererZweig(s, stand) && (h.ist ?? '') > (stand.istDatum ?? '');
+      const danach = nachgetragen
+        ? aufDemWeg.filter((x) => x.status === 'erledigt' && x.parallel?.block === s.parallel?.block && !andererZweig(x, s)).at(-1)
+        : stand;
+      if (danach && h.beendetAm <= (danach.abschlussInfo?.zeitpunkt ?? '')) continue;
       if (h.status === 'erledigt' && passt(h.ist)) ausloeser = spaeter(ausloeser, standVonDurchlauf(h));
     }
     if (!weg.has(s.id) && s.status === 'erledigt' && passt(s.istDatum)) ausloeser = spaeter(ausloeser, standVonSchritt(s));
