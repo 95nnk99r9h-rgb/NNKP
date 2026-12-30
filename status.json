@@ -1,23 +1,29 @@
 {
- "at": "2026-12-30T01:56:16Z",
+ "at": "2026-12-30T02:18:42Z",
  "runde": 24,
- "phase": "Nachbessern",
- "stufe": 3,
+ "phase": "Fertig",
+ "stufe": 5,
  "aktiv": [
   {
-   "name": "Entwickler",
-   "mit": "Chef",
-   "tut": "Nr. 208 nachbessern",
-   "seit": "2026-12-30T01:56:16Z"
-  },
-  {
-   "name": "Abnahme Nutzer",
-   "mit": "Chef",
-   "tut": "prüft im Browser",
-   "seit": "2026-12-30T01:46:58Z"
+   "name": "Chef",
+   "mit": "GitHub",
+   "tut": "Runde 24 ist online",
+   "seit": "2026-12-30T02:18:42Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-30T02:18:42Z",
+   "von": "Chef",
+   "an": "GitHub",
+   "text": "zusammengeführt"
+  },
+  {
+   "zeit": "2026-12-30T02:18:42Z",
+   "von": "Abnahme",
+   "an": "Chef",
+   "text": "alles mindestens 4"
+  },
   {
    "zeit": "2026-12-30T01:56:16Z",
    "von": "Chef",
@@ -77,19 +83,7 @@
    "von": "Entwickler",
    "an": "Chef",
    "text": "beide Fehler behoben"
-  },
-  {
-   "zeit": "2026-12-30T00:52:29Z",
-   "von": "Chef",
-   "an": "Entwickler",
-   "text": "zweiter Fehler dazu"
-  },
-  {
-   "zeit": "2026-12-30T00:52:29Z",
-   "von": "Abnahme",
-   "an": "Chef",
-   "text": "190 gut, 188 noch nicht"
   }
  ],
- "ergebnis": ""
+ "ergebnis": "4 Punkte online"
 }
