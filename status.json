@@ -1,19 +1,13 @@
 {
- "at": "2026-12-30T05:16:09Z",
+ "at": "2026-12-30T05:19:53Z",
  "runde": 25,
- "phase": "Nachbessern",
- "stufe": 3,
+ "phase": "Abnahme",
+ "stufe": 4,
  "aktiv": [
-  {
-   "name": "Entwickler",
-   "mit": "Chef",
-   "tut": "bessert 2 Punkte nach",
-   "seit": "2026-12-30T05:16:09Z"
-  },
   {
    "name": "Abnahme Code",
    "mit": "Chef",
-   "tut": "prüft Workflow-Editor",
+   "tut": "prüft alle drei Punkte",
    "seit": "2026-12-30T02:31:44Z"
   },
   {
@@ -24,6 +18,18 @@
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-30T05:19:53Z",
+   "von": "Chef",
+   "an": "Abnahme",
+   "text": "bitte Endstand prüfen"
+  },
+  {
+   "zeit": "2026-12-30T05:19:53Z",
+   "von": "Entwickler",
+   "an": "Chef",
+   "text": "Nachbesserung fertig"
+  },
   {
    "zeit": "2026-12-30T05:16:09Z",
    "von": "Chef",
@@ -83,18 +89,6 @@
    "von": "Abnahme",
    "an": "Chef",
    "text": "drei gut, 208 noch nicht"
-  },
-  {
-   "zeit": "2026-12-30T01:46:58Z",
-   "von": "Chef",
-   "an": "Abnahme",
-   "text": "bitte prüfen"
-  },
-  {
-   "zeit": "2026-12-30T01:46:58Z",
-   "von": "Entwickler",
-   "an": "Chef",
-   "text": "alles umgesetzt"
   }
  ],
  "ergebnis": ""
