@@ -2,7 +2,8 @@
  * Karte „Terminnachweis“ eines Planlaufs (domain/nachweis.ts): Verzug gegenüber
  * dem Basisplan, je Ausführung aufgeschlüsselt und den Seiten zugerechnet.
  * Dazu die Zuordnung von Hand (Tage je Seite mit Grund), die Ursache der
- * Nacharbeit je Entscheidung, „Basis neu festlegen …“ und der Nachweis als
+ * Nacharbeit je Entscheidung, „Zuordnung aufheben“ an der Warnung zu einer
+ * Zuordnung, deren Ausführung nichts mehr zählt, „Basis neu festlegen …“ und der Nachweis als
  * Excel-Datei (Blätter Ausführungen, Verzug je Seite, Erinnerungen, Protokoll)
  * oder als PDF über den Druckdialog (`nachweisHtml`:
  * Kennzahlen, Verzug je Ausführung und Ursache der Nacharbeit wie in der
@@ -19,7 +20,7 @@
  * Dialoge merken sich nur Schlüssel bzw. IDs und lesen nach jedem Store-Update
  * frisch aus dem übergebenen Nachweis bzw. Lauf.
  */
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
 import {
   AUSFUEHRUNGS_ART_LABEL,
@@ -52,14 +53,19 @@ import { useStore } from '../store/store';
 import { useToast } from '../../../shared/toast';
 import { DRUCK_LOGO, bildAlsDatenUrl, druckeHtml, html, logoImSeitenrand } from '../../../shared/print';
 import { formatDate, toISO, today } from '../../../shared/dates';
+import { fokusInListeHalten } from '../../../shared/fokus';
 import { dateiLaden, xlsxErzeugen, type Blatt, type Zelle } from '../../../shared/xlsx';
 import { Badge, Callout, Card, CardHeader, Field, Modal, Select, TextArea, TextInput } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
 import { Kennzahl, SeiteBadge, WEG_LABEL, zeitpunktText } from './common';
+import { zweitenKlickVerwerfen } from './SchrittStatus';
 import './planlauf.css';
 
 /** Sprungziel der Kennzahl „Verzug gegenüber Basis“ im Kopf des Planlaufs. */
 export const KARTE_TERMINNACHWEIS = 'pl-terminnachweis';
+
+/** Kurzmeldung nach „Zuordnung aufheben“ – im Dialog und an der Warnung der Karte. */
+const AUFGEHOBEN_TEXT = 'Zuordnung von Hand aufgehoben – es gilt wieder die Vorbelegung.';
 
 const SEITEN = Object.keys(SEITE_LABEL) as Seite[];
 
@@ -180,9 +186,22 @@ function kapazitaet(nw: Terminnachweis, schluessel: string): number {
  */
 function vorgemerkteZuordnung(run: PlanRun, a: NachweisAusfuehrung): string {
   const s = run.steps.find((x) => x.id === a.stepId && (x.durchlauf ?? 1) === a.durchlauf);
-  return (s?.verzugZuordnung ?? [])
+  return zuordnungsText(s?.verzugZuordnung ?? []);
+}
+
+/** „Planer 3 AT (Grund), Prüfer 2 AT“: eine Zuordnung von Hand, wie sie gespeichert ist. */
+const zuordnungsText = (zuordnung: NachweisAusfuehrung['verzugZuordnung']) =>
+  zuordnung
     .map((z) => `${SEITE_LABEL[z.seite]} ${z.tage} ${AT}${z.grund ? ` (${z.grund})` : ''}`)
     .join(', ');
+
+/**
+ * Was eine Ausführung in der Warnung von einer gleichnamigen im selben Durchlauf unterscheidet –
+ * „Prüfung der Nachreichung“ gibt es in beiden Zweigen der Prüfung. Leer, wenn der Name genügt.
+ */
+function unterscheidung(nw: Terminnachweis, a: NachweisAusfuehrung): string {
+  const mehrere = nw.ausfuehrungen.some((x) => x !== a && x.name === a.name && x.durchlauf === a.durchlauf);
+  return mehrere ? [a.roleName, a.ist ? `Ist ${formatDate(a.ist)}` : ''].filter(Boolean).join(', ') : '';
 }
 
 function ausfuehrungsName(a: Pick<NachweisAusfuehrung, 'name' | 'durchlauf'>): string {
@@ -203,7 +222,7 @@ export function TerminnachweisKarte({
   /** Kontakte des Projekts – für die Firma hinter dem Namen in den Erinnerungen. */
   kontakte: Contact[];
 }) {
-  const { nacharbeitSeiteSetzen } = useStore();
+  const { nacharbeitSeiteSetzen, verzugZuordnen } = useStore();
   const toast = useToast();
   const [zuordnen, setZuordnen] = useState<string | null>(null);
   const [basis, setBasis] = useState(false);
@@ -226,9 +245,22 @@ export function TerminnachweisKarte({
     toast('Terminnachweis als Excel-Datei erstellt.');
   };
 
+  const allgemeineWarnungen = nw.warnungen.filter((w) => !nw.zuordnungsWarnungen.some((z) => z.text === w));
+  // Je Ausführung eine Stelle: Aufgehoben wird ihre ganze Zuordnung, auch wenn mehrere Seiten darüber liegen
+  const ueberzogen = nw.ausfuehrungen.flatMap((a) => {
+    const texte = nw.zuordnungsWarnungen.filter((z) => z.schluessel === a.schluessel).map((z) => z.text);
+    return texte.length > 0 ? [{ a, texte }] : [];
+  });
+  const zuordnungAufheben = (a: NachweisAusfuehrung, klick: MouseEvent<HTMLButtonElement>) => {
+    // Die Warnung verschwindet, die nächste rückt unter den Mauszeiger
+    fokusInListeHalten(klick.currentTarget, '[data-zuordnung-aufheben]');
+    zweitenKlickVerwerfen(klick);
+    verzugZuordnen(run.id, a.stepId, a.durchlauf, []);
+    toast(AUFGEHOBEN_TEXT);
+  };
 
   return (
-    <Card id={KARTE_TERMINNACHWEIS}>
+    <Card id={KARTE_TERMINNACHWEIS} data-fokus-liste>
       <CardHeader
         titel="Terminnachweis"
         sub="Verzug gegenüber dem Basisplan – und welcher Seite er zuzurechnen ist"
@@ -270,9 +302,38 @@ export function TerminnachweisKarte({
         </div>
         {nw.warnungen.length > 0 ? (
           <Callout ton="warn" icon="!">
-            {nw.warnungen.map((w) => (
+            {allgemeineWarnungen.map((w) => (
               <div key={w}>{w}</div>
             ))}
+            {ueberzogen.map(({ a, texte }) => {
+              const zusatz = unterscheidung(nw, a);
+              return (
+                <div key={a.schluessel} className="py-0.5">
+                  {texte.map((text) => (
+                    <div key={text}>{text}</div>
+                  ))}
+                  {/* Zählt die Ausführung noch Verzug, steht „Zuordnen …“ an ihrer Zeile */}
+                  {kapazitaet(nw, a.schluessel) === 0 ? (
+                    <div className="row wrap" style={{ gap: '4px 10px' }}>
+                      <span className="wrap-anywhere">
+                        {zusatz ? `${zusatz} – ` : ''}Zugeordnet: {zuordnungsText(a.verzugZuordnung)}
+                      </span>
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        data-zuordnung-aufheben
+                        aria-label={`Zuordnung aufheben: ${[ausfuehrungsName(a), zusatz].filter(Boolean).join(', ')}`}
+                        onClick={(klick) => zuordnungAufheben(a, klick)}
+                      >
+                        Zuordnung aufheben
+                      </button>
+                    </div>
+                  ) : zusatz ? (
+                    <div>{zusatz}</div>
+                  ) : null}
+                </div>
+              );
+            })}
           </Callout>
         ) : null}
       </div>
@@ -561,7 +622,7 @@ function ZuordnenDialog({
   const aufheben = () => {
     if (a.verzugZuordnung.length > 0) {
       verzugZuordnen(run.id, a.stepId, a.durchlauf, []);
-      toast('Zuordnung von Hand aufgehoben – es gilt wieder die Vorbelegung.');
+      toast(AUFGEHOBEN_TEXT);
     } else {
       toast('Nichts zugeordnet – es gilt die Vorbelegung.');
     }

@@ -292,6 +292,8 @@ export interface Terminnachweis {
   /** Gesamtverzug − (Σ Seiten + Seite fehlt − Zeitgewinn); soll 0 sein. */
   nichtErklaert: number | null;
   warnungen: string[];
+  /** Davon die zu einer Zuordnung von Hand über den Verzug hinaus, mit ihrer Ausführung – die Karte hebt sie dort auf. */
+  zuordnungsWarnungen: { schluessel: string; text: string }[];
 }
 
 /* ------------------------------------------------------------------ */
@@ -1438,13 +1440,14 @@ export function terminnachweis(
   /* -------- Zuordnung von Hand und Summen -------- */
 
   const verteilung: Verteilung[] = [];
+  const zuordnungsWarnungen: Terminnachweis['zuordnungsWarnungen'] = [];
   for (const a of gefuehrt) {
     const { anteile, ueberschuss } = verzugVerteilen(gefuehrtePosten, a, prognoseVon(a));
     verteilung.push(...anteile);
     for (const u of ueberschuss) {
-      warnungen.push(
-        `Zuordnung von Hand bei „${a.name}“ (Durchlauf ${a.durchlauf}) übersteigt den Verzug um ${u.tage} AT (${SEITE_LABEL[u.seite]}).`,
-      );
+      const text = `Zuordnung von Hand bei „${a.name}“ (Durchlauf ${a.durchlauf}) übersteigt den Verzug um ${u.tage} AT (${SEITE_LABEL[u.seite]}).`;
+      warnungen.push(text);
+      zuordnungsWarnungen.push({ schluessel: a.schluessel, text });
     }
   }
 
@@ -1519,6 +1522,7 @@ export function terminnachweis(
     gesamtverzug,
     nichtErklaert,
     warnungen,
+    zuordnungsWarnungen,
   };
 }
 
