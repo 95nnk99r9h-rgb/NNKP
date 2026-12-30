@@ -579,7 +579,16 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     `bearbeiter` bleiben,
   * `domain/neustart.ts` welche Anpassungen eines Laufs ein Neustart nicht übernimmt
     (`entfallendeAnpassungen` – nur für den Hinweis in „Workflow ändern …“, übernommen wird nichts; das
-    Kennzeichen `abweichung` allein genügt nicht, es steht auch am Schritt vor einem eingefügten),
+    Kennzeichen `abweichung` allein genügt nicht, in Läufen früherer Fassungen steht es auch am Schritt vor
+    einem eingefügten),
+  * `domain/workflowStand.ts` der Workflow, wie er beim Start eines Laufs lautete (`PlanRun.workflowStand`): Ob
+    und was sich seither geändert hat, sagt allein `workflowAenderungen` (damals gegen heute, nicht Lauf gegen
+    Workflow), welche Schritte beim Anlegen abweichen `unveraenderteSchritte`, welche entfernt wurden
+    `entfernteSchritte`. Festgehalten wird er nur beim Start aus einem Workflow (`workflowStandFesthalten`);
+    wer Schritte eines Laufs übernimmt, übernimmt dessen Stand (`NeuerIndex.ablauf.wieBisher`,
+    `laufUebernehmen`), fehlt er dort, bleibt er weg – nie nachtragen. **Ein neues Feld am Workflow-Schritt, das den Ablauf bestimmt, dort
+    aufnehmen.** Umbenannte Funktionen zieht `standUmbenennen` mit (`funktionAendern`,
+    `standardFunktionAendern`, Katalogumstellung), im Abgleich `standAnWorkflowAngleichen`,
   * `domain/simulation.ts` Prognose, Basisplan und Rückwärtsrechnung – erledigt die Schritte mit
     `schrittStatusSetzen` und rechnet mit `recalcSollDaten`, also ohne eigene Regeln; der Basisplan
     (`basisplanFestlegen`) beginnt am früheren Datum aus Start und Eingang Soll – der erste Schritt

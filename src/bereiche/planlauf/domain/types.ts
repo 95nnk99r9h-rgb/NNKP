@@ -1054,6 +1054,13 @@ export interface PlanRun {
    * auf einen neuen Index. Fehlt = nein.
    */
   kalendertageVorFassung20?: boolean;
+  /**
+   * Der Workflow, wie er beim Start dieses Laufs lautete – daran zeigt sich, ob er seither
+   * geändert wurde und welche Schritte für diesen Lauf entfernt wurden (alles dazu in
+   * domain/workflowStand.ts). Fehlt = ohne Workflow gestartet oder in einer früheren
+   * Fassung angelegt.
+   */
+  workflowStand?: WorkflowStandSchritt[];
   /** Kopie der Schritte – individuelle Abweichungen ändern nur diese Instanz. */
   steps: RunStep[];
   bemerkung: string;
@@ -1061,6 +1068,27 @@ export interface PlanRun {
   protokoll: ProtokollEintrag[];
   /** Beim Start festgehaltener Plan (Grundlage des Terminnachweises). */
   basis: Basisplan | null;
+}
+
+/**
+ * Ein Schritt des Workflows, wie er beim Start eines Laufs lautete (`PlanRun.workflowStand`):
+ * nur, was den Ablauf bestimmt, und so knapp wie möglich, er steht an jedem Lauf. Ohne
+ * `antworten` ist er eine Aufgabe; Ziele sind Stellen in der Liste (ab 0), ohne Ziel geht es
+ * mit dem nächsten Schritt weiter.
+ */
+export interface WorkflowStandSchritt {
+  /** Kennung des Schritts im Workflow. */
+  id: ID;
+  name: string;
+  roleName: string;
+  fristTage: number;
+  antworten?: { text: string; ziel?: number | 'ende'; nacharbeit?: boolean }[];
+  naechster?: number | 'ende';
+  nachweis?: Nachweis;
+  /** Zweig eines parallelen Blocks; der Block steht für die Stelle seines ersten Schritts. */
+  parallel?: { block: number; zweig: number };
+  /** Für diesen Lauf beim Anlegen aus dem Workflow entfernt. */
+  entfernt?: boolean;
 }
 
 /** Vermerk an einem abgeschlossenen Lauf, an dessen Stelle ein neuer Index trat. */

@@ -124,7 +124,8 @@ Basisplan“), „Verzug gegenüber Basis“ (`basisVerzugText` in
 `zaehlweise.ts`: „im Plan“, „… früher“; ein Knopf mit dem Tooltip „Zum Terminnachweis“, `zuAbschnitt` zur
 Karte `KARTE_TERMINNACHWEIS`) und dem am stärksten überfälligen Schritt; weichen
 Schritte vom Workflow ab, der Hinweis „Ein Schritt weicht“ bzw. „… Schritte weichen“ „vom
-Standard-Workflow ab. Änderungen wirken nur in diesem …“ Planlauf; ist die Bemerkung des
+Standard-Workflow ab“, sind beim Anlegen Schritte entfernt worden, dazu bzw. allein „… ist entfernt („…“)“
+(`abweichungsText`, `entfernteSchritte`), danach „Änderungen wirken nur in diesem Planlauf.“; ist die Bemerkung des
 Eintrags gefüllt, steht sie darunter als „Bemerkung“ (`PlanDocument.bemerkung`, der Export führt sie nicht – geändert
 im Eintragsdialog). Dann
 Verlaufskette und Schrittliste („Prozessschritte“ – „Die Frist zählt ab dem Ist des
@@ -196,7 +197,8 @@ keine Abweichung vom Workflow.“, dazu „Grund (freiwillig)“ (`sollGrund` in
 Soll von Hand mit demselben Datum gilt) –, Bemerkung, Nachweis; kein Statusfeld). Unterzeile
 „Änderungen gelten nur für diesen Planlauf“; „ (individuelle Abweichung)“ hängt
 sie erst an, sobald Bezeichnung, Frist, Funktion oder Art vom Schritt abweichen
-(im Dialog „Schritt einfügen“ stets) – nach derselben Prüfung (`weichtAb` in `SchrittDialog`,
+(im Dialog „Schritt einfügen“ stets; ohne Funktion und ohne Person von Hand steht dort „Ohne Funktion ist
+niemand zuständig – bitte eine Funktion oder eine Person wählen.“, eine Sperre ist das nicht) – nach derselben Prüfung (`weichtAb` in `SchrittDialog`,
 `src/bereiche/planlauf/pages/projekt/PlanlaufDetail.tsx`), nach der beim
 Speichern `abweichung` gesetzt wird; Person, Nachweis, Bemerkung, Eingang, Ist
 und ein Soll von Hand zählen nicht. Was das Speichern sperrt (`fehler` in `SchrittDialog`), steht
@@ -390,7 +392,10 @@ Erledigt mit „…“ am …“, `schrittStatusSetzen` in `abschluss.ts`; schli
 Schritt den Planlauf ab, folgt „– alle Schritte erledigt, Planlauf abgeschlossen.“).
 
 Folgt ein laufender Lauf noch einer früheren Fassung seines Workflows
-(`alteFassung`), steht im Kopf der Hinweis mit „Auf aktuelle Fassung umstellen
+(`workflowAenderungen` in `src/bereiche/planlauf/domain/workflowStand.ts`: verglichen wird der beim Start
+festgehaltene Workflow, `PlanRun.workflowStand`, mit dem heutigen; ohne festgehaltenen nur, was der Lauf selbst
+belegt), steht im Kopf der Hinweis „… wurde seit dem Start dieses Planlaufs geändert …“ mit „Geändert: …“
+(neue, entfallene und umbenannte Schritte, Funktion, Frist, Art, Nachweis, Antworten, Ablauf) und „Auf aktuelle Fassung umstellen
 …“ – derselbe Neustart-Dialog, Grund vorbelegt mit „Auf die aktuelle Fassung des
 Workflows umgestellt“. Eine im Projekt umbenannte Funktion gilt nicht als frühere
 Fassung (`vorlageMitProjektnamen` in `bestand.ts`: belegt durch die Änderungsprotokolle des

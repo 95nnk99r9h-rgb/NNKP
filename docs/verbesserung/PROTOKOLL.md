@@ -3,6 +3,23 @@
 Neueste Runde oben. Je Runde: Datum, Schwerpunkt, Befunde (gemeldet / bestätigt), umgesetzte Punkte
 mit den Noten der beiden Abnahmen, Zurückgenommenes mit Grund, Pull Request.
 
+## Runde 27 – 30.12.2026
+
+**Schwerpunkt:** Abweichungen vom Workflow. Keine neuen Tests – umgesetzt sind Nr. 19, 113 und 193.
+
+| Umgesetzt | Code | Nutzer |
+| --- | --- | --- |
+| „Der Workflow wurde … geändert“ erscheint nur noch, wenn das stimmt, und nennt die Änderung, auch geänderte Fristen: Ein Planlauf hält beim Start fest, wie sein Workflow lautete. Gezählt werden nur wirklich abweichende Schritte, entfernte stehen beim Namen | 5 | 5 |
+| „Schritt einfügen“ kennzeichnet den Schritt davor nicht mehr als Abweichung; Hinweis, wenn ohne Funktion niemand zuständig ist | 5 | 5 |
+
+**Nachgebessert:** einmal (zuerst Code 3, sperrend): Ein beim Anlegen aus dem parallelen Block in den Standardverlauf geholter
+Schritt blieb ohne Kennzeichen, obwohl er das geplante Ende verschiebt.
+
+**Grenze:** Vor dieser Runde begonnene Planläufe haben keinen festgehaltenen Workflow. Dort meldet KaPlan nur, was der Lauf selbst
+belegt – kein falscher Alarm mehr, dafür bleibt manche Änderung unerwähnt.
+
+**Zurückgenommen:** nichts. **Offen:** Backlog Nr. 221 bis 224 neu.
+
 ## Runde 26 – 30.12.2026
 
 **Schwerpunkt:** kleine Verbesserungen. Keine neuen Tests – umgesetzt sind vier Punkte aus Runde 23 bis 25.

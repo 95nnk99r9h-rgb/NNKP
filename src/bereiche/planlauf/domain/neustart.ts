@@ -36,10 +36,11 @@ const anliegenText = (anliegen: RunStep['versandAnliegen']) =>
  * Vergleicht die Schritte des bisherigen Laufs mit denen des neuen, wie sie nach
  * der Übernahme aussehen. Zugeordnet wird wie in `erledigteUebernehmen` über
  * Bezeichnung und Funktion, jeder neue Schritt höchstens einmal. Das Kennzeichen
- * `abweichung` allein genügt nicht: Es steht auch am unveränderten Schritt vor
- * einem eingefügten. Frist, Art, Nachweis und Anliegen zählen deshalb nur, wenn sie
- * auch vom gleichnamigen Schritt im Workflow des bisherigen Laufs abweichen (oder es
- * ihn dort nicht mehr gibt) – sonst unterscheiden sich nur die beiden Workflows.
+ * `abweichung` allein genügt nicht: In Läufen früherer Fassungen steht es auch am
+ * unveränderten Schritt vor einem eingefügten. Frist, Art, Nachweis und Anliegen zählen
+ * deshalb nur, wenn sie auch vom gleichnamigen Schritt im Workflow des bisherigen Laufs
+ * abweichen (oder es ihn dort nicht mehr gibt) – sonst unterscheiden sich nur die beiden
+ * Workflows.
  *
  * * Abweichender Schritt ohne Gegenstück: eingefügt oder umbenannt.
  * * Nur offene Schritte: Frist, Art, Nachweis und Anliegen eines abweichenden

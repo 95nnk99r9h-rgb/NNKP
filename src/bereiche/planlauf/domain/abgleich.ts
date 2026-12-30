@@ -51,6 +51,7 @@ import { eintragBeginn, freieTageGliedern } from './feiertage';
 import { regelnVon } from './mailRegeln';
 import { pflichtenheftAufbereiten } from './pflichtenheft';
 import { vonAusserhalb } from './protokoll';
+import { standUmbenennen } from './workflowStand';
 import { tageText } from './zaehlweise';
 import {
   DOCUMENT_KIND_LABEL,
@@ -666,10 +667,12 @@ const formEintrag = (d: PlanDocument) => ({
  * Zuständigkeit und geschätzten Wiedereingang. Beim Basisplan zählt der Inhalt,
  * nicht der Zeitpunkt – die Umstellung auf Fassung 13 legt ihn mit dem Zeitpunkt
  * der Umstellung fest, Bestand und ältere Sicherung unterscheiden sich sonst stets.
+ * Der Workflow beim Start (`workflowStand`) ist keine Eingabe: Er steht seit dem Start
+ * fest und folgt danach nur umbenannten Funktionen.
  */
 const formLauf = (r: PlanRun) => ({
   // Festgehaltene freie Tage (freieTageFest) entstehen beim Laden – eine Sicherung vor Fassung 24 hält ihre eigenen fest
-  ...ohne(r, 'protokoll', 'basis', 'kalendertageVorFassung20', 'freieTageFest'),
+  ...ohne(r, 'protokoll', 'basis', 'kalendertageVorFassung20', 'freieTageFest', 'workflowStand'),
   basis: r.basis ? ohne(r.basis, 'festgelegtAm') : r.basis,
   steps: r.steps.map((s) => ({
     ...ohne(s, 'eingangDatum', 'historie', 'erinnerungen', 'letzteErinnerung', 'sollDatum', 'sollFest', 'vorSollFest', 'contactId', 'eingangIst', 'eingangGeschaetzt'),
@@ -2064,7 +2067,8 @@ function vereinigen<T>(vorne: T[], hinten: T[], schl: (x: T) => string): T[] {
 
 /**
  * Lauf gleicher Kennung: Stand aus der Sicherung; Protokoll, frühere
- * Durchläufe und Erinnerungen beider Seiten vereinigt.
+ * Durchläufe und Erinnerungen beider Seiten vereinigt. Den Workflow beim Start
+ * (`workflowStand`) behält der Lauf, wenn ihn die Sicherung nicht nennt.
  */
 export function laufVereinigen(bestand: PlanRun, sicherung: PlanRun): PlanRun {
   const protokoll = vereinigen(sicherung.protokoll, bestand.protokoll, (p) => `${p.zeitpunkt}|${p.stepId ?? ''}|${p.text}`).sort(
@@ -2086,7 +2090,9 @@ export function laufVereinigen(bestand: PlanRun, sicherung: PlanRun): PlanRun {
     const letzte = juengster([st.letzteErinnerung, bt.letzteErinnerung, ...erinnerungen.map((e) => e.zeitpunkt)]);
     return { ...st, historie, erinnerungen, letzteErinnerung: letzte };
   });
-  return { ...sicherung, protokoll, steps };
+  const workflowStand =
+    sicherung.workflowStand ?? (bestand.templateId === sicherung.templateId ? bestand.workflowStand : undefined);
+  return { ...sicherung, protokoll, steps, ...(workflowStand ? { workflowStand } : {}) };
 }
 
 /** Beendet einen Lauf des Bestands; `doc` ist sein Eintrag vor der Übernahme – dessen Eingang Soll behält er. */
@@ -2531,6 +2537,39 @@ function besetzungKlaeren(d: AppData, b: Besetzungen, gewaehlt: string[], direkt
 }
 
 /**
+ * Der Workflow beim Start (`workflowStand`) nennt Funktionen wie die Seite, von der er stammt, der
+ * geltende Workflow wie die seine. Wurde dazwischen eine Funktion umbenannt – dieselbe Kennung, anderer
+ * Name, den alten trägt keine mehr –, gelten die Namen des Workflows; sonst hielte der Lauf ihn für
+ * geändert. `ausSicherung` sind die Workflows, die von dort kommen.
+ */
+function standAnWorkflowAngleichen(d: AppData, bestand: AppData, s: AppData, ausSicherung: ReadonlySet<ID>): AppData {
+  const eigene = new Map(bestand.runs.map((r) => [r.id, r.workflowStand]));
+  const namen = (von: AppData, nach: AppData) => (t: ProcessTemplate) => {
+    const funktionen = (x: AppData): { id: ID; name: string }[] =>
+      t.projectId === null ? x.standardRollen : x.roles.filter((r) => r.projectId === t.projectId);
+    const [alte, neue] = [funktionen(von), funktionen(nach)];
+    const jetzt = new Map(neue.map((r) => [r.id, r.name]));
+    const nochSo = new Set(neue.map((r) => norm(r.name)));
+    const umbenannt = new Map<string, string>();
+    for (const r of alte) if (jetzt.has(r.id) && !nochSo.has(norm(r.name))) umbenannt.set(norm(r.name), jetzt.get(r.id)!);
+    return umbenannt.size > 0 ? (name: string) => umbenannt.get(norm(name)) ?? name : null;
+  };
+  const nachBestand = namen(s, bestand);
+  const nachSicherung = namen(bestand, s);
+  const vonHier = (r: PlanRun) => r.workflowStand === eigene.get(r.id);
+  const teil = (liste: PlanRun[], hier: boolean) =>
+    new Map(
+      standUmbenennen(
+        liste.filter((r) => r.workflowStand && vonHier(r) === hier),
+        d.templates.filter((t) => ausSicherung.has(t.id) === hier),
+        hier ? nachSicherung : nachBestand,
+      ).map((r) => [r.id, r]),
+    );
+  const neu = new Map([...teil(d.runs, true), ...teil(d.runs, false)]);
+  return { ...d, runs: d.runs.map((r) => neu.get(r.id) ?? r) };
+}
+
+/**
  * Übernimmt die gewählten Elemente der Sicherung in den Bestand. Liefert bei
  * einem Verstoß gegen die Konsistenz (nur neue Verstöße zählen) nichts
  * Übernommenes, sondern die Meldungen.
@@ -2609,6 +2648,14 @@ export function abgleichAnwenden(
     for (const r of d.runs) if (!vorher.has(r.id)) beruehrteLaeufe.add(r.id);
   }
   d = verweiseBereinigen(d, beruehrteLaeufe, bestand);
+  const workflowsVorher = new Set(bestand.templates.map((t) => t.id));
+  const workflowsUebernommen = new Set(gewaehlt.map((k) => abgleich.elemente[k]).filter((e) => e.art === 'workflow').map((e) => e.id));
+  d = standAnWorkflowAngleichen(
+    d,
+    bestand,
+    s,
+    new Set(d.templates.map((t) => t.id).filter((id) => workflowsUebernommen.has(id) || !workflowsVorher.has(id))),
+  );
 
   // Wieder vorhandene Elemente verlieren ihren Löschvermerk
   const vorhanden = new Set<string>([

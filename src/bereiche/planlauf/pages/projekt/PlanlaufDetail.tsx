@@ -58,6 +58,7 @@ import {
   type Abschnitt,
   type EinfuegePosition,
 } from '../../domain/ablauf';
+import { kurzeListe, namenListe } from '../../domain/abgleich';
 import { umbenennungsTexte, vorlageMitProjektnamen } from '../../domain/bestand';
 import { standardAntworten } from '../../domain/workflowGraph';
 import { versandSchrittVor } from '../../domain/email';
@@ -72,6 +73,7 @@ import {
 import { ENTFAELLT_ABGEBROCHEN, sollNachAbbruch } from '../../domain/export';
 import { basisplanFestlegen } from '../../domain/simulation';
 import { entfallendeAnpassungen } from '../../domain/neustart';
+import { entfernteSchritte, workflowAenderungen } from '../../domain/workflowStand';
 import { indexHeute, mitlaufHeute } from '../../domain/uebersicht';
 import { ausgabeVermerkVon } from '../../domain/protokoll';
 import { freigabeVon, hatFreigabeschritt, terminnachweis } from '../../domain/nachweis';
@@ -105,7 +107,6 @@ import {
   type Nachweis,
   type PlanDocument,
   type PlanRun,
-  type ProcessTemplate,
   type ProcessTemplateStep,
   type Project,
   type RunStep,
@@ -160,22 +161,25 @@ import { FunktionsAuswahl, type FunktionsWahl } from '../../components/Funktions
 import { artVon, gewerkRang } from '../../../../gemeinsam/funktionskatalog';
 import '../../components/planlauf.css';
 
+/** Satzende – ohne zweiten Punkt nach einer Abkürzung („… → Freigabe-Nr.“). */
+const mitPunkt = (text: string): string => (text.endsWith('.') ? text : `${text}.`);
+
 /**
- * Folgt ein laufender Lauf noch einer früheren Fassung seines Workflows?
- * Verglichen werden Bezeichnung, Funktion und Zugehörigkeit zu einem
- * parallelen Block; im Lauf geänderte Schritte (Abweichung) zählen nicht.
- * `vorlage` nennt die Funktionen, wie sie im Projekt heute heißen
- * (`vorlageMitProjektnamen`) – eine Umbenennung ist keine neue Fassung.
+ * Was den Lauf vom Standard-Workflow unterscheidet: Zahl der gekennzeichneten Schritte
+ * (`abweichungen`) und die beim Anlegen entfernten (`entfernteSchritte`) – leer ohne beides.
  */
-function alteFassung(run: PlanRun, vorlage: ProcessTemplate | undefined): boolean {
-  if (!vorlage || run.status !== 'laufend' || vorlage.steps.length === 0) return false;
-  const norm = (t: string) => t.trim().toLowerCase();
-  const merkmal = (s: { name: string; roleName: string; parallel?: unknown }) =>
-    `${norm(s.name)}|${norm(s.roleName)}|${s.parallel ? 'parallel' : ''}`;
-  const imWorkflow = new Set(vorlage.steps.map(merkmal));
-  if (run.steps.some((s) => !s.abweichung && !imWorkflow.has(merkmal(s)))) return true;
-  const namen = new Set(run.steps.map((s) => norm(s.name)));
-  return vorlage.steps.some((s) => !namen.has(norm(s.name)));
+function abweichungsText(abweichungen: number, entfernt: string[]): string {
+  const weg = `${entfernt.length === 1 ? 'ist' : 'sind'} entfernt (${namenListe(entfernt)})`;
+  const teile = [
+    abweichungen > 0
+      ? `${abweichungen === 1 ? 'Ein Schritt weicht' : `${abweichungen} Schritte weichen`} vom Standard-Workflow ab`
+      : '',
+    entfernt.length > 0
+      ? `${entfernt.length === 1 ? 'ein Schritt' : `${entfernt.length} Schritte`}${abweichungen > 0 ? '' : ' des Standard-Workflows'} ${weg}`
+      : '',
+  ].filter(Boolean);
+  const text = teile.join(', ');
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /**
@@ -294,16 +298,22 @@ export function PlanlaufDetail({
   const anstehendeListe = run.status === 'laufend' ? aktuelleSchritte(run) : [];
   const anstehend = new Set(anstehendeListe.map((s) => s.id));
   const vorlauf = vorlaufVon(project);
-  const abweichungen = run.steps.filter((s) => s.abweichung).length;
+  const abweichend = abweichungsText(run.steps.filter((s) => s.abweichung).length, entfernteSchritte(run));
   const beendet = run.status !== 'laufend';
   const nw = useMemo(() => terminnachweis(run, project, rollen, kontakte, doc), [run, project, rollen, kontakte, doc]);
   const fortschrittWert = fortschritt(run, project, doc);
   const erledigtImVerlauf = verlauf.schritte.filter(istErledigt).length;
   const vorlage = data.templates.find((t) => t.id === run.templateId);
-  const veraltet =
-    run.status === 'laufend' && vorlage
-      ? alteFassung(run, vorlageMitProjektnamen(run, vorlage, data.runs, rollen, gewerk).vorlage)
-      : false;
+  /** Was am Workflow seit dem Start dieses Laufs geändert wurde – leer: Er folgt der heutigen Fassung. */
+  const workflowGeaendert = useMemo(
+    () =>
+      workflowAenderungen(run, vorlage, {
+        heute: (t) => vorlageMitProjektnamen(run, t, data.runs, rollen, gewerk).vorlage,
+        gibtEs: (name) => Boolean(rolleFuerSchritt(rollen, name, gewerk)),
+      }),
+    [run, vorlage, data.runs, rollen, gewerk],
+  );
+  const veraltet = workflowGeaendert.length > 0;
   // Größter aktueller Verzug unter den anstehenden Schritten
   let ueberfaellig: { step: RunStep; tage: number } | null = null;
   for (const s of anstehendeListe) {
@@ -964,7 +974,7 @@ export function PlanlaufDetail({
             }
           />
         </div>
-        {abweichungen > 0 || run.bemerkung || bemerkung || vorherige.length > 0 || veraltet ? (
+        {abweichend || run.bemerkung || bemerkung || vorherige.length > 0 || veraltet ? (
           <div className="card-pad" style={{ borderTop: '1px solid var(--separator)' }}>
             {veraltet && vorlage ? (
               <Callout icon="i">
@@ -972,6 +982,7 @@ export function PlanlaufDetail({
                   <span>
                     Der Workflow „{workflowName(vorlage)}“ wurde seit dem Start dieses Planlaufs geändert – der Lauf folgt noch
                     der früheren Fassung.
+                    <span className="small muted block [overflow-wrap:anywhere]">{mitPunkt(`Geändert: ${kurzeListe(workflowGeaendert)}`)}</span>
                   </span>
                   <button type="button" className="btn btn-sm btn-outline" onClick={() => setNeustart('umstellen')}>
                     Auf aktuelle Fassung umstellen …
@@ -979,11 +990,12 @@ export function PlanlaufDetail({
                 </div>
               </Callout>
             ) : null}
-            {abweichungen > 0 ? (
-              <Callout ton="warn" icon="!">
-                {abweichungen === 1 ? 'Ein Schritt weicht' : `${abweichungen} Schritte weichen`} vom Standard-Workflow ab. Änderungen wirken nur in diesem
-                Planlauf.
-              </Callout>
+            {abweichend ? (
+              <div className={veraltet ? 'mt-2.5' : undefined}>
+                <Callout ton="warn" icon="!">
+                  {abweichend}. Änderungen wirken nur in diesem Planlauf.
+                </Callout>
+              </div>
             ) : null}
             {bemerkung ? (
               <div className="mt-2.5 first:mt-0">
@@ -1890,6 +1902,8 @@ function SchrittDialog({
     nachweis: step?.nachweis ?? 'keine',
     versandAnliegen: step?.versandAnliegen ?? null,
   });
+  /** Der Stand beim Öffnen – jede Eingabe ersetzt `form`. */
+  const [formAnfang] = useState(form);
   const [frage, setFrage] = useState(false);
   /** Nach dem ersten gesperrten Speichern stehen die Meldungen an den Feldern. */
   const [geprueft, setGeprueft] = useState(false);
@@ -1990,6 +2004,10 @@ function SchrittDialog({
   // Der Eingang des offenen ersten Schritts folgt Start und Eingang Soll (recalcSollDaten) – erst mit dem Erledigen ist er fest
   const eingangAenderbar = Boolean(step?.eingangIst) && !(step && !erledigt && istErsterSchritt(step, verlauf));
   const wieder = step ? wiedereingang(step, verlauf, run.steps) : null;
+  /** „– keine Funktion –“ und keine Person von Hand: Der offene Schritt läge bei niemandem – nur ein Hinweis. */
+  const ohneZustaendige = !erledigt && !form.roleName.trim() && !(form.contactManuell && form.contactId);
+  /** Beim Einfügen fehlt die Funktion anfangs immer – gewarnt wird erst, wenn etwas eingegeben oder gewählt ist. */
+  const ohneZustaendigeWarnen = ohneZustaendige && (Boolean(step) || form !== formAnfang);
   /** Erledigt: Die festgehaltene Person ändert nur eine Wahl hier (`zustaendigkeitBerichtigen`) – der Hinweis nennt sie. */
   const personHinweis = (() => {
     if (!step || !erledigt) return '';
@@ -2299,7 +2317,7 @@ function SchrittDialog({
             options={Object.entries(STEP_TYPE_LABEL).map(([value, label]) => ({ value, label }))}
           />
         </Field>
-        <Field label="Verantwortlicher" hint="Prüfer werden hier ergänzt (z.B. Erdungsprüfer)">
+        <Field label="Verantwortlicher" hint={ohneZustaendigeWarnen ? undefined : 'Prüfer werden hier ergänzt (z.B. Erdungsprüfer)'}>
           <FunktionsAuswahl
             aria-label="Verantwortlicher"
             eintraege={funktionsWahl}
@@ -2307,6 +2325,9 @@ function SchrittDialog({
             onWahl={rolleWechseln}
             ohne="– keine Funktion –"
           />
+          {ohneZustaendigeWarnen ? (
+            <span className="pl-soll-warnung">Ohne Funktion ist niemand zuständig – bitte eine Funktion oder eine Person wählen.</span>
+          ) : null}
         </Field>
         <Field label="Nachweis bei Abschluss" hint="wird beim Erledigen abgefragt">
           <Select
@@ -2433,7 +2454,9 @@ function SchrittDialog({
                 ? 'Von Hand gewählt – eine andere Besetzung der Funktion wirkt hier nicht.'
                 : automatisch
                   ? `Laut Reiter „Funktion“: ${automatisch}`
-                  : 'Diese Funktion ist im Projekt nicht besetzt – die Person wird übernommen, sobald sie eingetragen ist.'
+                  : ohneZustaendige
+                    ? 'Ohne Funktion gibt es keine Person aus der Besetzung – hier eine von Hand wählen.'
+                    : 'Diese Funktion ist im Projekt nicht besetzt – die Person wird übernommen, sobald sie eingetragen ist.'
           }
         >
           <Select

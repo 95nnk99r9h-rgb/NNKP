@@ -16,6 +16,7 @@ import { basisplanFestlegen } from './simulation';
 import { vorgabeFeiertage } from './feiertage';
 import { laufAenderungenProtokollieren } from './protokoll';
 import { uebergabeRegeln } from './mailRegeln';
+import { workflowStandFesthalten } from './workflowStand';
 import {
   DATEN_VERSION,
   EIGENE_ROLLE,
@@ -822,7 +823,7 @@ export function seedData(): AppData {
   ): PlanRun => {
     const kontext = { rollen, kontakte: contacts, gewerk: doc.gewerk, bearbeiter: STANDARD_BEARBEITER };
     const rechnen = (r: PlanRun): PlanRun => recalcRun(r, project, doc, heute);
-    let run: PlanRun = rechnen({
+    const gestarteter: PlanRun = {
       id: zufallsId('run'),
       projectId,
       documentId: doc.id,
@@ -844,7 +845,8 @@ export function seedData(): AppData {
       bemerkung: '',
       protokoll: [],
       basis: null,
-    });
+    };
+    let run = rechnen(workflowStandFesthalten(gestarteter, [template]));
     const gestartet = zeitpunktAm(beginn, '08:00');
     run = {
       ...run,
