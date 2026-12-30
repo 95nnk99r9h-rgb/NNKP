@@ -1,14 +1,14 @@
 {
- "at": "2026-12-30T01:46:58Z",
+ "at": "2026-12-30T01:56:16Z",
  "runde": 24,
- "phase": "Abnehmen",
- "stufe": 4,
+ "phase": "Nachbessern",
+ "stufe": 3,
  "aktiv": [
   {
-   "name": "Abnahme Code",
+   "name": "Entwickler",
    "mit": "Chef",
-   "tut": "prüft 5 Änderungen",
-   "seit": "2026-12-30T01:46:58Z"
+   "tut": "Nr. 208 nachbessern",
+   "seit": "2026-12-30T01:56:16Z"
   },
   {
    "name": "Abnahme Nutzer",
@@ -18,6 +18,18 @@
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-30T01:56:16Z",
+   "von": "Chef",
+   "an": "Entwickler",
+   "text": "bitte beheben"
+  },
+  {
+   "zeit": "2026-12-30T01:56:16Z",
+   "von": "Abnahme",
+   "an": "Chef",
+   "text": "drei gut, 208 noch nicht"
+  },
   {
    "zeit": "2026-12-30T01:46:58Z",
    "von": "Chef",
@@ -77,18 +89,6 @@
    "von": "Abnahme",
    "an": "Chef",
    "text": "190 gut, 188 noch nicht"
-  },
-  {
-   "zeit": "2026-12-30T00:51:27Z",
-   "von": "Chef",
-   "an": "Entwickler",
-   "text": "bitte beheben"
-  },
-  {
-   "zeit": "2026-12-30T00:51:27Z",
-   "von": "Abnahme",
-   "an": "Chef",
-   "text": "190 gut, 188 ein Fehler"
   }
  ],
  "ergebnis": ""
