@@ -64,6 +64,7 @@ import { laufVergleiche, neueZustaendigkeiten, zustaendigkeitsText } from '../do
 import { basisplanFestlegen } from '../domain/simulation';
 import { laeufeMitAnderenRegeln, mailRegelnUebernehmen } from '../domain/mailRegeln';
 import { seedData, standardVorlagen } from '../domain/seed';
+import { workflowStandFesthalten } from '../domain/workflowStand';
 import {
   neuesPflichtenheft,
   pflichtenheftAufbereiten,
@@ -261,7 +262,7 @@ interface StoreValue {
    */
   mailRegelnInLaeufeUebernehmen: (templateId: ID) => number;
   /* Planläufe */
-  /** Legt einen Lauf an; ohne Basisplan wird er beim Start festgelegt. */
+  /** Legt einen Lauf an; ohne Basisplan wird er beim Start festgelegt, dazu der Workflow, aus dem er startet. */
   addRun: (r: Omit<PlanRun, 'id'>) => ID;
   updateRun: (id: ID, patch: Partial<PlanRun>) => void;
   deleteRun: (id: ID) => void;
@@ -379,8 +380,11 @@ export interface NeuerIndex {
   /** Pflicht bei einem laufenden Lauf (Abbruch), sonst Anlass der Änderung – leer = ohne Angabe. */
   grund: string;
   eingangSoll: ISODate | null;
-  /** Workflow des neuen Laufs; ohne Angabe dieselben Schritte wie im bisherigen Lauf. */
-  ablauf?: { templateId: ID | null; templateName: string; steps: RunStep[] };
+  /**
+   * Workflow des neuen Laufs; ohne Angabe dieselben Schritte wie im bisherigen Lauf. `wieBisher`:
+   * `steps` sind diese Schritte (`schritteFuerNeuenLauf`), nicht neu aus dem Workflow.
+   */
+  ablauf?: { templateId: ID | null; templateName: string; steps: RunStep[]; wieBisher?: boolean };
   /** Weitere Stammdaten des Eintrags, die mit dem neuen Index gelten (Eintragsdialog). */
   eintrag?: Partial<PlanDocument>;
   /**
@@ -885,7 +889,7 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
 
     addRun: (r) => {
       const id = newId('run');
-      mutate((d, v) => ({ ...d, runs: [...d.runs, mitBasis(d, { ...r, id }, v)] }));
+      mutate((d, v) => ({ ...d, runs: [...d.runs, mitBasis(d, workflowStandFesthalten({ ...r, id }, d.templates), v)] }));
       return id;
     },
     updateRun: (id, patch) => mutate((d) => ({ ...d, runs: upd(d.runs, id, patch) })),
@@ -1071,6 +1075,14 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
           protokoll: [],
           basis: null,
         };
+        // Dieselben Schritte wie bisher folgen derselben Fassung des Workflows; ein früher angelegter
+        // Lauf hat sie nicht festgehalten, dann bleibt sie unbekannt
+        const mitStand: PlanRun =
+          neu.ablauf && !neu.ablauf.wieBisher
+            ? workflowStandFesthalten(lauf, d.templates)
+            : alt.workflowStand
+              ? { ...lauf, workflowStand: alt.workflowStand }
+              : lauf;
         // Der bisherige Lauf behält das Eingang Soll seines Index (Terminnachweis)
         const fest = { eingangSollFest: bisher.eingangSoll ?? null };
         // Ein ersatzlos abgebrochener bleibt, wie er ist – ein schon festgehaltenes Eingang Soll eingeschlossen
@@ -1112,7 +1124,7 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
         const mitDoc = { ...d, documents };
         return {
           ...mitDoc,
-          runs: [...d.runs.map((r) => (r.id === runId ? beendet : r)), mitBasis(mitDoc, lauf, v)],
+          runs: [...d.runs.map((r) => (r.id === runId ? beendet : r)), mitBasis(mitDoc, mitStand, v)],
         };
       });
       return id;
@@ -1166,7 +1178,7 @@ export function storeAktionen(data: AppData, mutate: Mutate): StoreAktionen {
                   }
                 : r,
             ),
-            mitBasis(mitDoc, lauf, v),
+            mitBasis(mitDoc, workflowStandFesthalten(lauf, d.templates), v),
           ],
         };
       });

@@ -56,6 +56,7 @@ import { funktionsSchluessel } from '../../../gemeinsam/register';
 import { kontaktFuerRolleUndGewerk, rolleFuerSchritt, zustaendigeRolle } from '../domain/engine';
 import { ohneDoppelte, pflichtenheftUmstellen } from '../domain/pflichtenheftFunktionen';
 import { STANDARD_ROLLEN } from '../domain/seed';
+import { standUmbenennen } from '../domain/workflowStand';
 import type {
   Antwort,
   AppData,
@@ -294,9 +295,12 @@ export function funktionenAufKatalogUmstellen(
   };
 
   // Workflows unterscheiden keine Gewerke: Die Bezeichnung folgt der Tabelle
-  const templates = (daten.templates ?? []).map((t): ProcessTemplate => {
+  const verweisIn = (t: ProcessTemplate) => {
     const mitGewerk = t.projectId === null ? uebergreifend : mitGewerkIn(t.projectId);
-    const steps = schritteUmbenennen(t.steps, (name) => umbenannterVerweis(name, mitGewerk));
+    return (name: string) => umbenannterVerweis(name, mitGewerk);
+  };
+  const templates = (daten.templates ?? []).map((t): ProcessTemplate => {
+    const steps = schritteUmbenennen(t.steps, verweisIn(t));
     return steps === t.steps ? t : { ...t, steps };
   });
 
@@ -307,7 +311,8 @@ export function funktionenAufKatalogUmstellen(
   const gewerkVon = new Map((daten.documents ?? []).map((d) => [d.id, d.gewerk ?? '']));
   const kontakteIn = new Map<ID, AppData['contacts']>();
   for (const c of daten.contacts ?? []) kontakteIn.set(c.projectId, [...(kontakteIn.get(c.projectId) ?? []), c]);
-  const runs = (daten.runs ?? []).map((run) => {
+  // Der beim Start festgehaltene Workflow folgt dem Workflow, nicht dem Lauf (domain/workflowStand.ts)
+  const runs = standUmbenennen(daten.runs ?? [], templates, verweisIn).map((run) => {
     const mitGewerk = mitGewerkIn(run.projectId);
     const gewerk = gewerkVon.get(run.documentId) ?? '';
     const kontakte = kontakteIn.get(run.projectId) ?? [];

@@ -58,6 +58,7 @@ import {
   type Abschnitt,
   type EinfuegePosition,
 } from '../../domain/ablauf';
+import { kurzeListe, namenListe } from '../../domain/abgleich';
 import { umbenennungsTexte, vorlageMitProjektnamen } from '../../domain/bestand';
 import { standardAntworten } from '../../domain/workflowGraph';
 import { versandSchrittVor } from '../../domain/email';
@@ -72,6 +73,7 @@ import {
 import { ENTFAELLT_ABGEBROCHEN, sollNachAbbruch } from '../../domain/export';
 import { basisplanFestlegen } from '../../domain/simulation';
 import { entfallendeAnpassungen } from '../../domain/neustart';
+import { entfernteSchritte, workflowAenderungen } from '../../domain/workflowStand';
 import { indexHeute, mitlaufHeute } from '../../domain/uebersicht';
 import { ausgabeVermerkVon } from '../../domain/protokoll';
 import { freigabeVon, hatFreigabeschritt, terminnachweis } from '../../domain/nachweis';
@@ -105,7 +107,6 @@ import {
   type Nachweis,
   type PlanDocument,
   type PlanRun,
-  type ProcessTemplate,
   type ProcessTemplateStep,
   type Project,
   type RunStep,
@@ -161,21 +162,21 @@ import { artVon, gewerkRang } from '../../../../gemeinsam/funktionskatalog';
 import '../../components/planlauf.css';
 
 /**
- * Folgt ein laufender Lauf noch einer früheren Fassung seines Workflows?
- * Verglichen werden Bezeichnung, Funktion und Zugehörigkeit zu einem
- * parallelen Block; im Lauf geänderte Schritte (Abweichung) zählen nicht.
- * `vorlage` nennt die Funktionen, wie sie im Projekt heute heißen
- * (`vorlageMitProjektnamen`) – eine Umbenennung ist keine neue Fassung.
+ * Was den Lauf vom Standard-Workflow unterscheidet: Zahl der gekennzeichneten Schritte
+ * (`abweichungen`) und die beim Anlegen entfernten (`entfernteSchritte`) – leer ohne beides.
  */
-function alteFassung(run: PlanRun, vorlage: ProcessTemplate | undefined): boolean {
-  if (!vorlage || run.status !== 'laufend' || vorlage.steps.length === 0) return false;
-  const norm = (t: string) => t.trim().toLowerCase();
-  const merkmal = (s: { name: string; roleName: string; parallel?: unknown }) =>
-    `${norm(s.name)}|${norm(s.roleName)}|${s.parallel ? 'parallel' : ''}`;
-  const imWorkflow = new Set(vorlage.steps.map(merkmal));
-  if (run.steps.some((s) => !s.abweichung && !imWorkflow.has(merkmal(s)))) return true;
-  const namen = new Set(run.steps.map((s) => norm(s.name)));
-  return vorlage.steps.some((s) => !namen.has(norm(s.name)));
+function abweichungsText(abweichungen: number, entfernt: string[]): string {
+  const weg = `${entfernt.length === 1 ? 'ist' : 'sind'} entfernt (${namenListe(entfernt)})`;
+  const teile = [
+    abweichungen > 0
+      ? `${abweichungen === 1 ? 'Ein Schritt weicht' : `${abweichungen} Schritte weichen`} vom Standard-Workflow ab`
+      : '',
+    entfernt.length > 0
+      ? `${entfernt.length === 1 ? 'ein Schritt' : `${entfernt.length} Schritte`}${abweichungen > 0 ? '' : ' des Standard-Workflows'} ${weg}`
+      : '',
+  ].filter(Boolean);
+  const text = teile.join(', ');
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /**
@@ -294,16 +295,22 @@ export function PlanlaufDetail({
   const anstehendeListe = run.status === 'laufend' ? aktuelleSchritte(run) : [];
   const anstehend = new Set(anstehendeListe.map((s) => s.id));
   const vorlauf = vorlaufVon(project);
-  const abweichungen = run.steps.filter((s) => s.abweichung).length;
+  const abweichend = abweichungsText(run.steps.filter((s) => s.abweichung).length, entfernteSchritte(run));
   const beendet = run.status !== 'laufend';
   const nw = useMemo(() => terminnachweis(run, project, rollen, kontakte, doc), [run, project, rollen, kontakte, doc]);
   const fortschrittWert = fortschritt(run, project, doc);
   const erledigtImVerlauf = verlauf.schritte.filter(istErledigt).length;
   const vorlage = data.templates.find((t) => t.id === run.templateId);
-  const veraltet =
-    run.status === 'laufend' && vorlage
-      ? alteFassung(run, vorlageMitProjektnamen(run, vorlage, data.runs, rollen, gewerk).vorlage)
-      : false;
+  /** Was am Workflow seit dem Start dieses Laufs geändert wurde – leer: Er folgt der heutigen Fassung. */
+  const workflowGeaendert = useMemo(
+    () =>
+      workflowAenderungen(run, vorlage, {
+        heute: (t) => vorlageMitProjektnamen(run, t, data.runs, rollen, gewerk).vorlage,
+        gibtEs: (name) => Boolean(rolleFuerSchritt(rollen, name, gewerk)),
+      }),
+    [run, vorlage, data.runs, rollen, gewerk],
+  );
+  const veraltet = workflowGeaendert.length > 0;
   // Größter aktueller Verzug unter den anstehenden Schritten
   let ueberfaellig: { step: RunStep; tage: number } | null = null;
   for (const s of anstehendeListe) {
@@ -964,7 +971,7 @@ export function PlanlaufDetail({
             }
           />
         </div>
-        {abweichungen > 0 || run.bemerkung || bemerkung || vorherige.length > 0 || veraltet ? (
+        {abweichend || run.bemerkung || bemerkung || vorherige.length > 0 || veraltet ? (
           <div className="card-pad" style={{ borderTop: '1px solid var(--separator)' }}>
             {veraltet && vorlage ? (
               <Callout icon="i">
@@ -972,6 +979,7 @@ export function PlanlaufDetail({
                   <span>
                     Der Workflow „{workflowName(vorlage)}“ wurde seit dem Start dieses Planlaufs geändert – der Lauf folgt noch
                     der früheren Fassung.
+                    <span className="small muted block [overflow-wrap:anywhere]">Geändert: {kurzeListe(workflowGeaendert)}.</span>
                   </span>
                   <button type="button" className="btn btn-sm btn-outline" onClick={() => setNeustart('umstellen')}>
                     Auf aktuelle Fassung umstellen …
@@ -979,10 +987,9 @@ export function PlanlaufDetail({
                 </div>
               </Callout>
             ) : null}
-            {abweichungen > 0 ? (
+            {abweichend ? (
               <Callout ton="warn" icon="!">
-                {abweichungen === 1 ? 'Ein Schritt weicht' : `${abweichungen} Schritte weichen`} vom Standard-Workflow ab. Änderungen wirken nur in diesem
-                Planlauf.
+                {abweichend}. Änderungen wirken nur in diesem Planlauf.
               </Callout>
             ) : null}
             {bemerkung ? (

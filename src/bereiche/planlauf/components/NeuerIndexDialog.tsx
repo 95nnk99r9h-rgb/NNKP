@@ -206,6 +206,7 @@ export function useNeuerIndexFormular(
       templateId: vorlage ? vorlage.id : run.templateId,
       templateName: vorlage ? vorlage.name : run.templateName,
       steps,
+      wieBisher: !vorlage,
     };
     // Mit den Stammdaten, die mit dem neuen Index gelten (etwa ein anderes Gewerk)
     const daten =

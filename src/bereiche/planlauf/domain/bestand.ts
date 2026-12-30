@@ -42,6 +42,7 @@ import {
   type StandardRolle,
   type Zuordnung,
 } from './types';
+import { standUmbenennen } from './workflowStand';
 
 /** Wer wann eine Änderung vornimmt. */
 export interface Vorgang {
@@ -421,6 +422,13 @@ function funktionInSchrittenUmbenennen<T extends { roleName: string; mails: Mail
   return geaendert ? liste : steps;
 }
 
+/** Zieht eine Umbenennung am Workflow nach, den die Läufe beim Start festhielten – für die Workflows, die sie `betrifft`. */
+function standMitziehen(d: AppData, alt: string, neu: string, betrifft: (t: ProcessTemplate) => boolean): AppData {
+  const verweis = (name: string) => (gleicherName(name, alt) ? neu.trim() : name);
+  const runs = standUmbenennen(d.runs, d.templates, (t) => (betrifft(t) ? verweis : null));
+  return runs === d.runs ? d : { ...d, runs };
+}
+
 /**
  * Ändert eine Projektfunktion.
  *
@@ -441,7 +449,8 @@ function funktionInSchrittenUmbenennen<T extends { roleName: string; mails: Mail
  *   Workflows des Projekts ziehen mit, wenn im Projekt keine Funktion mehr die
  *   alte Bezeichnung trägt; führt sie ein anderes Gewerk weiter, bleibt sie
  *   dort stehen (Workflows unterscheiden keine Gewerke). Übergreifende
- *   Workflows bleiben unberührt. Auch das Pflichtenheft des Projekts zieht mit
+ *   Workflows bleiben unberührt. Mit einem Workflow zieht mit, was die daraus
+ *   gestarteten Läufe von ihm festhielten (`standUmbenennen`). Auch das Pflichtenheft des Projekts zieht mit
  *   (`funktionenNachziehen` in pflichtenheft.ts).
  */
 export function funktionAendern(daten: AppData, id: ID, patch: Partial<Role>): AppData {
@@ -490,6 +499,8 @@ export function funktionAendern(daten: AppData, id: ID, patch: Partial<Role>): A
         });
     if (runs.some((r, i) => r !== d.runs[i])) d = { ...d, runs };
     if (templates.some((t, i) => t !== d.templates[i])) d = { ...d, templates };
+    // Der beim Start festgehaltene Workflow zieht mit, wo der Workflow selbst mitzieht (domain/workflowStand.ts)
+    if (!nochSoGenannt) d = standMitziehen(d, alt.name, neu.name, (t) => t.projectId === alt.projectId);
     const projekt = d.projects.find((p) => p.id === alt.projectId);
     const pflichtenheft = projekt && funktionenNachziehen(daten, d, projekt);
     if (projekt && pflichtenheft !== projekt.pflichtenheft) {
@@ -727,7 +738,8 @@ export function umbenennungsTexteFuerLaeufe(
  * sonst fänden Planläufe neuer Projekte, die die Funktion unter dem neuen Namen
  * übernehmen, für diese Schritte keine Funktion. Führt ein anderes Gewerk die
  * Bezeichnung weiter, bleibt sie in den Workflows stehen – und dann auch in den
- * Projekten.
+ * Projekten. Was laufende Planläufe vom Workflow beim Start festhielten, zieht wie
+ * der Workflow mit (`standUmbenennen`).
  *
  * Mit den Workflows ziehen die Funktionen dieser Bezeichnung in den Projekten
  * mit – in jedem Gewerk (über `funktionAendern`, also samt den Schritten ihrer
@@ -754,6 +766,7 @@ export function standardFunktionAendern(daten: AppData, id: ID, patch: Partial<S
   let d: AppData = templates.some((t, i) => t !== daten.templates[i])
     ? { ...daten, standardRollen, templates }
     : { ...daten, standardRollen };
+  d = standMitziehen(d, alt.name, neu.name, (t) => t.projectId === null);
   const gleichesGewerk = (a: { gewerk?: string | null }, b: { gewerk?: string | null }) =>
     (a.gewerk ?? null) === (b.gewerk ?? null);
   for (const r of daten.roles) {

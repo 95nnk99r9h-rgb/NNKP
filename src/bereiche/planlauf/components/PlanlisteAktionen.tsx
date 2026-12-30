@@ -728,7 +728,7 @@ export function NeuerIndexSammelDialog({
         grund,
         // Ein vergangenes Eingang Soll machte den neuen Lauf sofort überfällig – wie im Dialog am Eintrag
         eingangSoll: eingangSoll || (doc.eingangSoll && doc.eingangSoll >= heute ? doc.eingangSoll : null),
-        ablauf: { templateId: run.templateId, templateName: run.templateName, steps },
+        ablauf: { templateId: run.templateId, templateName: run.templateName, steps, wieBisher: true },
         // Neue Ausgabe: der Store nimmt nur die mitlaufenden Pläne dieses Verzeichnisses
         plaene: mitlaufendeVon(doc).length > 0 ? neueJe(doc) : undefined,
       });

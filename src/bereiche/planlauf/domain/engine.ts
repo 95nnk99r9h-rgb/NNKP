@@ -23,6 +23,7 @@ import {
 } from './ablauf';
 import { anEigenePerson } from './mailRegeln';
 import { prognose } from './simulation';
+import { unveraenderteSchritte } from './workflowStand';
 import { tage, vorlaufVon, zeitrahmenDesLaufs, type Vorlauf } from './zaehlweise';
 import {
   EIGENE_ROLLE,
@@ -821,6 +822,8 @@ export function laufUebernehmen(
     // Bleibt der Lauf beendet (Verzeichnis gelöscht), gelten weiter die freien Tage von damals –
     // läuft er wieder, nimmt `freieTageFesthalten` sie heraus
     ...(quelle.freieTageFest ? { freieTageFest: quelle.freieTageFest } : {}),
+    // Mit den Schritten geht der Workflow mit, aus dem sie stammen – sonst fehlte der Hinweis auf eine frühere Fassung
+    ...(quelle.workflowStand ? { workflowStand: quelle.workflowStand } : {}),
     steps: quelle.steps.map((s) => {
       const antwortIds = new Map(s.antworten.map((a) => [a.id, neueId('ant')]));
       return {
@@ -1016,8 +1019,10 @@ export function vorlagenSchritte(
 
 /**
  * Schritte eines neuen Planlaufs aus den für ihn bearbeiteten Workflow-
- * Schritten. Was vom Workflow abweicht – andere Zahl, Bezeichnung, Frist,
- * Funktion oder Art –, wird als Abweichung gekennzeichnet.
+ * Schritten. Was vom Workflow abweicht – eingefügt, verschoben oder mit anderer
+ * Bezeichnung, Frist, Funktion oder Art (`unveraenderteSchritte`) –, wird als
+ * Abweichung gekennzeichnet. Entfernte Schritte kennzeichnen die übrigen nicht;
+ * welche es sind, hält der Lauf in `workflowStand` fest.
  */
 export function laufSchritteAusVorlage(
   vorlage: ProcessTemplate | undefined,
@@ -1030,20 +1035,8 @@ export function laufSchritteAusVorlage(
     kontaktFuerRolle,
     neueId,
   );
-  const original = vorlage?.steps ?? [];
-  return schritte.map((s, i) => {
-    const o = original[i];
-    const abweichend =
-      !o ||
-      original.length !== schritte.length ||
-      o.name !== s.name ||
-      o.fristTage !== s.fristTage ||
-      o.roleName !== s.roleName ||
-      o.typ !== s.typ ||
-      (o.parallel?.zweig ?? null) !== (s.parallel?.zweig ?? null) ||
-      Boolean(o.parallel) !== Boolean(s.parallel);
-    return abweichend ? { ...s, abweichung: true } : s;
-  });
+  const unveraendert = unveraenderteSchritte(vorlage?.steps ?? [], schritte);
+  return schritte.map((s) => (unveraendert.has(s.id) ? s : { ...s, abweichung: true }));
 }
 
 /**
