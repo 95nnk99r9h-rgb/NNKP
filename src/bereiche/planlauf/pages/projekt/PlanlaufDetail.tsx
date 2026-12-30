@@ -148,7 +148,7 @@ import { PlanDialog } from './Plaene';
 import { EmailDialog } from '../../components/EmailDialog';
 import { SammelErinnern } from '../../components/SammelErinnern';
 import { anEigenePerson, eigenerVersandschritt, uebergabeRegeln } from '../../domain/mailRegeln';
-import { DOPPELKLICK_SPERRE_MS, DOPPELKLICK_WEITE, antwortWeg, ohneTastenwiederholung, useSchrittStatus } from '../../components/SchrittStatus';
+import { DOPPELKLICK_SPERRE_MS, DOPPELKLICK_WEITE, antwortWeg, ohneTastenwiederholung, useSchrittStatus, zweitenKlickVerwerfen } from '../../components/SchrittStatus';
 import { PruefberichtDialog } from '../../components/PruefberichtDialog';
 import { pruefberichtMoeglich } from '../../domain/pruefbericht';
 import { LaufSchritte } from '../../components/AblaufVorschau';
@@ -1934,6 +1934,8 @@ function SchrittDialog({
   /** Der Stand beim Öffnen – jede Eingabe ersetzt `form`. */
   const [formAnfang] = useState(form);
   const [frage, setFrage] = useState(false);
+  /** „Zurück“ aus der Rückfrage – der Fokus geht an „Speichern“, von dem sie kam. */
+  const [zurueckAusFrage, setZurueckAusFrage] = useState(false);
   /** Nach dem ersten gesperrten Speichern stehen die Meldungen an den Feldern. */
   const [geprueft, setGeprueft] = useState(false);
   const formular = useRef<HTMLDivElement>(null);
@@ -2302,17 +2304,32 @@ function SchrittDialog({
 
   if (stepId && !step) return null;
 
+  // Entfallen die Folgen (etwa weil ein anderes Fenster den Lauf geändert hat), ist auch die Frage erledigt –
+  // sonst stünde sie bei der nächsten Eingabe ungefragt wieder da
+  if (frage && folgen.length === 0) setFrage(false);
+
+  /*
+   * Frage und Formular sind zwei Dialoge (`key`): Der Fokus geht an den neuen Dialog selbst, nicht an den Knopf an
+   * derselben Stelle – eine gehaltene oder zweimal gedrückte Eingabetaste beantwortet die Frage so nicht, und ihr
+   * Titel wird vorgelesen. Den zweiten Klick eines Doppelklicks fängt `zweitenKlickVerwerfen` ab.
+   */
+  const frageSchliessen = () => {
+    setFrage(false);
+    setZurueckAusFrage(true);
+  };
   if (frage && step && folgen.length > 0) {
     const n = folgen.length;
     const eingangSatz = `von ${formatDate(step.eingangIst)} auf ${formatDate(eingangNeu)}`;
     return (
       <Modal
+        key="frage"
         titel="Eingang der Nachfolger ebenfalls anpassen?"
         sub={step.name}
-        onClose={() => setFrage(false)}
+        onClose={frageSchliessen}
+        klickDanebenSchliesst={false}
         footer={
           <>
-            <button type="button" className="btn" onClick={() => setFrage(false)}>
+            <button type="button" className="btn" onClickCapture={zweitenKlickVerwerfen} onClick={frageSchliessen}>
               Zurück
             </button>
             <button type="button" className="btn btn-outline" onClick={() => anwenden(false)}>
@@ -2349,6 +2366,7 @@ function SchrittDialog({
 
   return (
     <Modal
+      key="formular"
       titel={step ? 'Schritt anpassen' : 'Schritt einfügen'}
       sub={`Änderungen gelten nur für diesen Planlauf${weichtAb ? ' (individuelle Abweichung)' : ''}`}
       onClose={onClose}
@@ -2357,7 +2375,14 @@ function SchrittDialog({
           <button type="button" className="btn" onClick={onClose}>
             Abbrechen
           </button>
-          <button type="button" className="btn btn-primary" onClick={speichern}>
+          <button
+            type="button"
+            className="btn btn-primary"
+            autoFocus={zurueckAusFrage}
+            onClickCapture={zweitenKlickVerwerfen}
+            onClick={speichern}
+            onKeyDown={ohneTastenwiederholung}
+          >
             Speichern
           </button>
         </>
