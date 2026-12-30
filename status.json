@@ -1,17 +1,35 @@
 {
- "at": "2026-12-30T05:47:59Z",
+ "at": "2026-12-30T05:58:40Z",
  "runde": 26,
- "phase": "Umsetzen",
- "stufe": 3,
+ "phase": "Abnahme",
+ "stufe": 4,
  "aktiv": [
   {
-   "name": "Entwickler",
-   "mit": "Chef",
-   "tut": "3 kleine Punkte",
-   "seit": "2026-12-30T05:47:59Z"
+   "name": "Abnahme Code",
+   "mit": "Entwickler",
+   "tut": "prüft 3 Punkte",
+   "seit": "2026-12-30T05:58:40Z"
+  },
+  {
+   "name": "Abnahme Nutzer",
+   "mit": "Entwickler",
+   "tut": "prüft im Browser",
+   "seit": "2026-12-30T05:58:40Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-30T05:58:40Z",
+   "von": "Chef",
+   "an": "Abnahme",
+   "text": "bitte prüfen"
+  },
+  {
+   "zeit": "2026-12-30T05:58:40Z",
+   "von": "Entwickler",
+   "an": "Chef",
+   "text": "3 Punkte fertig"
+  },
   {
    "zeit": "2026-12-30T05:47:59Z",
    "von": "Chef",
@@ -71,18 +89,6 @@
    "von": "Chef",
    "an": "Entwickler",
    "text": "weiter nach Pause"
-  },
-  {
-   "zeit": "2026-12-30T05:16:09Z",
-   "von": "Abnahme",
-   "an": "Chef",
-   "text": "Workflow-Editor läuft"
-  },
-  {
-   "zeit": "2026-12-30T02:31:44Z",
-   "von": "Chef",
-   "an": "Abnahme",
-   "text": "bitte prüfen"
   }
  ],
  "ergebnis": ""
