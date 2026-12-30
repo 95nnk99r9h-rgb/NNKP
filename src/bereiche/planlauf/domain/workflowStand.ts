@@ -107,6 +107,7 @@ function imSelbenZweig(paare: [number, number][], a: readonly Lage[], b: readonl
  * Schritte kennzeichnen niemanden, ein eingefügter, geänderter oder verschobener
  * nur sich selbst. Der Platz zählt im Standardverlauf; wo ein Schritt außerhalb
  * davon (etwa eine Nachreichung) in der Liste steht, sagt nichts über den Ablauf.
+ * Einer, der für den Lauf in den Standardverlauf hineingeholt wurde, ist geändert.
  */
 export function unveraenderteSchritte(original: ProcessTemplateStep[], schritte: RunStep[]): Set<ID> {
   const gleich = (o: ProcessTemplateStep, s: RunStep) =>
@@ -117,11 +118,10 @@ export function unveraenderteSchritte(original: ProcessTemplateStep[], schritte:
   );
   const ergebnis = new Set(imSelbenZweig(paare, wegO, wegS).map(([, j]) => wegS[j].id));
   const vergeben = new Set(paare.map(([i]) => wegO[i].id));
-  const [imWegO, imWegS] = [new Set(wegO.map((s) => s.id)), new Set(wegS.map((s) => s.id))];
-  const zugeordnet = new Set(paare.map(([, j]) => wegS[j].id));
+  const imWeg = new Set(wegS.map((s) => s.id));
   for (const s of schritte) {
-    if (zugeordnet.has(s.id)) continue;
-    const o = original.find((x) => !vergeben.has(x.id) && gleich(x, s) && !(imWegO.has(x.id) && imWegS.has(s.id)));
+    if (imWeg.has(s.id)) continue;
+    const o = original.find((x) => !vergeben.has(x.id) && gleich(x, s));
     if (!o) continue;
     vergeben.add(o.id);
     ergebnis.add(s.id);
