@@ -1,17 +1,35 @@
 {
- "at": "2026-12-30T02:18:42Z",
- "runde": 24,
- "phase": "Fertig",
- "stufe": 5,
+ "at": "2026-12-30T02:22:02Z",
+ "runde": 25,
+ "phase": "Umsetzen",
+ "stufe": 3,
  "aktiv": [
   {
-   "name": "Chef",
-   "mit": "GitHub",
-   "tut": "Runde 24 ist online",
-   "seit": "2026-12-30T02:18:42Z"
+   "name": "Entwickler",
+   "mit": "Chef",
+   "tut": "setzt 2 Punkte um",
+   "seit": "2026-12-30T02:22:02Z"
+  },
+  {
+   "name": "Prüfer",
+   "mit": "Chef",
+   "tut": "prüft Workflow-Editor",
+   "seit": "2026-12-30T02:22:02Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-30T02:22:02Z",
+   "von": "Chef",
+   "an": "Prüfer",
+   "text": "bitte nachstellen"
+  },
+  {
+   "zeit": "2026-12-30T02:22:02Z",
+   "von": "Chef",
+   "an": "Entwickler",
+   "text": "Runde 25 begonnen"
+  },
   {
    "zeit": "2026-12-30T02:18:42Z",
    "von": "Chef",
@@ -71,19 +89,7 @@
    "von": "Chef",
    "an": "GitHub",
    "text": "gemergt und online"
-  },
-  {
-   "zeit": "2026-12-30T01:15:27Z",
-   "von": "Chef",
-   "an": "Abnahme",
-   "text": "bitte erneut prüfen"
-  },
-  {
-   "zeit": "2026-12-30T01:15:27Z",
-   "von": "Entwickler",
-   "an": "Chef",
-   "text": "beide Fehler behoben"
   }
  ],
- "ergebnis": "4 Punkte online"
+ "ergebnis": ""
 }
