@@ -45,13 +45,7 @@ export function AbbruchDialog({
       toast('Bitte einen Grund angeben.');
       return;
     }
-    if (art === 'neuer_index') {
-      const fehler = formular.pruefen();
-      if (fehler) {
-        toast(fehler);
-        return;
-      }
-    }
+    if (art === 'neuer_index' && !formular.pruefen()) return;
     if (art === 'neuer_index' && doc) {
       // Abbrechen, Eintrag auf den neuen Index heben und neu beginnen – ein Schritt im Store
       const id = formular.starten(grund);
