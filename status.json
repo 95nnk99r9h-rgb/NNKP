@@ -1,23 +1,23 @@
 {
- "at": "2026-12-30T11:28:38Z",
+ "at": "2026-12-30T11:39:46Z",
  "runde": 29,
- "phase": "Abnahme",
- "stufe": 4,
+ "phase": "Pause",
+ "stufe": 0,
  "aktiv": [
   {
-   "name": "Abnahme Code",
-   "mit": "Chef",
-   "tut": "prüft drei Punkte",
-   "seit": "2026-12-30T11:28:38Z"
-  },
-  {
-   "name": "Abnahme Nutzer",
-   "mit": "Chef",
-   "tut": "prüft im Browser",
-   "seit": "2026-12-30T11:28:38Z"
+   "name": "Chef",
+   "mit": "Team",
+   "tut": "wartet auf Weiter",
+   "seit": "2026-12-30T11:39:46Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-30T11:39:46Z",
+   "von": "Auftraggeber",
+   "an": "Chef",
+   "text": "Pause"
+  },
   {
    "zeit": "2026-12-30T11:28:38Z",
    "von": "Entwickler",
@@ -83,13 +83,7 @@
    "von": "Chef",
    "an": "Abnahme",
    "text": "bitte nachprüfen"
-  },
-  {
-   "zeit": "2026-12-30T07:17:43Z",
-   "von": "Entwickler schwer",
-   "an": "Chef",
-   "text": "Nachbesserung fertig"
   }
  ],
- "ergebnis": ""
+ "ergebnis": "Runde 29 angehalten"
 }
