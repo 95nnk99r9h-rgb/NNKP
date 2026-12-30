@@ -85,6 +85,15 @@ function offenText(a: Pick<NachweisAusfuehrung, 'zustand'>): string | null {
   return a.zustand === 'prognose' || a.zustand === 'laufend' ? 'voraussichtlich' : null;
 }
 
+/** Ein Ist vor dem Eingang zählt ab dem Eingang – der Hinweis an der Ausführung (Karte und PDF); null = keiner. */
+function istVorEingangText(a: Pick<NachweisAusfuehrung, 'ist' | 'eingang' | 'istVorEingang'>): string | null {
+  return a.istVorEingang ? `Ist ${formatDate(a.ist)} vor dem Eingang ${formatDate(a.eingang)} – gezählt ab dem Eingang` : null;
+}
+
+/** Zustand in der Tabelle der Ausführungen (Excel und PDF) – mit demselben Hinweis, kürzer: Ist und Eingang stehen daneben. */
+const zustandText = (a: Pick<NachweisAusfuehrung, 'zustand' | 'istVorEingang'>) =>
+  `${ZUSTAND_LABEL[a.zustand]}${a.istVorEingang ? ' – gezählt ab dem Eingang' : ''}`;
+
 /** Kurzform der Einheit: Arbeitstage. */
 const AT = 'AT';
 
@@ -423,6 +432,7 @@ export function TerminnachweisKarte({
                     {posten.map((p, i) => (
                       <PostenZeile key={i} p={p} />
                     ))}
+                    {a.istVorEingang ? <span>{istVorEingangText(a)}</span> : null}
                     {zuordnungsGruende(verteilt).map((g, i) => (
                       <span key={i} className="wrap-anywhere">
                         {g}
@@ -950,7 +960,7 @@ export function nachweisBlaetter(
         a.seite ? SEITE_LABEL[a.seite] : 'Seite fehlt',
         a.durchlauf,
         AUSFUEHRUNGS_ART_LABEL[a.art],
-        ZUSTAND_LABEL[a.zustand],
+        zustandText(a),
         datum(a.eingang),
         a.eingangGeschaetzt ? 'ja' : '',
         a.frist,
@@ -1346,7 +1356,7 @@ export function nachweisHtml(
           <span class="name"><strong>${html(ausfuehrungsName({ ...a, name: schrittName(nw, a) }))}</strong>${
             a.art !== 'regel' ? badgeHtml(AUSFUEHRUNGS_ART_LABEL[a.art], a.art === 'nacharbeit' ? 'purple' : 'orange') : ''
           }${offenText(a) ? badgeHtml(offenText(a)!) : ''}</span>
-          ${posten.map((p) => postenHtml(p)).join('')}
+          ${posten.map((p) => postenHtml(p)).join('')}${a.istVorEingang ? `<span>${html(istVorEingangText(a)!)}</span>` : ''}
           ${zuordnungsGruende(verteilt).map((g) => `<span class="grund">${html(g)}</span>`).join('')}
           ${
             a.ausloeser
@@ -1388,7 +1398,7 @@ export function nachweisHtml(
     .map(
       (a) => `<tr${a.zustand === 'prognose' ? ' class="prognose"' : ''}>
         <td class="schritt">${html(a.name)}</td><td class="zahl">${a.durchlauf}</td><td>${html(AUSFUEHRUNGS_ART_LABEL[a.art])}</td>
-        <td>${html(ZUSTAND_LABEL[a.zustand])}</td><td>${html(a.roleName)}</td><td class="person">${html(a.kontaktName || '–')}</td>
+        <td>${html(zustandText(a))}</td><td>${html(a.roleName)}</td><td class="person">${html(a.kontaktName || '–')}</td>
         <td>${a.seite ? html(SEITE_LABEL[a.seite]) : badgeHtml('Seite fehlt', 'gelb')}</td>
         <td class="zahl">${datumHtml(a.eingang)}${a.eingangGeschaetzt ? ' <span class="grau">(geschätzt)</span>' : ''}</td>
         <td class="zahl">${a.frist}</td><td class="zahl">${a.basisFrist ?? '–'}</td>

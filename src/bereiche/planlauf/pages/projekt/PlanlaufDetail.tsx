@@ -72,7 +72,7 @@ import {
 } from '../../domain/abschluss';
 import { ENTFAELLT_ABGEBROCHEN, sollNachAbbruch } from '../../domain/export';
 import { basisplanFestlegen } from '../../domain/simulation';
-import { entfallendeAnpassungen } from '../../domain/neustart';
+import { entfallendeAnpassungen, wiederkehrendeSchritte } from '../../domain/neustart';
 import { entfernteSchritte, workflowAenderungen } from '../../domain/workflowStand';
 import { indexHeute, mitlaufHeute } from '../../domain/uebersicht';
 import { ausgabeVermerkVon } from '../../domain/protokoll';
@@ -779,6 +779,13 @@ export function PlanlaufDetail({
       : run.status === 'abgeschlossen'
         ? { label: 'Abgeschlossen am', wert: formatDate(nw.ende) }
         : { label: 'Ende voraussichtlich', wert: nw.ende ? formatDate(nw.ende) : '–' };
+  // Das Ende ist frühestens der Eingang des letzten Schritts (domain/nachweis.ts). Liegt dessen Ist davor, steht es
+  // dabei – nur, wenn sonst kein Ist auf das Ende fällt (paralleler Zweig, Vorgänger): Dann erklärt sich das Datum
+  const amEnde = nw.ausfuehrungen.filter((a) => a.istVorEingang && a.eingang === nw.ende).at(-1);
+  const endeZusatz =
+    run.status === 'abgeschlossen' && amEnde && !nw.ausfuehrungen.some((a) => a.ist === nw.ende)
+      ? ` · „${amEnde.name}“ Ist ${formatDate(amEnde.ist)}`
+      : '';
   // Freigabe getrennt vom Ende – das Ende schließt Genehmigung und Versand ein. Ohne
   // Freigabe sagt die Unterzeile, ob der Workflow keinen Schritt mit Freigabe-Nr. hat
   // oder der Lauf ihn nicht erreicht (Prognose) bzw. nicht erledigt hat (beendet).
@@ -952,11 +959,11 @@ export function PlanlaufDetail({
             label={ende.label}
             wert={ende.wert}
             sub={
-              nw.basisEnde
+              (nw.basisEnde
                 ? `geplant ${formatDate(nw.basisEnde)}`
                 : run.basis
                   ? 'geplantes Ende nicht berechenbar'
-                  : 'ohne Basisplan'
+                  : 'ohne Basisplan') + endeZusatz
             }
           />
           <Kennzahl
@@ -1523,7 +1530,8 @@ function WiederOeffnenDialog({ run, stepId, onClose }: { run: PlanRun; stepId: I
  * (`zustaendigkeitNachNeustart`). Vorab nennt der Dialog das bisherige und das
  * neue geplante Ende – der Verzug zählt danach gegen den neuen Basisplan – und
  * die Anpassungen des bisherigen Laufs, die der neue nicht mitbekommt
- * (`entfallendeAnpassungen`).
+ * (`entfallendeAnpassungen`), samt den beim Anlegen entfernten Schritten, die
+ * wieder im Ablauf stehen (`wiederkehrendeSchritte`).
  * Funktionen, die im Projekt umbenannt sind, stehen in Schritten und Grundlage
  * unter ihrem heutigen Namen (`vorlageMitProjektnamen`) – so behalten die Schritte
  * ihre Person und gelten nicht als Abweichung.
@@ -1590,6 +1598,7 @@ function NeustartDialog({
   const probe = laufSchritte();
   const uebernommen = uebernehmen ? probe.filter(istErledigt).length : 0;
   const entfallend = entfallendeAnpassungen(run, probe, kontakte, data.templates);
+  const zurueck = wiederkehrendeSchritte(run, probe);
   // Geplantes Ende vorher und nachher: der Basisplan, den der Store beim Start festlegt (`planlaufNeuStarten`)
   // Beim Tippen des Jahres steht im Feld kurz „0002“ oder „0020“ – bis es vollständig ist, gibt es kein neues Ende
   const eingangUnfertig = eingangSoll.startsWith('0');
@@ -1653,7 +1662,7 @@ function NeustartDialog({
             Geplantes Ende bisher <b>{formatDate(endeBisher)}</b>, danach <b>{eingangUnfertig ? '–' : formatDate(endeDanach)}</b>
           </p>
         ) : null}
-        {entfallend.length > 0 ? (
+        {entfallend.length > 0 || zurueck.length > 0 ? (
           <Callout ton="warn" icon="!">
             <strong>Diese Anpassungen übernimmt der neue Planlauf nicht:</strong>
             <ul className="pli-liste" style={{ margin: '6px 0' }}>
@@ -1662,9 +1671,19 @@ function NeustartDialog({
                   „{e.name}“ – {e.was.join('; ')}
                 </li>
               ))}
+              {zurueck.length > 0 ? (
+                <li>
+                  {namenListe(zurueck, 12)} – beim Anlegen entfernt, {zurueck.length === 1 ? 'steht' : 'stehen'} wieder im Ablauf
+                </li>
+              ) : null}
             </ul>
-            Bezeichnung, Frist und eingefügte Schritte können Sie unten über „Individueller Workflow“ wieder eintragen,
-            Person und Soll danach am Schritt. Am bisherigen Lauf bleiben sie nachlesbar.
+            {entfallend.length > 0
+              ? 'Bezeichnung, Frist und eingefügte Schritte können Sie unten über „Individueller Workflow“ wieder eintragen, Person und Soll danach am Schritt. '
+              : ''}
+            {zurueck.length > 0
+              ? `Entfernte Schritte können Sie ${entfallend.length > 0 ? 'dort' : 'unten über „Individueller Workflow“'} erneut entfernen. `
+              : ''}
+            Am bisherigen Lauf bleiben sie nachlesbar.
           </Callout>
         ) : null}
         <div className="form-grid">

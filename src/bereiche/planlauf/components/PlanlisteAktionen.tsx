@@ -59,7 +59,7 @@ import {
   type VerzeichnisFolge,
 } from '../domain/planlisteAktionen';
 import { verzeichnislaufVon } from '../domain/planlisteImport';
-import { entfallendeAnpassungen } from '../domain/neustart';
+import { entfallendeAnpassungen, wiederkehrendeSchritte } from '../domain/neustart';
 import { mitZustaendigkeitsText, zustaendigkeitNachNeustart, zustaendigkeitNeuerLaeufe } from '../domain/zustaendigkeitsMeldung';
 import { newId, useStore } from '../store/store';
 import { exportiereDaten } from '../store/storage';
@@ -910,7 +910,8 @@ export function NeuerIndexSammelDialog({
  * Jeder neue Lauf behält den Start des bisherigen, das Eingang Soll der
  * Einträge bleibt – auch ein zurückliegendes (der Dialog nennt, wie viele
  * Einträge ihren ersten Schritt dann sofort überfällig hätten). Er nennt auch, bei
- * welchen Einträgen eigene Anpassungen entfallen (`entfallendeAnpassungen`).
+ * welchen Einträgen eigene Anpassungen entfallen (`entfallendeAnpassungen`) – auch,
+ * wenn nur beim Anlegen entfernte Schritte wiederkommen (`wiederkehrendeSchritte`).
  * Schritte für einen einzelnen Lauf anpassen lässt sich nur im Planlauf selbst. Im
  * Projekt umbenannte Funktionen behalten je Lauf ihren heutigen Namen
  * (`vorlageMitProjektnamen`).
@@ -975,9 +976,10 @@ export function WorkflowAendernDialog({
   const vergangen = vorschau.filter(
     ({ doc, steps }) => doc.eingangSoll && doc.eingangSoll < heute && ersterSchrittOffen({ steps }),
   ).length;
+  const mitWiederkehrenden = vorschau.filter(({ run, steps }) => wiederkehrendeSchritte(run, steps).length > 0);
   /** Einträge, deren bisheriger Lauf Anpassungen hat, die der neue nicht mitbekommt – welche, nennt der Dialog im Planlauf. */
   const mitAnpassungen = vorschau.filter(
-    ({ run, steps }) => entfallendeAnpassungen(run, steps, kontakte, data.templates).length > 0,
+    (v) => mitWiederkehrenden.includes(v) || entfallendeAnpassungen(v.run, v.steps, kontakte, data.templates).length > 0,
   );
 
   const starten = () => {
@@ -1083,8 +1085,9 @@ export function WorkflowAendernDialog({
                   ? 'Es entfallen eigene Anpassungen: '
                   : `Bei ${mitAnpassungen.length} der ${laeufeText(moeglich.length)} entfallen eigene Anpassungen: `}
                 {mitAnpassungen.slice(0, LISTE_GRENZE).map(({ doc }) => eintragName(doc)).join(', ')}
-                {mitAnpassungen.length > LISTE_GRENZE ? ` und ${mitAnpassungen.length - LISTE_GRENZE} mehr` : ''}. Welche, nennt
-                „Workflow ändern …“ im Planlauf.
+                {mitAnpassungen.length > LISTE_GRENZE ? ` und ${mitAnpassungen.length - LISTE_GRENZE} mehr` : ''}.{' '}
+                {mitWiederkehrenden.length > 0 ? 'Dazu zählen beim Anlegen entfernte Schritte, die wieder im Ablauf stehen. ' : ''}
+                Welche, nennt „Workflow ändern …“ im Planlauf.
               </Callout>
             ) : null}
             {vergangen > 0 ? (

@@ -3,6 +3,23 @@
 Neueste Runde oben. Je Runde: Datum, Schwerpunkt, Befunde (gemeldet / bestätigt), umgesetzte Punkte
 mit den Noten der beiden Abnahmen, Zurückgenommenes mit Grund, Pull Request.
 
+## Runde 28 – 30.12.2026
+
+**Schwerpunkt:** Terminnachweis bei einem Ist vor dem Eingang. Keine neuen Tests – umgesetzt sind Nr. 39 und 221.
+
+| Umgesetzt | Code | Nutzer |
+| --- | --- | --- |
+| Terminnachweis: Liegt das Ist eines erledigten Schritts vor seinem Eingang, zählt er ab dem Eingang – kein erfundener Verzug mit gleich großem Zeitgewinn daneben, der Planlauf endet frühestens am Eingang des letzten Schritts. Ein Eingang vor dem Abschluss davor heißt jetzt auch so (bisher „später“) | 4 | 4 |
+| „Workflow ändern …“ und „Auf aktuelle Fassung umstellen …“ nennen beim Anlegen entfernte Schritte, die wieder im Ablauf stehen | 5 | 5 |
+
+**Nachgebessert:** einmal (zuerst Code 3, zwei sperrende Mängel): Die Verspätung gegenüber einem nachgetragenen Eingang Soll
+verschwand, und der falsche Satz „Eingang später als …“ kam an neue Stellen.
+
+**Folge:** Zahlen je Seite ändern sich nur an Planläufen mit einem Ist vor dem Eingang; ihr Gesamtverzug nur, wenn ein solcher
+Schritt das Ende bestimmt.
+
+**Zurückgenommen:** nichts. **Offen:** Backlog Nr. 225 bis 232 neu.
+
 ## Runde 27 – 30.12.2026
 
 **Schwerpunkt:** Abweichungen vom Workflow. Keine neuen Tests – umgesetzt sind Nr. 19, 113 und 193.

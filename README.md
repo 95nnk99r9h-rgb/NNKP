@@ -797,7 +797,8 @@ Pläne folgen dem Paket ihres Verzeichnisses), **Neues Planpaket aus Auswahl …
   Vergangenheit, sagt der Dialog es („Bei 1 Eintrag liegt das Eingang Soll in der Vergangenheit –
   der erste Schritt wäre sofort überfällig.“ bzw. „Bei 3 Einträgen …“), dazu wie im Planlauf,
   dass das geplante Ende mit den Fristen des neuen Ablaufs neu festgelegt wird. Entfallen eigene
-  Anpassungen, nennt er die Einträge („Bei 2 der 4 Planläufe entfallen eigene Anpassungen: …“). Ein abgeschlossener Planlauf braucht dafür einen neuen Index.
+  Anpassungen, nennt er die Einträge („Bei 2 der 4 Planläufe entfallen eigene Anpassungen: …“) – auch, wenn nur
+  beim Anlegen entfernte Schritte wieder im Ablauf stehen. Ein abgeschlossener Planlauf braucht dafür einen neuen Index.
 * **Planläufe abbrechen …** bricht die laufenden aktuellen Planläufe der Auswahl ersatzlos ab – wie
   *Planlauf abbrechen* im Planlauf, mit einem gemeinsamen Grund (Feld **Grund des Abbruchs**,
   Pflicht). Der Knopf heißt „3 Planläufe abbrechen“ bzw. „Planlauf abbrechen“; die Kurzmeldung
@@ -1550,7 +1551,7 @@ gültig. Filter und Gliederung der Listen stellt *Zurück* nicht wieder her.
   Anpassungen, die der neue nicht mitbekommt, zählt er sie auf („Diese Anpassungen übernimmt der neue
   Planlauf nicht:“): eingefügte oder umbenannte Schritte, an offenen Schritten eine geänderte Frist
   oder Art, einen anderen Nachweis oder ein anderes Anliegen, dazu Person und Soll von Hand und
-  eine Bemerkung. Folgt ein laufender Planlauf
+  eine Bemerkung, außerdem beim Anlegen entfernte Schritte, die wieder im Ablauf stehen. Folgt ein laufender Planlauf
   noch einer früheren Fassung seines Workflows, weist er darauf hin, nennt, was sich seit dem Start
   geändert hat („Geändert: Frist „Freigabe“ 3 → 4 Arbeitstage, neu „Vorprüfung“.“), und bietet **Auf aktuelle
   Fassung umstellen …** (derselbe Workflow, erledigte Schritte übernommen). Dafür hält jeder Planlauf beim
@@ -1671,7 +1672,12 @@ hat der Eintrag ein Eingang Soll, werden die Zweiganfänge – wie sonst der ers
 geplanten Soll laut Basisplan gemessen, der Block an seinem geplanten Ende. Ein **Soll von Hand**
 zählt im laufenden Durchlauf des Schritts – auch an einem künftigen Schritt und in einem parallelen
 Zweig – als Posten „Soll von Hand gesetzt“ mit der Seite der Funktion; liegt es an einem künftigen
-Schritt vor dessen Eingang, zählt der Eingang (weder Übergabelücke noch Fristüberschreitung). Führt der Lauf an einem
+Schritt vor dessen Eingang, zählt der Eingang (weder Übergabelücke noch Fristüberschreitung). Liegt das **Ist
+eines erledigten Schritts vor seinem Eingang**, zählt er ab dem Eingang – wie in der Fristenrechnung: keine
+Übergabelücke ab dem Ist, und der Planlauf endet frühestens am Eingang seines letzten Schritts. Ein Soll davor
+zählt dann ebenfalls frühestens am Eingang; nur das Eingang Soll des ersten Schritts bleibt ein festes Datum. Das
+eingetragene Ist bleibt stehen, daneben steht „Ist … vor dem Eingang … – gezählt ab dem Eingang“. Geht ein Schritt
+ein, bevor der davor abgeschlossen ist, steht ein Zeitgewinn „Eingang vor dem Abschluss von „…“ (Ist …)“. Führt der Lauf an einem
 Schritt des Regelwegs vorbei (Antwort ohne Nacharbeit, die ihn überspringt, oder Ausstieg aus einem
 Block nach vorn), zählt dessen Frist aus dem Basisplan als Zeitgewinn („Schritt „…“ des Basisplans
 entfällt“), ein ganz ausgelassener Block mit seiner geplanten Dauer – nicht bei abgebrochenen
