@@ -611,7 +611,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     `verzugVerteilen` (abgezogen vom letzten Posten her) – auch im Dialog „Verzug zuordnen“. Übersteigt sie den
     Verzug, steht das je Ausführung in `zuordnungsWarnungen`; „Zuordnung aufheben“ an der Karte gibt es nur, wenn
     die Ausführung keinen Verzug zählt (sonst „Zuordnen …“ an der Zeile). `NachweisAusfuehrung.ist` ist nur an
-    beendeten Ausführungen ein Ist, sonst das voraussichtliche Ende. Ein abgebrochener
+    beendeten Ausführungen ein Ist, sonst das voraussichtliche Ende. Warum im Nachlauf ein Teil eines Postens
+    nicht zählt, sagt allein `restGrund` (nur berechnet) – einen Puffer gibt es dort nicht, und ein Grund
+    steht nur da, wenn er den ganzen Rest erklärt. Gleichnamige Ausführungen eines Durchlaufs unterscheidet
+    überall `unterscheidungBeiGleichemNamen`. Ein abgebrochener
     Lauf rechnet dieselbe Prognose mit dem Stichtag `abbruchDatum` statt heute und lässt Künftiges erst
     **nach** Blöcken und Posten weg (sonst entsteht ein falscher Zeitgewinn); überschrittene offene
     Schritte tragen den Zustand `offen_bei_abbruch`, einen Gesamtverzug hat er nicht. Der Nachweis
@@ -1082,7 +1085,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Zwischen den Zweigen eines Blocks entscheidet bei gleichem Ist der Zeitpunkt des Erledigens
     (`spaetererZweig`) – nur dort, sonst sagt der Weg, was später war. Angezeigt wird `LaufStand.text` – mit der Antwort, wenn sie zu Nacharbeit führte
     („BVB-Freigabe: Nein“), nie der Name allein. Pläne unter einem nicht mehr aktuellen Verzeichnislauf
-    zeigen nur Heutiges, gekennzeichnet über `indexHeute`/`mitlaufHeute`; was damals galt, belegt allein der
+    zeigen nur Heutiges, gekennzeichnet über `indexHeute`/`mitlaufHeute`/`eigenerLaufHeute`; abgebrochene Läufe
+    heute aufgeteilter Verzeichnisse liefert `abgebrocheneVerzeichnislaeufe` allein für die Planlaufliste (der
+    Export führt sie nicht und sagt es); was damals galt, belegt allein der
     Vermerk `ausgabeVermerk` (gelesen von `ausgabeVermerkVon`, erkannt an seinem Anfang – ein geänderter
     Wortlaut muss die bisherigen weiter erkennen). Ob Suche
     und Gewerkfilter einen Lauf treffen, sagt für Planlaufliste und Fristenliste allein `laufTreffer`
@@ -1364,7 +1369,8 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
   Eingang Soll, neuer Index über `plaene`, Vermerk `ausgabeVermerk` im Protokoll des bisherigen
   Laufs) – ebenso für die Auswahl der Planliste und im Planlisten-Import. Ob ein Index wirklich neu
   ist, sagt überall `gleicherIndex` („b“ ist „B“ – im Eintragsdialog dann Berichtigung ohne Rückfrage);
-  ein niedrigerer bekommt nur einen Hinweis (`IndexHinweis`), keine Sperre. Ändert sich
+  am Eintrag sperrt die Meldung am Feld (`IndexHinweis`), am mitlaufenden Plan ist sie nur ein Hinweis.
+  Ein niedrigerer bekommt ebenfalls nur einen Hinweis, keine Sperre. Ändert sich
   im Eintragsdialog der Index eines Eintrags mit aktuellem eigenem Lauf, fragt `IndexFrage`:
   „Nur berichtigen“ (`eintragBerichtigen`: Eintrag samt Name und Index des Laufs und dem Vermerk
   „ersetzt durch …“ seines direkten Vorgängers, ein `mutate`)

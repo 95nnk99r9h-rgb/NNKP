@@ -39,6 +39,7 @@ import {
 } from '../domain/types';
 import {
   auswahlSchluessel,
+  eigenerLaufHeute,
   eintraegeVon,
   gliederungBilden,
   knotenBilden,
@@ -715,13 +716,21 @@ export function PlanlaufListe({
         ? plaene.map((plan) => {
             // Herausgelöst: der Plan zeigt seinen eigenen Stand. Ist sein Lauf
             // ausgefiltert, bleibt die Zeile weg.
-            if (hatEigenenPlanlauf(plan, data.documents)) {
+            const einzeln = hatEigenenPlanlauf(plan, data.documents);
+            if (einzeln && !abgebrochen) {
               const eigener = laufDesPlans(plan.id);
               return eigener ? zeile(eigener, eingerueckt, true) : null;
             }
+            // Unter einem abgebrochenen Verzeichnislauf steht nur, was heute gilt: Stand, Erinnern und Haken hat der
+            // Plan in der Zeile seines eigenen Laufs, die Zeile hier öffnet ihn
+            const eigenerLauf = einzeln ? data.runs.find((r) => r.documentId === plan.id && istAktuellerLauf(r)) : undefined;
             const getroffen = hervorheben && filter!.treffer.has(plan.id);
             return (
-            <tr key={plan.id} className={`unterzeile ${getroffen ? '[&>td]:bg-marke-zart' : ''}`}>
+            <tr
+              key={plan.id}
+              className={`unterzeile ${eigenerLauf ? 'clickable' : ''} ${getroffen ? '[&>td]:bg-marke-zart' : ''}`}
+              {...(eigenerLauf ? { ...alsKlickZeile(() => oeffneLauf(eigenerLauf.id)), title: 'Eigenen Planlauf öffnen' } : null)}
+            >
               {kaestchen(abgebrochen ? [] : [plan.id], `${plan.nummer} ${plan.titel} auswählen`.trim())}
               <td style={{ paddingLeft: einzug + 28 }}>
                 <span className="row" style={{ gap: 9 }}>
@@ -739,9 +748,11 @@ export function PlanlaufListe({
               </td>
               <td className="small muted">{plan.gewerk || '–'}</td>
               <td className="small tertiary" colSpan={3}>
-                {abgebrochen
-                  ? mitlaufHeute(data.runs.some((r) => r.documentId === doc?.id && istAktuellerLauf(r)))
-                  : 'läuft im Planlauf des Verzeichnisses mit'}
+                {einzeln
+                  ? eigenerLaufHeute(eigenerLauf)
+                  : abgebrochen
+                    ? mitlaufHeute(data.runs.some((r) => r.documentId === doc?.id && istAktuellerLauf(r)))
+                    : 'läuft im Planlauf des Verzeichnisses mit'}
               </td>
               <td className="col-optional" />
               <td />

@@ -16,6 +16,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { eigenstaendigeLaeufe } from '../../domain/engine';
 import {
+  abgebrocheneVerzeichnislaeufe,
   anstehendeSchritte,
   auswahlAufloesen,
   laufTreffer,
@@ -87,7 +88,8 @@ export function Uebersicht({
 
   // Je Eintrag der maßgebliche Lauf – der laufende, sonst der abgeschlossene;
   // abgebrochene Läufe stehen gesammelt am Ende (dieselbe Auswahl wie im Export).
-  const massgeblich = massgeblicheLaeufe(data, project.id);
+  // Dazu nur hier: frühere Läufe eines Verzeichnisses, dessen Pläne inzwischen einzeln laufen.
+  const massgeblich = [...massgeblicheLaeufe(data, project.id), ...abgebrocheneVerzeichnislaeufe(data, project.id)];
   /**
    * Status eines Laufs als Filterwerte – je anstehendem Schritt seine Ampel,
    * solange der Eingang beim Planlaufmanagement aussteht „angekündigt“ (ein

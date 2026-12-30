@@ -24,8 +24,10 @@
  * dem Start nennt, wer im neuen Lauf offene Schritte hat, wo sich das ändert
  * (`zustaendigkeitNeuerLaeufe`).
  * Derselbe Index in anderer Schreibweise („b“ bei „B“, `gleicherIndex`) ist
- * kein neuer; ein niedrigerer bekommt nur einen Hinweis (`IndexHinweis`), es
- * gibt berechtigte Fälle. Beides gilt auch für die Sammelaktion der Planliste.
+ * kein neuer – am Eintrag steht das als Meldung am Feld und sperrt den Start,
+ * an einem mitlaufenden Plan nur als Hinweis: sein Index bleibt. Ein niedrigerer
+ * bekommt nur einen Hinweis (alles `IndexHinweis`), es gibt berechtigte Fälle.
+ * Das gilt auch für die Sammelaktion der Planliste.
  * `NeuerIndexDialog` steht im Kopf des Planlaufs („Neuer Index …“) und im
  * Eintragsdialog der Planliste (Knopf und Rückfrage zum geänderten Index).
  *
@@ -36,7 +38,7 @@
  * `eintragBerichtigen`; ein abgebrochener bleibt) und „Neuer Index – neuer
  * Planlauf …“ (dieser Dialog).
  */
-import { useRef, useState, type ReactNode } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 import {
   INDEX_LABEL,
   hatEigenenPlanlauf,
@@ -74,14 +76,36 @@ export function indexWorte(doc: Pick<PlanDocument, 'kind'> | undefined) {
   };
 }
 
-/** Beispiel im leeren Feld: der nächste Index nach dem bisherigen – ohne Vorschlag keines. */
+/** Beispiel im leeren Feld: der nächste Index nach dem bisherigen, ohne bisherigen „A“ – ohne Vorschlag keines. */
 export function indexBeispiel(bisher: string): string | undefined {
-  const naechster = naechsterIndex(bisher);
+  const naechster = bisher.trim() ? naechsterIndex(bisher) : 'A';
   return naechster ? `z.B. ${naechster}` : undefined;
 }
 
-/** Hinweis unter dem Feld, wenn der neue Index vor dem bisherigen liegt – er sperrt nichts. */
-export function IndexHinweis({ bisher, neu }: { bisher: string; neu: string }) {
+/** Ist der eingegebene Index der bisherige, auch in anderer Schreibweise? Ein leeres Feld nicht. */
+export const giltSchon = (neu: string, bisher: string) => Boolean(neu.trim()) && gleicherIndex(neu, bisher);
+
+/** Kennzeichnet das Feld eines Eintrags, dessen Index schon gilt – `id` ist die der Meldung (`IndexHinweis`). */
+export const indexFehler = (neu: string, bisher: string, id: string) =>
+  giltSchon(neu, bisher) ? { 'aria-invalid': true, 'aria-describedby': id } : {};
+
+/**
+ * Meldung unter dem Feld: Der Index gilt schon – mit `label` („Index“, „Ausgabe“) am Feld eines
+ * Eintrags, dort sperrt das den Start; ohne am Feld eines mitlaufenden Plans, dessen Index dann
+ * bleibt. Oder er liegt vor dem bisherigen – das sperrt nichts.
+ */
+export function IndexHinweis({ bisher, neu, label, id }: { bisher: string; neu: string; label?: string; id?: string }) {
+  if (giltSchon(neu, bisher)) {
+    return label ? (
+      <div id={id} className="pll-fehlt w-full" role="status">
+        {label} „{bisher.trim()}“ gilt schon – bitte {label === INDEX_LABEL.verzeichnis ? 'die neue' : 'den neuen'} angeben.
+      </div>
+    ) : (
+      <div id={id} className="w-full text-[12.5px] text-orange-text" role="status">
+        „{neu.trim()}“ ist kein neuer Index – der Plan behält „{bisher.trim()}“.
+      </div>
+    );
+  }
   if ((indexVergleich(neu, bisher) ?? 0) >= 0) return null;
   return (
     <div className="w-full text-[12.5px] text-orange-text">
@@ -98,7 +122,7 @@ export function neuePlanIndizes(plaene: readonly PlanDocument[], eingaben: Recor
   return Object.fromEntries(
     plaene.flatMap((x) => {
       const neu = (eingaben[x.id] ?? '').trim();
-      return neu && !gleicherIndex(neu, x.index) ? [[x.id, neu]] : [];
+      return neu && !giltSchon(neu, x.index) ? [[x.id, neu]] : [];
     }),
   );
 }
@@ -114,8 +138,8 @@ export function useNeuerIndexFormular(
   vorschlag: { index?: string; eingangSoll?: string } = {},
 ): {
   felder: ReactNode;
-  /** Meldung, wenn eine Angabe fehlt; sonst null. */
-  pruefen: () => string | null;
+  /** Darf der neue Lauf beginnen? Wenn nicht, steht der Grund am Feld (Fokus dort) bzw. in der Kurzmeldung. */
+  pruefen: () => boolean;
   /** Beginnt den neuen Lauf; liefert seine Kennung (null, wenn der Store ablehnt). */
   starten: (grund: string, eintrag?: Partial<PlanDocument>) => ID | null;
   index: string;
@@ -126,7 +150,9 @@ export function useNeuerIndexFormular(
   meldung: () => string;
 } {
   const { data, neuerIndexStarten } = useStore();
+  const toast = useToast();
   const worte = indexWorte(doc);
+  const feldId = useId();
   const [index, setIndex] = useState(vorschlag.index ?? '');
   // Ein vergangenes Eingang Soll machte den neuen Lauf sofort überfällig – dann leer lassen
   const [eingangSoll, setEingangSoll] = useState(
@@ -155,10 +181,11 @@ export function useNeuerIndexFormular(
   const planName = (x: PlanDocument) => x.nummer || x.titel;
 
   const pruefen = () => {
-    const neu = index.trim();
-    if (!neu) return `Bitte ${worte.label} angeben.`;
-    if (gleicherIndex(neu, bisherIndex)) return `${worte.label} „${bisherIndex}“ gilt schon – bitte den neuen angeben.`;
-    return null;
+    const fehlt = !index.trim();
+    if (!fehlt && !giltSchon(index, bisherIndex)) return true;
+    if (fehlt) toast(`Bitte ${worte.label} angeben.`);
+    document.getElementById(feldId)?.focus();
+    return false;
   };
 
   /** Wechsel der Zuständigkeit im zuletzt gestarteten Lauf – für die Kurzmeldung. */
@@ -214,12 +241,14 @@ export function useNeuerIndexFormular(
         }`}
       >
         <TextInput
+          id={feldId}
           value={index}
           onChange={setIndex}
           autoFocus
           placeholder={indexBeispiel(bisherIndex)}
+          {...indexFehler(index, bisherIndex, `${feldId}-meldung`)}
         />
-        <IndexHinweis bisher={bisherIndex} neu={index} />
+        <IndexHinweis bisher={bisherIndex} neu={index} label={worte.label} id={`${feldId}-meldung`} />
       </Field>
       {doc ? (
         <Field
@@ -326,11 +355,7 @@ export function NeuerIndexDialog({
   const [grund, setGrund] = useState('');
 
   const starten = () => {
-    const fehler = formular.pruefen();
-    if (fehler) {
-      toast(fehler);
-      return;
-    }
+    if (!formular.pruefen()) return;
     if (laufend && !grund.trim()) {
       toast('Bitte einen Grund angeben – der laufende Planlauf wird abgebrochen.');
       return;

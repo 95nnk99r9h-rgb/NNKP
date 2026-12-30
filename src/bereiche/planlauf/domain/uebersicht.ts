@@ -90,6 +90,22 @@ export function massgeblicheLaeufe(data: Pick<AppData, 'documents' | 'runs'>, pr
   return [...aktuell, ...verworfen];
 }
 
+/**
+ * Abgebrochene Verzeichnisläufe (neue Ausgabe, ersatzlos) von Verzeichnissen, deren Pläne heute
+ * einzeln laufen: `massgeblicheLaeufe` führt sie nicht, weil das Verzeichnis keinen eigenen Lauf
+ * mehr hat – zum Nachschlagen stehen sie allein in der Planlaufliste unter „Abgebrochen“, nicht
+ * im Export.
+ */
+export function abgebrocheneVerzeichnislaeufe(data: Pick<AppData, 'documents' | 'runs'>, projectId: ID): PlanRun[] {
+  const aufgeteilt = new Set(
+    data.documents.filter((d) => d.kind === 'verzeichnis' && !verzeichnisGebuendelt(d)).map((d) => d.id),
+  );
+  return data.runs.filter(
+    (r) =>
+      r.projectId === projectId && aufgeteilt.has(r.documentId) && r.status === 'abgebrochen' && !laufUeberfuehrt(r),
+  );
+}
+
 /** Maßgebliches Planpaket – bei Plänen eines Verzeichnisses dessen Paket. */
 export function paketVon(documents: PlanDocument[], doc: PlanDocument | undefined): ID | null {
   if (!doc) return null;
@@ -375,6 +391,14 @@ export const indexHeute = (plan: Pick<PlanDocument, 'index'>): string =>
 /** Wo dieser Plan heute mitläuft – `verzeichnisLaeuft`: Das Verzeichnis hat einen aktuellen Lauf. */
 export const mitlaufHeute = (verzeichnisLaeuft: boolean): string =>
   verzeichnisLaeuft ? 'läuft im aktuellen Planlauf mit' : 'kein aktueller Planlauf';
+
+/** Dasselbe für einen herausgelösten bzw. einzeln laufenden Plan – `lauf`: sein aktueller Lauf. */
+export const eigenerLaufHeute = (lauf: Pick<PlanRun, 'status'> | undefined): string =>
+  !lauf
+    ? 'kein aktueller Planlauf'
+    : lauf.status === 'laufend'
+      ? 'läuft mit eigenem Planlauf'
+      : 'eigener Planlauf abgeschlossen';
 
 /**
  * Mitlaufende Pläne je Planverzeichnis (wie mitlaufendePlaene), in einem Zug

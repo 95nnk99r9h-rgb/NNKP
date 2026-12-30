@@ -21,7 +21,7 @@
  * Verzeichnisses (paketBetroffene in domain/bestand.ts): Sie ziehen mit, wenn
  * das Verzeichnis gewählt ist, und bleiben sonst unverändert.
  */
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import {
   DOCUMENT_KIND_LABEL,
   PLANUNGSPHASEN,
@@ -58,13 +58,13 @@ import {
   type EingangSollAenderung,
   type VerzeichnisFolge,
 } from '../domain/planlisteAktionen';
-import { gleicherIndex, verzeichnislaufVon } from '../domain/planlisteImport';
+import { verzeichnislaufVon } from '../domain/planlisteImport';
 import { entfallendeAnpassungen } from '../domain/neustart';
 import { mitZustaendigkeitsText, zustaendigkeitNachNeustart, zustaendigkeitNeuerLaeufe } from '../domain/zustaendigkeitsMeldung';
 import { newId, useStore } from '../store/store';
 import { exportiereDaten } from '../store/storage';
 import { AbgeschlossenesVerzeichnis, type PlanlaufWahl } from './AbgeschlossenesVerzeichnis';
-import { IndexHinweis, indexBeispiel, indexWorte, neuePlanIndizes } from './NeuerIndexDialog';
+import { IndexHinweis, giltSchon, indexBeispiel, indexFehler, indexWorte, neuePlanIndizes } from './NeuerIndexDialog';
 import { laufWorkflowName, workflowName, workflowOptionen } from './workflowAuswahl';
 import { useToast } from '../../../shared/toast';
 import { formatDate, today } from '../../../shared/dates';
@@ -668,6 +668,7 @@ export function NeuerIndexSammelDialog({
 }) {
   const { data, neuerIndexStarten } = useStore();
   const toast = useToast();
+  const feldId = useId();
   const { moeglich, ohneLauf } = indexStand(data, ids);
   const [indizes, setIndizes] = useState<Record<ID, string>>(() =>
     Object.fromEntries(moeglich.map(({ doc }) => [doc.id, naechsterIndex(doc.index)])),
@@ -703,11 +704,10 @@ export function NeuerIndexSammelDialog({
       toast('Bitte mindestens einen neuen Index angeben.');
       return;
     }
-    const gleich = zuStarten.find(({ doc }) => gleicherIndex(neuerIndex(doc), doc.index));
+    // Die Meldung steht schon am Feld – dorthin geht der Fokus
+    const gleich = zuStarten.find(({ doc }) => giltSchon(neuerIndex(doc), doc.index));
     if (gleich) {
-      toast(
-        `${indexWorte(gleich.doc).label} „${gleich.doc.index.trim()}“ gilt für „${eintragName(gleich.doc)}“ schon – bitte den neuen angeben.`,
-      );
+      document.getElementById(`${feldId}-${gleich.doc.id}`)?.focus();
       return;
     }
     if (laufend && !grund.trim()) {
@@ -792,15 +792,22 @@ export function NeuerIndexSammelDialog({
                         <label className="flex items-center gap-2 text-[12.5px] text-tinte">
                           <span className="text-gedaempft">{indexWorte(doc).neu}</span>
                           <TextInput
+                            id={`${feldId}-${doc.id}`}
                             value={indizes[doc.id] ?? ''}
                             onChange={(v) => setIndizes((alt) => ({ ...alt, [doc.id]: v }))}
                             placeholder={indexBeispiel(doc.index)}
+                            {...indexFehler(indizes[doc.id] ?? '', doc.index, `${feldId}-${doc.id}-meldung`)}
                             aria-label={`${indexWorte(doc).neu} für ${eintragName(doc)}`}
                             onKeyDown={beiEnter(starten)}
                             style={{ width: 96 }}
                           />
                         </label>
-                        <IndexHinweis bisher={doc.index} neu={indizes[doc.id] ?? ''} />
+                        <IndexHinweis
+                          bisher={doc.index}
+                          neu={indizes[doc.id] ?? ''}
+                          label={indexWorte(doc).label}
+                          id={`${feldId}-${doc.id}-meldung`}
+                        />
                       </div>
                       {mitlaufende.length > 0 && neuerIndex(doc) ? (
                         <div className="mt-2 border-l-2 border-linie-stark pl-3">

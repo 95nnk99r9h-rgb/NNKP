@@ -3,6 +3,21 @@
 Neueste Runde oben. Je Runde: Datum, Schwerpunkt, Befunde (gemeldet / bestätigt), umgesetzte Punkte
 mit den Noten der beiden Abnahmen, Zurückgenommenes mit Grund, Pull Request.
 
+## Runde 26 – 30.12.2026
+
+**Schwerpunkt:** kleine Verbesserungen. Keine neuen Tests – umgesetzt sind vier Punkte aus Runde 23 bis 25.
+
+| Umgesetzt | Code | Nutzer |
+| --- | --- | --- |
+| Terminnachweis: „Verzug zuordnen“ nennt die Reihenfolge, in der abgezogen wird; bei erneuter Bearbeitung nach einem parallelen Block steht der wahre Grund, warum Tage nicht zählen, statt „durch Puffer aufgefangen“; gleichnamige Schritte beider Zweige tragen ihre Funktion | 5 | 5 |
+| Planlaufliste unter „Abgebrochen“: Ein herausgelöster Plan ist als heutiger Stand gekennzeichnet und führt zu seinem eigenen Planlauf; frühere Läufe aufgeteilter Verzeichnisse stehen jetzt dort | 5 | 5 |
+| Neuer Index: „gilt schon“ steht am Feld und verdeckt den Startknopf nicht mehr; Hinweis am mitlaufenden Plan, Beispiel ohne bisherigen Index | 5 | 5 |
+
+**Nachgebessert:** der Terminnachweis einmal (zuerst Code 3, sperrend): „lief parallel“ stand in seltenen Fällen auch da, wo nichts
+parallel lief, etwa nach nachträglich eingetragenen freien Tagen. Dazu Texte im Export-Dialog, die der Liste widersprachen.
+
+**Zurückgenommen:** nichts. **Offen:** Backlog Nr. 218 bis 220 neu.
+
 ## Runde 25 – 30.12.2026
 
 **Schwerpunkt:** parallele Blöcke. Keine neuen Tests – umgesetzt sind drei Punkte aus Runde 23 und 24.
