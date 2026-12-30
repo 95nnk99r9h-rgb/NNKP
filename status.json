@@ -1,17 +1,23 @@
 {
- "at": "2026-12-29T20:53:41Z",
+ "at": "2026-12-30T00:17:07Z",
  "runde": 23,
  "phase": "Umsetzen",
- "stufe": 4,
+ "stufe": 3,
  "aktiv": [
   {
-   "name": "entwickler-schwer",
-   "mit": "chef",
-   "tut": "Terminnachweis Nr. 188",
-   "seit": "2026-12-29T20:53:41Z"
+   "name": "Entwickler",
+   "mit": "Chef",
+   "tut": "Nr. 188 fertigstellen",
+   "seit": "2026-12-30T00:17:07Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-30T00:17:07Z",
+   "von": "Chef",
+   "an": "Entwickler",
+   "text": "weiter nach Pause"
+  },
   {
    "zeit": "2026-12-29T20:53:41Z",
    "von": "chef",
@@ -77,12 +83,6 @@
    "von": "entwickler",
    "an": "chef",
    "text": "4 Commits fertig"
-  },
-  {
-   "zeit": "2026-12-29T20:13:38Z",
-   "von": "chef",
-   "an": "entwickler",
-   "text": "3 Punkte umsetzen"
   }
  ],
  "ergebnis": ""
