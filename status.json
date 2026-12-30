@@ -1,17 +1,29 @@
 {
- "at": "2026-12-30T06:25:15Z",
- "runde": 26,
- "phase": "Fertig",
- "stufe": 5,
+ "at": "2026-12-30T06:30:48Z",
+ "runde": 27,
+ "phase": "Umsetzung",
+ "stufe": 3,
  "aktiv": [
   {
+   "name": "Entwickler schwer",
+   "mit": "Chef",
+   "tut": "Workflow-Hinweis",
+   "seit": "2026-12-30T06:30:48Z"
+  },
+  {
    "name": "Chef",
-   "mit": "Team",
-   "tut": "bereitet Runde 27 vor",
+   "mit": "Entwickler",
+   "tut": "überwacht",
    "seit": "2026-12-30T06:25:15Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-30T06:30:48Z",
+   "von": "Chef",
+   "an": "Entwickler",
+   "text": "Auftrag Nr. 113"
+  },
   {
    "zeit": "2026-12-30T06:25:15Z",
    "von": "Chef",
@@ -77,13 +89,7 @@
    "von": "Entwickler",
    "an": "Chef",
    "text": "Mangel behoben"
-  },
-  {
-   "zeit": "2026-12-30T05:35:06Z",
-   "von": "Chef",
-   "an": "Entwickler",
-   "text": "bitte nachbessern"
   }
  ],
- "ergebnis": "3 Punkte online"
+ "ergebnis": ""
 }
