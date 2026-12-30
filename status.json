@@ -1,14 +1,14 @@
 {
- "at": "2026-12-30T10:46:55Z",
+ "at": "2026-12-30T10:55:06Z",
  "runde": 28,
- "phase": "Abnahme",
- "stufe": 4,
+ "phase": "Nachbessern",
+ "stufe": 3,
  "aktiv": [
   {
-   "name": "Abnahme Code",
-   "mit": "Chef",
-   "tut": "prüft die Rechnung",
-   "seit": "2026-12-30T10:46:55Z"
+   "name": "Entwickler",
+   "mit": "Abnahme Code",
+   "tut": "bessert Nachweis nach",
+   "seit": "2026-12-30T10:55:06Z"
   },
   {
    "name": "Abnahme Nutzer",
@@ -18,6 +18,12 @@
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-30T10:55:06Z",
+   "von": "Abnahme Code",
+   "an": "Entwickler",
+   "text": "zwei Mängel"
+  },
   {
    "zeit": "2026-12-30T10:46:55Z",
    "von": "Entwickler",
@@ -83,12 +89,6 @@
    "von": "Chef",
    "an": "Entwickler",
    "text": "Auftrag Nr. 113"
-  },
-  {
-   "zeit": "2026-12-30T06:25:15Z",
-   "von": "Chef",
-   "an": "GitHub",
-   "text": "Runde 26 gemergt"
   }
  ],
  "ergebnis": ""
