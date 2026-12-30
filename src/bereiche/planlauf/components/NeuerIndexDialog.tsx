@@ -23,6 +23,9 @@
  * `neuerIndexStarten` im Protokoll des bisherigen Laufs. Die Kurzmeldung nach
  * dem Start nennt, wer im neuen Lauf offene Schritte hat, wo sich das ändert
  * (`zustaendigkeitNeuerLaeufe`).
+ * Derselbe Index in anderer Schreibweise („b“ bei „B“, `gleicherIndex`) ist
+ * kein neuer; ein niedrigerer bekommt nur einen Hinweis (`IndexHinweis`), es
+ * gibt berechtigte Fälle. Beides gilt auch für die Sammelaktion der Planliste.
  * `NeuerIndexDialog` steht im Kopf des Planlaufs („Neuer Index …“) und im
  * Eintragsdialog der Planliste (Knopf und Rückfrage zum geänderten Index).
  *
@@ -49,6 +52,8 @@ import {
   vorlagenSchritte,
 } from '../domain/engine';
 import { mitZustaendigkeitsText, zustaendigkeitNeuerLaeufe } from '../domain/zustaendigkeitsMeldung';
+import { naechsterIndex } from '../domain/planlisteAktionen';
+import { gleicherIndex, indexVergleich } from '../domain/planlisteImport';
 import { newId, useStore } from '../store/store';
 import { laufWorkflowName, workflowOptionen } from './workflowAuswahl';
 import { useToast } from '../../../shared/toast';
@@ -67,6 +72,35 @@ export function indexWorte(doc: Pick<PlanDocument, 'kind'> | undefined) {
     neuKlein: verzeichnis ? 'neue Ausgabe' : 'neuer Index',
     anlegen: verzeichnis ? 'Neue Ausgabe anlegen' : 'Neuen Index anlegen',
   };
+}
+
+/** Beispiel im leeren Feld: der nächste Index nach dem bisherigen – ohne Vorschlag keines. */
+export function indexBeispiel(bisher: string): string | undefined {
+  const naechster = naechsterIndex(bisher);
+  return naechster ? `z.B. ${naechster}` : undefined;
+}
+
+/** Hinweis unter dem Feld, wenn der neue Index vor dem bisherigen liegt – er sperrt nichts. */
+export function IndexHinweis({ bisher, neu }: { bisher: string; neu: string }) {
+  if ((indexVergleich(neu, bisher) ?? 0) >= 0) return null;
+  return (
+    <div className="w-full text-[12.5px] text-orange-text">
+      „{neu.trim()}“ liegt vor dem bisherigen „{bisher.trim()}“ – bitte prüfen.
+    </div>
+  );
+}
+
+/**
+ * Mitlaufende Pläne, die mit der neuen Ausgabe wirklich einen neuen Index
+ * erhalten – ohne leere Felder und ohne den bisherigen in anderer Schreibweise.
+ */
+export function neuePlanIndizes(plaene: readonly PlanDocument[], eingaben: Record<ID, string>): Record<ID, string> {
+  return Object.fromEntries(
+    plaene.flatMap((x) => {
+      const neu = (eingaben[x.id] ?? '').trim();
+      return neu && !gleicherIndex(neu, x.index) ? [[x.id, neu]] : [];
+    }),
+  );
 }
 
 /**
@@ -116,16 +150,14 @@ export function useNeuerIndexFormular(
       : [];
   const mitlaufend = plaene.filter((x) => !hatEigenenPlanlauf(x, data.documents));
   const herausgeloest = plaene.filter((x) => hatEigenenPlanlauf(x, data.documents));
-  const neuePlanIndizes = mitlaufend.filter((x) => {
-    const neu = (planIndex[x.id] ?? '').trim();
-    return neu && neu !== x.index.trim();
-  }).length;
+  const planIndizes = neuePlanIndizes(mitlaufend, planIndex);
+  const planIndizesZahl = Object.keys(planIndizes).length;
   const planName = (x: PlanDocument) => x.nummer || x.titel;
 
   const pruefen = () => {
     const neu = index.trim();
     if (!neu) return `Bitte ${worte.label} angeben.`;
-    if (neu === bisherIndex) return `${worte.label} „${neu}“ gilt schon – bitte den neuen angeben.`;
+    if (gleicherIndex(neu, bisherIndex)) return `${worte.label} „${bisherIndex}“ gilt schon – bitte den neuen angeben.`;
     return null;
   };
 
@@ -158,7 +190,7 @@ export function useNeuerIndexFormular(
       eingangSoll: eingangSoll || null,
       ablauf,
       eintrag,
-      plaene: mitlaufend.length > 0 ? planIndex : undefined,
+      plaene: mitlaufend.length > 0 ? planIndizes : undefined,
     });
   };
 
@@ -185,8 +217,9 @@ export function useNeuerIndexFormular(
           value={index}
           onChange={setIndex}
           autoFocus
-          placeholder={doc?.kind === 'verzeichnis' ? 'z.B. 03' : 'z.B. D'}
+          placeholder={indexBeispiel(bisherIndex)}
         />
+        <IndexHinweis bisher={bisherIndex} neu={index} />
       </Field>
       {doc ? (
         <Field
@@ -222,6 +255,7 @@ export function useNeuerIndexFormular(
                     style={{ width: 96 }}
                   />
                 </label>
+                <IndexHinweis bisher={x.index} neu={planIndex[x.id] ?? ''} />
               </div>
             ))}
           </div>
@@ -258,7 +292,7 @@ export function useNeuerIndexFormular(
   const meldung = () =>
     mitZustaendigkeitsText(
       `Neuer Planlauf mit ${worte.label} ${index.trim()} gestartet${
-        neuePlanIndizes > 0 ? ` – ${neuePlanIndizes} ${neuePlanIndizes === 1 ? 'Plan' : 'Pläne'} mit neuem Index` : ''
+        planIndizesZahl > 0 ? ` – ${planIndizesZahl} ${planIndizesZahl === 1 ? 'Plan' : 'Pläne'} mit neuem Index` : ''
       }.`,
       zustaendigkeit.current,
     );

@@ -58,13 +58,13 @@ import {
   type EingangSollAenderung,
   type VerzeichnisFolge,
 } from '../domain/planlisteAktionen';
-import { verzeichnislaufVon } from '../domain/planlisteImport';
+import { gleicherIndex, verzeichnislaufVon } from '../domain/planlisteImport';
 import { entfallendeAnpassungen } from '../domain/neustart';
 import { mitZustaendigkeitsText, zustaendigkeitNachNeustart, zustaendigkeitNeuerLaeufe } from '../domain/zustaendigkeitsMeldung';
 import { newId, useStore } from '../store/store';
 import { exportiereDaten } from '../store/storage';
 import { AbgeschlossenesVerzeichnis, type PlanlaufWahl } from './AbgeschlossenesVerzeichnis';
-import { indexWorte } from './NeuerIndexDialog';
+import { IndexHinweis, indexBeispiel, indexWorte, neuePlanIndizes } from './NeuerIndexDialog';
 import { laufWorkflowName, workflowName, workflowOptionen } from './workflowAuswahl';
 import { useToast } from '../../../shared/toast';
 import { formatDate, today } from '../../../shared/dates';
@@ -695,22 +695,18 @@ export function NeuerIndexSammelDialog({
   const mitlaufend = mitlaufendAlle.filter((d) => !d.parentId || !neueAusgabe.has(d.parentId)).length;
   const ohne = ohneLauf.length - mitlaufendAlle.length;
   const planName = (x: PlanDocument) => x.nummer || x.titel;
-  const neuePlanIndizes = zuStarten
-    .flatMap(({ doc }) => mitlaufendeVon(doc))
-    .filter((x) => {
-      const neu = (planIndizes[x.id] ?? '').trim();
-      return neu && neu !== x.index.trim();
-    }).length;
+  const neueJe = (doc: PlanDocument) => neuePlanIndizes(mitlaufendeVon(doc), planIndizes);
+  const neueZahl = zuStarten.reduce((n, { doc }) => n + Object.keys(neueJe(doc)).length, 0);
 
   const starten = () => {
     if (zuStarten.length === 0) {
       toast('Bitte mindestens einen neuen Index angeben.');
       return;
     }
-    const gleich = zuStarten.find(({ doc }) => neuerIndex(doc) === doc.index.trim());
+    const gleich = zuStarten.find(({ doc }) => gleicherIndex(neuerIndex(doc), doc.index));
     if (gleich) {
       toast(
-        `${indexWorte(gleich.doc).label} „${neuerIndex(gleich.doc)}“ gilt für „${eintragName(gleich.doc)}“ schon – bitte den neuen angeben.`,
+        `${indexWorte(gleich.doc).label} „${gleich.doc.index.trim()}“ gilt für „${eintragName(gleich.doc)}“ schon – bitte den neuen angeben.`,
       );
       return;
     }
@@ -734,7 +730,7 @@ export function NeuerIndexSammelDialog({
         eingangSoll: eingangSoll || (doc.eingangSoll && doc.eingangSoll >= heute ? doc.eingangSoll : null),
         ablauf: { templateId: run.templateId, templateName: run.templateName, steps },
         // Neue Ausgabe: der Store nimmt nur die mitlaufenden Pläne dieses Verzeichnisses
-        plaene: mitlaufendeVon(doc).length > 0 ? planIndizes : undefined,
+        plaene: mitlaufendeVon(doc).length > 0 ? neueJe(doc) : undefined,
       });
       if (id) n++;
     }
@@ -742,7 +738,7 @@ export function NeuerIndexSammelDialog({
       mitZustaendigkeitsText(
         `${eintraege(n)} mit ${mitAusgabe ? 'neuem Index bzw. neuer Ausgabe' : 'neuem Index'} – ${
           n === 1 ? 'neuer Planlauf' : 'je ein neuer Planlauf'
-        } gestartet${neuePlanIndizes > 0 ? ` – ${plaeneText(neuePlanIndizes)} mit neuem Index` : ''}.`,
+        } gestartet${neueZahl > 0 ? ` – ${plaeneText(neueZahl)} mit neuem Index` : ''}.`,
         zustaendigkeit,
       ),
     );
@@ -798,12 +794,13 @@ export function NeuerIndexSammelDialog({
                           <TextInput
                             value={indizes[doc.id] ?? ''}
                             onChange={(v) => setIndizes((alt) => ({ ...alt, [doc.id]: v }))}
-                            placeholder={doc.kind === 'verzeichnis' ? 'z.B. 03' : 'z.B. D'}
+                            placeholder={indexBeispiel(doc.index)}
                             aria-label={`${indexWorte(doc).neu} für ${eintragName(doc)}`}
                             onKeyDown={beiEnter(starten)}
                             style={{ width: 96 }}
                           />
                         </label>
+                        <IndexHinweis bisher={doc.index} neu={indizes[doc.id] ?? ''} />
                       </div>
                       {mitlaufende.length > 0 && neuerIndex(doc) ? (
                         <div className="mt-2 border-l-2 border-linie-stark pl-3">
@@ -829,6 +826,7 @@ export function NeuerIndexSammelDialog({
                                   style={{ width: 96 }}
                                 />
                               </label>
+                              <IndexHinweis bisher={x.index} neu={planIndizes[x.id] ?? ''} />
                             </div>
                           ))}
                         </div>
