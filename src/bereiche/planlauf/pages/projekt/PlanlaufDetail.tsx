@@ -72,6 +72,7 @@ import {
 import { ENTFAELLT_ABGEBROCHEN, sollNachAbbruch } from '../../domain/export';
 import { basisplanFestlegen } from '../../domain/simulation';
 import { entfallendeAnpassungen } from '../../domain/neustart';
+import { indexHeute, mitlaufHeute } from '../../domain/uebersicht';
 import { ausgabeVermerkVon } from '../../domain/protokoll';
 import { freigabeVon, hatFreigabeschritt, terminnachweis } from '../../domain/nachweis';
 import {
@@ -250,7 +251,6 @@ export function PlanlaufDetail({
   const [berichtStepId, setBerichtStepId] = useState<ID | null>(null);
   const [aufgeklappt, setAufgeklappt] = useState<string[]>([]);
   const [durchlaeufeOffen, setDurchlaeufeOffen] = useState<string[]>([]);
-  /** Karte „Prozessschritte“: der Ablauf oder alle Ausführungen in zeitlicher Folge. */
   /** Die Pläne eines Verzeichnisses sind zunächst zugeklappt. */
   const [plaeneOffen, setPlaeneOffen] = useState(false);
   const [nachtrag, setNachtrag] = useState<
@@ -1068,7 +1068,7 @@ export function PlanlaufDetail({
                       <span className="num">
                         {plan.nummer}
                         {plaeneHeute
-                          ? ` · heute ${plan.index ? `${INDEX_LABEL.plan} ${plan.index}` : 'ohne Index'}`
+                          ? ` · ${indexHeute(plan)}`
                           : plan.index
                             ? ` · ${INDEX_LABEL.plan} ${plan.index}`
                             : ''}
@@ -1093,7 +1093,7 @@ export function PlanlaufDetail({
                     ) : (
                       <>
                         <span className="small tertiary">
-                          {!plaeneHeute ? 'läuft mit' : verzeichnisLaeuft ? 'läuft im aktuellen Planlauf mit' : 'kein aktueller Planlauf'}
+                          {plaeneHeute ? mitlaufHeute(verzeichnisLaeuft) : 'läuft mit'}
                         </span>
                         {nachtraeglich ? (
                           <button

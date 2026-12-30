@@ -23,6 +23,7 @@ import {
 import { istErledigt, massgeblicheAntwort, zielVon, type Verlauf } from './ablauf';
 import { vorlaufVon, type Vorlauf } from './zaehlweise';
 import {
+  INDEX_LABEL,
   RUN_STATUS_LABEL,
   hatEigenenPlanlauf,
   istAktuellerLauf,
@@ -325,6 +326,18 @@ export function mitlaufendePlaene(documents: PlanDocument[], verzeichnisId: ID):
     (d) => d.kind === 'plan' && d.parentId === verzeichnisId && !hatEigenenPlanlauf(d, documents),
   );
 }
+
+/**
+ * Plan unter einem nicht mehr aktuellen Verzeichnislauf (neue Ausgabe, abgebrochen): Der Eintrag
+ * kennt nur den heutigen Index, und mit läuft der Plan allenfalls im aktuellen Lauf – beides so
+ * gekennzeichnet, für Planlaufliste und Planlauf dieselben Worte.
+ */
+export const indexHeute = (plan: Pick<PlanDocument, 'index'>): string =>
+  `heute ${plan.index ? `${INDEX_LABEL.plan} ${plan.index}` : 'ohne Index'}`;
+
+/** Wo dieser Plan heute mitläuft – `verzeichnisLaeuft`: Das Verzeichnis hat einen aktuellen Lauf. */
+export const mitlaufHeute = (verzeichnisLaeuft: boolean): string =>
+  verzeichnisLaeuft ? 'läuft im aktuellen Planlauf mit' : 'kein aktueller Planlauf';
 
 /**
  * Mitlaufende Pläne je Planverzeichnis (wie mitlaufendePlaene), in einem Zug
