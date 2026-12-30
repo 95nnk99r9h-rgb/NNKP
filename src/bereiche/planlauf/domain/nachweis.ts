@@ -97,8 +97,10 @@ function sollHandText(a: Pick<NachweisAusfuehrung, 'sollGrund'>): string {
     : 'Soll von Hand gesetzt (vereinbarte Fristverlängerung)';
 }
 
-/** Zeitgewinn nach dem Nachlauf eines Blocks, der vor dem Ist der früheren Nachfolger endete. */
-const UEBERSCHNEIDUNG_TEXT = 'Nach der erneuten Bearbeitung im Block schon vor dem letzten Abschluss davor eingegangen';
+/** Zeitgewinn nach dem Nachlauf eines Blocks: eingegangen, bevor der letzte Schritt davor (`vor`) abgeschlossen war. */
+function ueberschneidungText(vor: Pick<NachweisAusfuehrung, 'name' | 'ist'> | null): string {
+  return `Überschneidung mit „${vor?.name}“ (abgeschlossen am ${formatDate(vor?.ist)}), gemeinsame Tage nur einmal gezählt`;
+}
 
 /** Soll nach der Fristregel: Eingang + Frist in Arbeitstagen, mindestens der nächste Arbeitstag. */
 function fristSoll(eingang: ISODate, frist: number, rahmen: Zeitrahmen): ISODate {
@@ -453,40 +455,46 @@ interface Nachlauf {
  * Welche Ausführungen eines Blocks zu einem Nachlauf gehören. Er beginnt mit
  * „Wieder öffnen“ und erneuter Bearbeitung in einem Zweig, als hinter dem Block
  * schon etwas erledigt war – zurückgesetzt damit oder kurz davor, wenn zuerst
- * der Schritt dahinter wieder geöffnet wurde. Das gilt nur im selben
- * Blockdurchgang: Beginnt der ganze Block neu, laufen seine Zweige wieder
- * nebeneinander.
+ * der Schritt dahinter wieder geöffnet wurde. „Dahinter“ heißt: seit der Block
+ * begann, außerhalb des Blocks – was vor seinem Beginn zurückgesetzt wurde
+ * (etwa eine Nacharbeit vor dem Block), zählt nicht, wo immer es in der Liste
+ * steht. Das gilt nur im selben Blockdurchgang: Beginnt der ganze Block neu,
+ * laufen seine Zweige wieder nebeneinander.
  *
  * Zum Nachlauf gehört, was mit dem Öffnen oder danach begann, was noch offen ist
  * und was erst fertig wurde, nachdem es hinter dem Block weiterging (ein als
  * Korrektur wieder geöffneter Schritt behält seinen Durchlauf).
  */
-function nachlaeufe(roh: Roh[], steps: RunStep[], st: Struktur): Map<Roh, Nachlauf> {
-  const ergebnis = new Map<Roh, Nachlauf>();
-  const erneut = roh.filter((a) => a.erneutImBlock).sort((a, b) => a.beendetAm!.localeCompare(b.beendetAm!));
+function nachlaeufe(roh: Roh[], steps: RunStep[], st: Struktur, verlaufIndex: Map<ID, number>): Map<Roh, Nachlauf> {
   const beginne = new Map<string, { am: string; weiterAm: ISODate; dahinter: Roh[] }[]>();
-  for (const a of erneut) {
+  const schluessel = (a: Roh) => `${a.parallel?.block}#${a.blockDurchgang}`;
+  for (const a of roh.filter((x) => x.erneutImBlock).sort((x, y) => x.beendetAm!.localeCompare(y.beendetAm!))) {
     const block = a.parallel!.block;
-    const k = `${block}#${a.blockDurchgang}`;
-    const liste = beginne.get(k) ?? [];
-    // Seit dem vorigen Nachlauf bzw. dem Beginn dieses Blockdurchgangs
-    const fruehere = steps
-      .filter((s) => s.parallel?.block === block)
-      .flatMap((s) => (s.historie ?? []).filter((h) => (h.blockDurchgang ?? 1) < a.blockDurchgang).map((h) => h.beendetAm));
-    const zuletzt = [...fruehere, liste.at(-1)?.am ?? ''].sort().at(-1)!;
-    // Am selben Tag fertig zählt nach der Folge im Workflow
-    const danach = (x: Roh) => x.fertig > a.fertig || (x.fertig === a.fertig && st.index.get(x.stepId)! > st.index.get(a.stepId)!);
-    const dahinter = roh.filter(
-      (x) => x.parallel?.block !== block && x.beendetAm && x.beendetAm > zuletzt && (x.beendetAm === a.beendetAm || (x.beendetAm < a.beendetAm! && danach(x))),
+    const am = a.beendetAm!;
+    const bisher = beginne.get(schluessel(a)) ?? [];
+    // Vor dem Block liegt, was im Verlauf vor ihm kommt – was dort fehlt, nach dem Platz im Workflow
+    const ersterZweig = st.bloecke.get(block)!.start;
+    const ortDesBlocks = Math.min(...steps.filter((s) => s.parallel?.block === block).map((s) => verlaufIndex.get(s.id) ?? Infinity));
+    const davor = (s: RunStep) => (verlaufIndex.get(s.id) ?? (st.index.get(s.id)! < ersterZweig ? -1 : Infinity)) < ortDesBlocks;
+    // Der Block begann, nachdem zuletzt ein Schritt vor ihm oder er selbst als Ganzes neu begonnen hatte
+    const neuBegonnen = steps.flatMap((s) =>
+      (s.historie ?? [])
+        .filter((h) => h.beendetAm < am && (davor(s) || (s.parallel?.block === block && (h.blockDurchgang ?? 1) < a.blockDurchgang)))
+        .map((h) => h.beendetAm),
     );
-    if (dahinter.length > 0) beginne.set(k, [...liste, { am: a.beendetAm!, weiterAm: (dahinter.find(danach) ?? dahinter.at(-1)!).fertig, dahinter }]);
+    const seit = [...neuBegonnen, bisher.at(-1)?.am ?? ''].sort().at(-1)!;
+    const dahinter = roh.filter((x) => x.parallel?.block !== block && x.beendetAm && x.beendetAm > seit && x.beendetAm <= am);
+    if (dahinter.length === 0) continue;
+    const weiterAm = (dahinter.find((x) => x.fertig >= a.fertig) ?? dahinter.at(-1)!).fertig;
+    beginne.set(schluessel(a), [...bisher, { am, weiterAm, dahinter }]);
   }
+  const ergebnis = new Map<Roh, Nachlauf>();
   for (const a of roh) {
     const offen = a.zustand !== 'erledigt' && a.zustand !== 'uebersprungen';
-    const davor = (beginne.get(`${a.parallel?.block}#${a.blockDurchgang}`) ?? []).filter(
+    const begonnen = (beginne.get(schluessel(a)) ?? []).filter(
       (x) => (!a.beendetAm || x.am < a.beendetAm) && (offen || (a.begonnenAm ?? '') >= x.am || a.fertig > x.weiterAm),
     );
-    if (davor.length > 0) ergebnis.set(a, { nummer: davor.length, dahinter: davor.at(-1)!.dahinter });
+    if (begonnen.length > 0) ergebnis.set(a, { nummer: begonnen.length, dahinter: begonnen.at(-1)!.dahinter });
   }
   return ergebnis;
 }
@@ -677,6 +685,7 @@ export function terminnachweis(
         beendetAm: h.beendetAm,
         begonnenAm: s.historie![n - 1]?.beendetAm,
         erneutImBlock:
+          Boolean(h.beendetAm) &&
           h.grund === 'wieder_geoeffnet' &&
           Boolean(s.parallel && st.bloecke.has(s.parallel.block)) &&
           ((s.historie![n + 1] ?? s).blockDurchgang ?? 1) === (h.blockDurchgang ?? 1),
@@ -851,7 +860,7 @@ export function terminnachweis(
   }
   const einheiten: Einheit[] = [];
   const bloeckeNachSchluessel = new Map<string, Einheit>();
-  const nachlaufVon = nachlaeufe(roh, steps, st);
+  const nachlaufVon = nachlaeufe(roh, steps, st, verlaufIndex);
   for (const a of roh) {
     if (!a.parallel || !st.bloecke.has(a.parallel.block)) {
       einheiten.push({
@@ -994,7 +1003,7 @@ export function terminnachweis(
     a: Roh,
     geplant: boolean,
     uebergabe: number,
-    vorSeite: Seite | null,
+    vor: Roh | null,
     imBlock: boolean,
     lage?: 'nachlauf_beginn' | 'nachlauf' | 'nach_nachlauf',
   ): NachweisPosten[] => {
@@ -1007,13 +1016,13 @@ export function terminnachweis(
       a,
       'uebergabe',
       ueb,
-      a.eingangGeschaetzt ? null : vorSeite,
+      a.eingangGeschaetzt ? null : (vor?.seite ?? null),
       a.eingangGeschaetzt
         ? 'Eingang bei der Umstellung geschätzt (Altbestand) – Zeit seit dem Vorgänger'
-        : lage === 'nachlauf_beginn'
-          ? 'Nach Abschluss des Blocks erneut bearbeitet – Eingang später als der letzte Abschluss davor'
+        : lage === 'nachlauf_beginn' && uebergabe > 0
+          ? `Zeit zwischen dem Abschluss von „${vor?.name}“ und der erneuten Bearbeitung im Block`
           : lage === 'nach_nachlauf' && ueb < 0
-            ? UEBERSCHNEIDUNG_TEXT
+            ? ueberschneidungText(vor)
             : 'Eingang später als der Abschluss des Vorgängers',
     );
     // Was von Eingang + Frist bis zum Ist nicht Abweichung vom Soll ist – t(fs, Soll), außer
@@ -1041,7 +1050,7 @@ export function terminnachweis(
           ausloeser
             ? `Nacharbeit nach „${ausloeser.name}“${ausloeser.antwort ? ` (${ausloeser.antwort})` : ''}`
             : lage === 'nachlauf_beginn' || lage === 'nachlauf'
-              ? `Nacharbeit nach Abschluss des Blocks (${vorherVon.has(a) ? 'erneute Bearbeitung' : 'vorher nicht erledigt'})`
+              ? `Nacharbeit nach Abschluss des Blocks (${vorherVon.has(a) ? 'erneute Bearbeitung' : 'erstmals bearbeitet'})`
               : 'Nacharbeit (erneute Bearbeitung)',
         );
       }
@@ -1050,27 +1059,36 @@ export function terminnachweis(
     return liste;
   };
 
-  /** Seite einer Einheit für die Übergabe danach: die der zuletzt fertigen Ausführung. */
-  const seiteNach = (u: Einheit | null): Seite | null => {
+  /** Die zuletzt fertige Ausführung einer Einheit – ihre Seite gilt für die Übergabe danach. */
+  const letzteAusfuehrung = (u: Einheit | null): Roh | null => {
     if (!u) return null;
     let letzte = u.ausf[0];
     for (const a of u.ausf) if (a.i > letzte.i || (a.i === letzte.i && a.pos > letzte.pos)) letzte = a;
     // Ein Nachlauf, der schon vor dem letzten Abschluss davor fertig war, bestimmt nichts
-    if (u.nachlauf > 0 && u.pos > 0 && letzte.i < u.ende) return seiteNach(einheiten[u.pos - 1]);
-    return letzte.seite;
+    if (u.nachlauf > 0 && u.pos > 0 && letzte.i < u.ende) return letzteAusfuehrung(einheiten[u.pos - 1]);
+    return letzte;
   };
 
   const zaehlen = (liste: NachweisPosten[]) => {
     for (const p of liste) p.gezaehlt = p.tage;
   };
-  /** Zählt vom letzten Posten rückwärts, bis `tageGesamt` erreicht ist – ein Zeitgewinn darunter zählt nicht für sich. */
-  const zaehlenBis = (liste: NachweisPosten[], tageGesamt: number) => {
-    let rest = tageGesamt;
+  /**
+   * Zählt vom letzten Posten rückwärts, bis `tageGesamt` erreicht ist – ein
+   * Zeitgewinn darunter zählt nicht für sich. Zählt nur ein Stück der Ausführung
+   * (WegStueck), gilt die Zeit darin: `luecke` Tage der Übergabe vorn, und die
+   * letzten `danach` Tage liegen hinter dem Stück.
+   */
+  const zaehlenBis = (liste: NachweisPosten[], tageGesamt: number, luecke = 0, danach = 0) => {
+    if (luecke > 0) liste[0].gezaehlt = luecke;
+    let rest = tageGesamt - luecke;
     for (let k = liste.length - 1; k >= 0 && rest > 0; k--) {
       const p = liste[k];
       if (p.art === 'zeitgewinn') continue;
-      p.gezaehlt = Math.min(p.tage, rest);
-      rest -= p.gezaehlt;
+      const frei = p.tage - p.gezaehlt;
+      const n = Math.min(Math.max(0, frei - danach), rest);
+      danach = Math.max(0, danach - frei);
+      p.gezaehlt += n;
+      rest -= n;
     }
   };
 
@@ -1202,12 +1220,12 @@ export function terminnachweis(
         // Ein Eingang Soll galt für den Block selbst – hier zählt Eingang + Frist
         const fs = fristSoll(a.e, a.frist, rahmen);
         const gemessen = a.mitEingangSoll && !a.sollManuell ? { ...a, sollGezaehlt: fs, abw: t(fs, a.i) } : a;
-        const luecke = w ? Math.max(0, t(w.ab, a.e)) : vor ? Math.max(0, t(vor.i, a.e)) : 0;
+        const luecke = w ? Math.max(0, t(w.ab, a.e < w.bis ? a.e : w.bis)) : vor ? Math.max(0, t(vor.i, a.e)) : 0;
         const eigen = vor?.parallel?.zweig === zweig;
-        const liste = postenVon(gemessen, false, luecke, vor ? vor.seite : seiteNach(pred), true, eigen ? 'nachlauf' : 'nachlauf_beginn');
+        const liste = postenVon(gemessen, false, luecke, vor ?? letzteAusfuehrung(pred), true, eigen ? 'nachlauf' : 'nachlauf_beginn');
         if (w) {
           a.terminwirksam = true;
-          zaehlenBis(liste, t(w.ab, w.bis));
+          zaehlenBis(liste, t(w.ab, w.bis), luecke, t(w.bis, a.i));
         }
         posten.push(...liste);
       });
@@ -1220,7 +1238,7 @@ export function terminnachweis(
     vorige = u;
     const istErste = einheiten[0] === u;
     const uebergabe = pred ? t(pred.ende, u.e) : 0;
-    const vorSeite = seiteNach(pred);
+    const letzteDavor = letzteAusfuehrung(pred);
 
     if (u.art === 'einzel') {
       const a = u.ausf[0];
@@ -1234,7 +1252,7 @@ export function terminnachweis(
           neuerPosten(liste, a, 'zeitgewinn', -planRundung(a.stepId, geplant), null, 'Basisplan: Frist 0 nach einem arbeitsfreien Tag eingeplant');
         }
       } else {
-        liste = postenVon(a, a.art === 'regel', uebergabe, vorSeite, false, pred?.nachlauf ? 'nach_nachlauf' : undefined);
+        liste = postenVon(a, a.art === 'regel', uebergabe, letzteDavor, false, pred?.nachlauf ? 'nach_nachlauf' : undefined);
       }
       zaehlen(liste);
       posten.push(...liste);
@@ -1276,8 +1294,8 @@ export function terminnachweis(
       ersteAusf,
       'uebergabe',
       uebergabe,
-      ersteAusf.eingangGeschaetzt ? null : vorSeite,
-      pred?.nachlauf && uebergabe < 0 ? UEBERSCHNEIDUNG_TEXT : 'Eingang des Blocks später als der Abschluss des Vorgängers',
+      ersteAusf.eingangGeschaetzt ? null : (letzteDavor?.seite ?? null),
+      pred?.nachlauf && uebergabe < 0 ? ueberschneidungText(letzteDavor) : 'Eingang des Blocks später als der Abschluss des Vorgängers',
     );
     if (blockArt === 'nacharbeit') {
       // Wodurch der frühere Durchgang endete: Grund der zuletzt abgeschlossenen Ausführung darin
@@ -1305,7 +1323,7 @@ export function terminnachweis(
         const grund = plan.regelweg.has(a.stepId) && !gesehen.has(a.stepId);
         gesehen.add(a.stepId);
         if (anfangMitEingangSoll && a.mitEingangSoll) liste.push(...postenErster(a, true));
-        else liste.push(...postenVon(a, grund, t(vor ? vor.i : u.e, a.e), vor ? vor.seite : vorSeite, true));
+        else liste.push(...postenVon(a, grund, t(vor ? vor.i : u.e, a.e), vor ?? letzteDavor, true));
         vor = a;
       }
       const eigene = liste.reduce((s, p) => s + (p.art === 'zeitgewinn' ? -p.tage : p.tage), 0);
