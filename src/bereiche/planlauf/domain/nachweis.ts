@@ -16,7 +16,11 @@
  * Zweig des Basisplans, verteilt auf genau
  * einen maßgeblichen Zweig – von dessen spätester Ausführung rückwärts. Was
  * darüber hinausgeht, hat der Puffer des Blocks aufgefangen (angezeigt, nicht
- * gezählt). Ein Schritt des Regelwegs, an dem der Lauf vorbeiführt (Antwort
+ * gezählt). Wird ein Schritt des Blocks erneut bearbeitet, nachdem es dahinter
+ * schon weiterging, ist das ein eigener Nachlauf (`nachlaeufe`) nach den damals
+ * erledigten Schritten: im Basisplan ohne Dauer, gezählt entlang des Wegs, der
+ * ihn bestimmt hat (`wegImNachlauf`) – der Block davor behält sein Ende und seine
+ * Posten. Ein Schritt des Regelwegs, an dem der Lauf vorbeiführt (Antwort
  * ohne Nacharbeit, Ausstieg nach vorn), wird nie ausgeführt: Seine Frist aus
  * dem Basisplan ist ein Zeitgewinn. So gilt Gesamtverzug = Σ Seiten + Seite
  * fehlt − Zeitgewinn; der Rest `nichtErklaert` ist im Regelfall 0.
@@ -91,6 +95,11 @@ function sollHandText(a: Pick<NachweisAusfuehrung, 'sollGrund'>): string {
   return a.sollGrund.trim()
     ? `Soll von Hand gesetzt – ${a.sollGrund.trim()}`
     : 'Soll von Hand gesetzt (vereinbarte Fristverlängerung)';
+}
+
+/** Zeitgewinn nach dem Nachlauf eines Blocks: eingegangen, bevor der letzte Schritt davor (`vor`) abgeschlossen war. */
+function ueberschneidungText(vor: Pick<NachweisAusfuehrung, 'name' | 'ist'> | null): string {
+  return `Überschneidung mit „${vor?.name}“ (abgeschlossen am ${formatDate(vor?.ist)}), gemeinsame Tage nur einmal gezählt`;
 }
 
 /** Soll nach der Fristregel: Eingang + Frist in Arbeitstagen, mindestens der nächste Arbeitstag. */
@@ -223,7 +232,7 @@ export interface NachweisPosten {
   prognose: boolean;
 }
 
-/** Bilanz eines parallelen Blocks je Blockdurchgang. */
+/** Bilanz eines parallelen Blocks je Blockdurchgang – ohne seine Nachläufe (`nachlaeufe`). */
 export interface BlockBilanz {
   block: ID;
   blockDurchgang: number;
@@ -394,6 +403,12 @@ interface Roh extends NachweisAusfuehrung {
   vorSollFest?: VorSollFest;
   /** Nur frühere Durchläufe (Historie): wodurch die Ausführung ihre Geltung verlor. */
   endeGrund?: SchrittDurchlauf['grund'];
+  /** Nur frühere Durchläufe: wann sie ihre Geltung verlor (Zeitstempel). */
+  beendetAm?: string;
+  /** Wann der Durchlauf davor seine Geltung verlor, dieser also begann (Zeitstempel). */
+  begonnenAm?: string;
+  /** Wieder geöffnet und im selben Blockdurchgang weitergelaufen. */
+  erneutImBlock?: boolean;
 }
 
 const spaeter = (a: ISODate, b: ISODate) => (a > b ? a : b);
@@ -422,6 +437,100 @@ function vergleich(a: Folge, b: Folge): number {
   if (a.e !== b.e) return a.e < b.e ? -1 : 1;
   if (a.durchlauf !== b.durchlauf) return a.durchlauf - b.durchlauf;
   return a.seq - b.seq;
+}
+
+/* ------------------------------------------------------------------ */
+/* Nachlauf eines parallelen Blocks                                    */
+/* ------------------------------------------------------------------ */
+
+/** Nachlauf eines Blocks: was nach dem Blockende in seinen Zweigen erneut bearbeitet wird. */
+interface Nachlauf {
+  /** Im Blockdurchgang fortlaufend, ab 1. */
+  nummer: number;
+  /** Was hinter dem Block schon erledigt war und durch das Wieder Öffnen seine Geltung verlor. */
+  dahinter: Roh[];
+}
+
+/**
+ * Welche Ausführungen eines Blocks zu einem Nachlauf gehören. Er beginnt mit
+ * „Wieder öffnen“ und erneuter Bearbeitung in einem Zweig, als hinter dem Block
+ * schon etwas erledigt war – zurückgesetzt damit oder kurz davor, wenn zuerst
+ * der Schritt dahinter wieder geöffnet wurde. „Dahinter“ heißt: seit der Block
+ * begann, außerhalb des Blocks – was vor seinem Beginn zurückgesetzt wurde
+ * (etwa eine Nacharbeit vor dem Block), zählt nicht, wo immer es in der Liste
+ * steht. Das gilt nur im selben Blockdurchgang: Beginnt der ganze Block neu,
+ * laufen seine Zweige wieder nebeneinander.
+ *
+ * Zum Nachlauf gehört, was mit dem Öffnen oder danach begann, was noch offen ist
+ * und was erst fertig wurde, nachdem es hinter dem Block weiterging (ein als
+ * Korrektur wieder geöffneter Schritt behält seinen Durchlauf).
+ */
+function nachlaeufe(roh: Roh[], steps: RunStep[], st: Struktur, verlaufIndex: Map<ID, number>): Map<Roh, Nachlauf> {
+  const beginne = new Map<string, { am: string; weiterAm: ISODate; dahinter: Roh[] }[]>();
+  const schluessel = (a: Roh) => `${a.parallel?.block}#${a.blockDurchgang}`;
+  for (const a of roh.filter((x) => x.erneutImBlock).sort((x, y) => x.beendetAm!.localeCompare(y.beendetAm!))) {
+    const block = a.parallel!.block;
+    const am = a.beendetAm!;
+    const bisher = beginne.get(schluessel(a)) ?? [];
+    // Vor dem Block liegt, was im Verlauf vor ihm kommt – was dort fehlt, nach dem Platz im Workflow
+    const ersterZweig = st.bloecke.get(block)!.start;
+    const ortDesBlocks = Math.min(...steps.filter((s) => s.parallel?.block === block).map((s) => verlaufIndex.get(s.id) ?? Infinity));
+    const davor = (s: RunStep) => (verlaufIndex.get(s.id) ?? (st.index.get(s.id)! < ersterZweig ? -1 : Infinity)) < ortDesBlocks;
+    // Der Block begann, nachdem zuletzt ein Schritt vor ihm oder er selbst als Ganzes neu begonnen hatte
+    const neuBegonnen = steps.flatMap((s) =>
+      (s.historie ?? [])
+        .filter((h) => h.beendetAm < am && (davor(s) || (s.parallel?.block === block && (h.blockDurchgang ?? 1) < a.blockDurchgang)))
+        .map((h) => h.beendetAm),
+    );
+    const seit = [...neuBegonnen, bisher.at(-1)?.am ?? ''].sort().at(-1)!;
+    const dahinter = roh.filter((x) => x.parallel?.block !== block && x.beendetAm && x.beendetAm > seit && x.beendetAm <= am);
+    if (dahinter.length === 0) continue;
+    const weiterAm = (dahinter.find((x) => x.fertig >= a.fertig) ?? dahinter.at(-1)!).fertig;
+    beginne.set(schluessel(a), [...bisher, { am, weiterAm, dahinter }]);
+  }
+  const ergebnis = new Map<Roh, Nachlauf>();
+  for (const a of roh) {
+    const offen = a.zustand !== 'erledigt' && a.zustand !== 'uebersprungen';
+    const begonnen = (beginne.get(schluessel(a)) ?? []).filter(
+      (x) => (!a.beendetAm || x.am < a.beendetAm) && (offen || (a.begonnenAm ?? '') >= x.am || a.fertig > x.weiterAm),
+    );
+    if (begonnen.length > 0) ergebnis.set(a, { nummer: begonnen.length, dahinter: begonnen.at(-1)!.dahinter });
+  }
+  return ergebnis;
+}
+
+/** Eine Ausführung auf dem Weg, der das Ende eines Nachlaufs bestimmt: Sie zählt von `ab` bis `bis`. */
+interface WegStueck {
+  ab: ISODate;
+  bis: ISODate;
+  /** Ausführung davor auf dem Weg; null = der letzte Abschluss vor dem Nachlauf. */
+  vor: Roh | null;
+}
+
+/**
+ * Der Weg, der das Ende eines Nachlaufs bestimmt hat – von seiner spätesten
+ * Ausführung zurück bis `beginn`, dem letzten Abschluss davor. Vor jeder steht
+ * die, die ihrem Eingang am nächsten endet, zuerst die im eigenen Zweig:
+ * Nacheinander wieder geöffnete Zweige füllen dieselbe Zeit. Was neben dem Weg
+ * lief oder vor `beginn` fertig war, verschiebt das Ende nicht.
+ */
+function wegImNachlauf(ausf: Roh[], beginn: ISODate, ende: ISODate): Map<Roh, WegStueck> {
+  const weg = new Map<Roh, WegStueck>();
+  let a: Roh | null = ausf.reduce((x, y) => (y.i >= x.i ? y : x));
+  let bis = ende;
+  while (a) {
+    const nach: Roh = a;
+    const bisEingang = (x: Roh) => (x.i < nach.e ? x.i : nach.e);
+    const eigen = (x: Roh) => x.parallel!.zweig === nach.parallel!.zweig;
+    const vor: Roh | null = ausf
+      .filter((x) => !weg.has(x) && x !== nach && (x.e < nach.e || x.i <= nach.e))
+      .reduce<Roh | null>((x, y) => (!x || bisEingang(y) > bisEingang(x) || (bisEingang(y) === bisEingang(x) && (eigen(y) || !eigen(x))) ? y : x), null);
+    const ab: ISODate = vor && bisEingang(vor) > beginn ? (bisEingang(vor) < bis ? bisEingang(vor) : bis) : beginn;
+    a = ab > beginn ? vor : null;
+    weg.set(nach, { ab, bis, vor: a });
+    bis = ab;
+  }
+  return weg;
 }
 
 /**
@@ -545,7 +654,7 @@ export function terminnachweis(
 
   // Frühere Durchläufe
   steps.forEach((s, k) => {
-    for (const h of s.historie ?? []) {
+    for (const [n, h] of (s.historie ?? []).entries()) {
       if (!h.ist || (h.status !== 'erledigt' && h.status !== 'uebersprungen')) continue;
       hinzu({
         stepId: s.id,
@@ -573,6 +682,13 @@ export function terminnachweis(
         verzugZuordnung: h.verzugZuordnung ?? [],
         seq: (Date.parse(h.beendetAm) || 0) / 1000 + k / 1000 - 1e12,
         endeGrund: h.grund,
+        beendetAm: h.beendetAm,
+        begonnenAm: s.historie![n - 1]?.beendetAm,
+        erneutImBlock:
+          Boolean(h.beendetAm) &&
+          h.grund === 'wieder_geoeffnet' &&
+          Boolean(s.parallel && st.bloecke.has(s.parallel.block)) &&
+          ((s.historie![n + 1] ?? s).blockDurchgang ?? 1) === (h.blockDurchgang ?? 1),
       });
     }
   });
@@ -604,6 +720,7 @@ export function terminnachweis(
       nacharbeitSeite: antwort?.nacharbeit ? (s.nacharbeitSeite ?? 'planer') : null,
       verzugZuordnung: s.verzugZuordnung ?? [],
       seq: (verlaufIndex.get(s.id) ?? steps.length + k) + 1e6,
+      begonnenAm: s.historie?.at(-1)?.beendetAm,
     });
   });
   // Laufende und künftige Ausführungen laut Prognose – bei einem abgebrochenen Lauf
@@ -729,27 +846,31 @@ export function terminnachweis(
     if (d) a.ausloeser = { schluessel: d.schluessel, name: d.name, antwort: d.antwort };
   }
 
-  /* -------- Einheiten: Einzelausführungen und Blockdurchgänge -------- */
+  /* -------- Einheiten: Einzelausführungen, Blockdurchgänge und ihre Nachläufe -------- */
 
   interface Einheit extends Folge {
     art: 'einzel' | 'block';
     ausf: Roh[];
     block: ID | null;
     blockDurchgang: number;
+    /** 0 = Einzelausführung bzw. der Block selbst, ab 1 ein Nachlauf (siehe nachlaeufe). */
+    nachlauf: number;
     ende: ISODate;
     pos: number;
   }
   const einheiten: Einheit[] = [];
   const bloeckeNachSchluessel = new Map<string, Einheit>();
+  const nachlaufVon = nachlaeufe(roh, steps, st, verlaufIndex);
   for (const a of roh) {
     if (!a.parallel || !st.bloecke.has(a.parallel.block)) {
       einheiten.push({
-        art: 'einzel', ausf: [a], block: null, blockDurchgang: 1, e: a.e, i: a.i, ende: a.i, fertig: a.fertig,
+        art: 'einzel', ausf: [a], block: null, blockDurchgang: 1, nachlauf: 0, e: a.e, i: a.i, ende: a.i, fertig: a.fertig,
         anfang: a.anfang, durchlauf: a.durchlauf, seq: a.seq, pos: 0,
       });
       continue;
     }
-    const k = `${a.parallel.block}#${a.blockDurchgang}`;
+    const nachlauf = nachlaufVon.get(a)?.nummer ?? 0;
+    const k = `${a.parallel.block}#${a.blockDurchgang}#${nachlauf}`;
     const vorhanden = bloeckeNachSchluessel.get(k);
     if (vorhanden) {
       vorhanden.ausf.push(a);
@@ -766,6 +887,7 @@ export function terminnachweis(
         ausf: [a],
         block: a.parallel.block,
         blockDurchgang: a.blockDurchgang,
+        nachlauf,
         e: a.e,
         i: a.i,
         ende: a.i,
@@ -795,8 +917,21 @@ export function terminnachweis(
    * (etwa ein Ist vor dem Eingang), ergibt sich eine negative Übergabe, also ein
    * Zeitgewinn; die Summe bleibt so stets genau.
    */
-  einheiten.sort(vergleich);
-  einheiten.forEach((u, k) => (u.pos = k));
+  // Ein Nachlauf steht hinter allem, was mit ihm seine Geltung verlor – auch wenn sein Eingang davor
+  // liegt –, bei gleichen Daten vor dem, was nach ihm kommt
+  for (const u of einheiten.filter((x) => x.nachlauf > 0).sort((x, y) => x.nachlauf - y.nachlauf)) {
+    Object.assign(u, { anfang: false, durchlauf: 1 });
+    const { dahinter } = nachlaufVon.get(u.ausf[0])!;
+    for (const x of einheiten.filter((y) => y.ausf.some((a) => dahinter.includes(a)))) {
+      if (vergleich(x, u) >= 0) Object.assign(u, { fertig: x.fertig, e: spaeter(u.e, x.e), durchlauf: x.durchlauf, seq: x.seq });
+    }
+  }
+  einheiten.sort((a, b) => vergleich(a, b) || a.nachlauf - b.nachlauf);
+  einheiten.forEach((u, k) => {
+    u.pos = k;
+    // War ein Nachlauf vor dem letzten Abschluss davor fertig, verschiebt er nichts
+    if (u.nachlauf > 0 && k > 0) u.ende = spaeter(u.ende, einheiten[k - 1].ende);
+  });
   const ende = einheiten.length > 0 ? einheiten[einheiten.length - 1].ende : null;
 
   /* -------- Posten -------- */
@@ -860,8 +995,18 @@ export function terminnachweis(
    * Posten einer Ausführung (ohne die Übergabe davor): Soll von Hand bzw.
    * verschobenes Soll, und – je nachdem, ob ihre Frist geplant war (`geplant`)
    * – Friständerung + Abweichung oder Nacharbeit/Planänderung + Überschreitung.
+   * `lage`: im Nachlauf eines Blocks (siehe nachlaeufe) als Fortsetzung im Zweig
+   * (`nachlauf`) oder neu begonnen (`nachlauf_beginn`), bzw. als erste Ausführung
+   * danach (`nach_nachlauf`).
    */
-  const postenVon = (a: Roh, geplant: boolean, uebergabe: number, vorSeite: Seite | null, imBlock: boolean): NachweisPosten[] => {
+  const postenVon = (
+    a: Roh,
+    geplant: boolean,
+    uebergabe: number,
+    vor: Roh | null,
+    imBlock: boolean,
+    lage?: 'nachlauf_beginn' | 'nachlauf' | 'nach_nachlauf',
+  ): NachweisPosten[] => {
     const liste: NachweisPosten[] = [];
     const fs = fristSoll(a.e, a.frist, rahmen);
     const rundung = t(a.e, fs) - a.frist; // Frist 0 an einem arbeitsfreien Tag
@@ -871,10 +1016,14 @@ export function terminnachweis(
       a,
       'uebergabe',
       ueb,
-      a.eingangGeschaetzt ? null : vorSeite,
+      a.eingangGeschaetzt ? null : (vor?.seite ?? null),
       a.eingangGeschaetzt
         ? 'Eingang bei der Umstellung geschätzt (Altbestand) – Zeit seit dem Vorgänger'
-        : 'Eingang später als der Abschluss des Vorgängers',
+        : lage === 'nachlauf_beginn' && uebergabe > 0
+          ? `Zeit zwischen dem Abschluss von „${vor?.name}“ und der erneuten Bearbeitung im Block`
+          : lage === 'nach_nachlauf' && ueb < 0
+            ? ueberschneidungText(vor)
+            : 'Eingang später als der Abschluss des Vorgängers',
     );
     // Was von Eingang + Frist bis zum Ist nicht Abweichung vom Soll ist – t(fs, Soll), außer
     // vor dem Soll erledigt mit festgehaltenem Abstand (freie Tage zwischen Ist und Soll zählen nicht)
@@ -900,7 +1049,9 @@ export function terminnachweis(
           ursacheVon(ausloeser),
           ausloeser
             ? `Nacharbeit nach „${ausloeser.name}“${ausloeser.antwort ? ` (${ausloeser.antwort})` : ''}`
-            : 'Nacharbeit (erneute Bearbeitung)',
+            : lage === 'nachlauf_beginn' || lage === 'nachlauf'
+              ? `Nacharbeit nach Abschluss des Blocks (${vorherVon.has(a) ? 'erneute Bearbeitung' : 'erst danach abgeschlossen'})`
+              : 'Nacharbeit (erneute Bearbeitung)',
         );
       }
       if (abw > 0) neuerPosten(liste, a, 'frist', abw, a.seite, 'Frist überschritten');
@@ -908,16 +1059,37 @@ export function terminnachweis(
     return liste;
   };
 
-  /** Seite einer Einheit für die Übergabe danach: die der zuletzt fertigen Ausführung. */
-  const seiteNach = (u: Einheit | null): Seite | null => {
+  /** Die zuletzt fertige Ausführung einer Einheit – ihre Seite gilt für die Übergabe danach. */
+  const letzteAusfuehrung = (u: Einheit | null): Roh | null => {
     if (!u) return null;
     let letzte = u.ausf[0];
     for (const a of u.ausf) if (a.i > letzte.i || (a.i === letzte.i && a.pos > letzte.pos)) letzte = a;
-    return letzte.seite;
+    // Ein Nachlauf, der schon vor dem letzten Abschluss davor fertig war, bestimmt nichts
+    if (u.nachlauf > 0 && u.pos > 0 && letzte.i < u.ende) return letzteAusfuehrung(einheiten[u.pos - 1]);
+    return letzte;
   };
 
   const zaehlen = (liste: NachweisPosten[]) => {
     for (const p of liste) p.gezaehlt = p.tage;
+  };
+  /**
+   * Zählt vom letzten Posten rückwärts, bis `tageGesamt` erreicht ist – ein
+   * Zeitgewinn darunter zählt nicht für sich. Zählt nur ein Stück der Ausführung
+   * (WegStueck), gilt die Zeit darin: `luecke` Tage der Übergabe vorn, und die
+   * letzten `danach` Tage liegen hinter dem Stück.
+   */
+  const zaehlenBis = (liste: NachweisPosten[], tageGesamt: number, luecke = 0, danach = 0) => {
+    if (luecke > 0) liste[0].gezaehlt = luecke;
+    let rest = tageGesamt - luecke;
+    for (let k = liste.length - 1; k >= 0 && rest > 0; k--) {
+      const p = liste[k];
+      if (p.art === 'zeitgewinn') continue;
+      const frei = p.tage - p.gezaehlt;
+      const n = Math.min(Math.max(0, frei - danach), rest);
+      danach = Math.max(0, danach - frei);
+      p.gezaehlt += n;
+      rest -= n;
+    }
   };
 
   /**
@@ -1031,13 +1203,42 @@ export function terminnachweis(
     return [...liste, ...postenVon(a, false, -rundung, null, false)];
   };
 
+  /**
+   * Nachlauf eines Blocks: Im Basisplan hat er keine Dauer – jeder Tag seit dem
+   * letzten Abschluss davor (`pred`) zählt, verteilt entlang des Wegs, der sein
+   * Ende bestimmt hat (wegImNachlauf). Was daneben lief oder sich mit den
+   * Schritten davor überschnitt, ist aufgefangen, kein Zeitgewinn.
+   */
+  const nachlaufRechnen = (u: Einheit, pred: Einheit | null) => {
+    const eingang = u.ausf.reduce((x, a) => (a.e < x ? a.e : x), u.ausf[0].e);
+    const beginn = pred ? pred.ende : eingang;
+    const weg = wegImNachlauf(u.ausf, beginn, u.ende);
+    for (const { zweig, ausf } of zweigeVon(u)) {
+      ausf.forEach((a, k) => {
+        const w = weg.get(a);
+        const vor = w ? w.vor : k > 0 ? ausf[k - 1] : null;
+        // Ein Eingang Soll galt für den Block selbst – hier zählt Eingang + Frist
+        const fs = fristSoll(a.e, a.frist, rahmen);
+        const gemessen = a.mitEingangSoll && !a.sollManuell ? { ...a, sollGezaehlt: fs, abw: t(fs, a.i) } : a;
+        const luecke = w ? Math.max(0, t(w.ab, a.e < w.bis ? a.e : w.bis)) : vor ? Math.max(0, t(vor.i, a.e)) : 0;
+        const eigen = vor?.parallel?.zweig === zweig;
+        const liste = postenVon(gemessen, false, luecke, vor ?? letzteAusfuehrung(pred), true, eigen ? 'nachlauf' : 'nachlauf_beginn');
+        if (w) {
+          a.terminwirksam = true;
+          zaehlenBis(liste, t(w.ab, w.bis), luecke, t(w.bis, a.i));
+        }
+        posten.push(...liste);
+      });
+    }
+  };
+
   let vorige: Einheit | null = null;
   for (const u of einheiten) {
     const pred = vorige;
     vorige = u;
     const istErste = einheiten[0] === u;
     const uebergabe = pred ? t(pred.ende, u.e) : 0;
-    const vorSeite = seiteNach(pred);
+    const letzteDavor = letzteAusfuehrung(pred);
 
     if (u.art === 'einzel') {
       const a = u.ausf[0];
@@ -1051,10 +1252,15 @@ export function terminnachweis(
           neuerPosten(liste, a, 'zeitgewinn', -planRundung(a.stepId, geplant), null, 'Basisplan: Frist 0 nach einem arbeitsfreien Tag eingeplant');
         }
       } else {
-        liste = postenVon(a, a.art === 'regel', uebergabe, vorSeite, false);
+        liste = postenVon(a, a.art === 'regel', uebergabe, letzteDavor, false, pred?.nachlauf ? 'nach_nachlauf' : undefined);
       }
       zaehlen(liste);
       posten.push(...liste);
+      continue;
+    }
+
+    if (u.nachlauf > 0) {
+      nachlaufRechnen(u, pred);
       continue;
     }
 
@@ -1065,7 +1271,8 @@ export function terminnachweis(
     // Erneuter Blockdurchgang: Nacharbeit nur, wenn ein früherer Durchgang dieses Blocks ausgeführt wurde
     let frueher: Einheit | null = null;
     for (const x of einheiten) {
-      if (x.block === blockId && x.blockDurchgang < u.blockDurchgang && (!frueher || x.blockDurchgang > frueher.blockDurchgang)) frueher = x;
+      // Bei gleichem Durchgang die spätere Einheit: der letzte Nachlauf dieses Durchgangs
+      if (x.block === blockId && x.blockDurchgang < u.blockDurchgang && (!frueher || x.blockDurchgang >= frueher.blockDurchgang)) frueher = x;
     }
     const blockArt: 'regel' | 'nacharbeit' = frueher || !regel.has(steps[blockStart].id) ? 'nacharbeit' : 'regel';
     const ersteAusf = u.ausf.reduce((x, a) => (a.e < x.e || (a.e === x.e && a.pos < x.pos) ? a : x), u.ausf[0]);
@@ -1082,7 +1289,14 @@ export function terminnachweis(
     if (istErste && basis && !anfangMitEingangSoll) {
       neuerPosten(blockListe, ersteAusf, 'erster_termin', t(basis.anker, u.e), 'auftraggeber', 'Beginn gegenüber dem Basisplan verschoben');
     }
-    neuerPosten(blockListe, ersteAusf, 'uebergabe', uebergabe, ersteAusf.eingangGeschaetzt ? null : vorSeite, 'Eingang des Blocks später als der Abschluss des Vorgängers');
+    neuerPosten(
+      blockListe,
+      ersteAusf,
+      'uebergabe',
+      uebergabe,
+      ersteAusf.eingangGeschaetzt ? null : (letzteDavor?.seite ?? null),
+      pred?.nachlauf && uebergabe < 0 ? ueberschneidungText(letzteDavor) : 'Eingang des Blocks später als der Abschluss des Vorgängers',
+    );
     if (blockArt === 'nacharbeit') {
       // Wodurch der frühere Durchgang endete: Grund der zuletzt abgeschlossenen Ausführung darin
       const letzte = frueher ? frueher.ausf.reduce((x, a) => (a.pos > x.pos ? a : x), frueher.ausf[0]) : null;
@@ -1109,7 +1323,7 @@ export function terminnachweis(
         const grund = plan.regelweg.has(a.stepId) && !gesehen.has(a.stepId);
         gesehen.add(a.stepId);
         if (anfangMitEingangSoll && a.mitEingangSoll) liste.push(...postenErster(a, true));
-        else liste.push(...postenVon(a, grund, t(vor ? vor.i : u.e, a.e), vor ? vor.seite : vorSeite, true));
+        else liste.push(...postenVon(a, grund, t(vor ? vor.i : u.e, a.e), vor ?? letzteDavor, true));
         vor = a;
       }
       const eigene = liste.reduce((s, p) => s + (p.art === 'zeitgewinn' ? -p.tage : p.tage), 0);
@@ -1134,13 +1348,7 @@ export function terminnachweis(
     if (verzug >= 0) {
       // Von der spätesten Ausführung des maßgeblichen Zweigs rückwärts, bis der
       // Blockverzug erreicht ist; der Rest ist durch den Puffer aufgefangen
-      let rest = verzug;
-      for (let k = massgeblich.liste.length - 1; k >= 0 && rest > 0; k--) {
-        const p = massgeblich.liste[k];
-        if (p.art === 'zeitgewinn') continue;
-        p.gezaehlt = Math.min(p.tage, rest);
-        rest -= p.gezaehlt;
-      }
+      zaehlenBis(massgeblich.liste, verzug);
     } else if (!unfertig(u)) {
       blockListe.push({
         art: 'zeitgewinn',
@@ -1291,7 +1499,7 @@ export function terminnachweis(
   const nichtErklaert = gesamtverzug === null ? null : gesamtverzug - erklaert;
 
   const ausfuehrungen: NachweisAusfuehrung[] = gefuehrt.map((a) => {
-    const { seq: _s, e: _e, i: _i, ende: _en, fertig: _f, sollGezaehlt: _sg, abw: _ab, vorSollFest: _v, mitEingangSoll: _m, anfang: _a, pos: _p, endeGrund: _g, ...rest } = a;
+    const { seq: _s, e: _e, i: _i, ende: _en, fertig: _f, sollGezaehlt: _sg, abw: _ab, vorSollFest: _v, mitEingangSoll: _m, anfang: _a, pos: _p, endeGrund: _g, beendetAm: _b, begonnenAm: _ba, erneutImBlock: _eb, ...rest } = a;
     // Der Tag des Abbruchs ist kein Ist
     return a.zustand === 'offen_bei_abbruch' ? { ...rest, ist: null, dauer: null } : rest;
   });
