@@ -1,5 +1,5 @@
 {
- "at": "2026-12-30T00:51:27Z",
+ "at": "2026-12-30T00:52:29Z",
  "runde": 23,
  "phase": "Nachbessern",
  "stufe": 3,
@@ -7,17 +7,23 @@
   {
    "name": "Entwickler",
    "mit": "Chef",
-   "tut": "Nr. 188 nachbessern",
+   "tut": "Nr. 188, zwei Fehler",
    "seit": "2026-12-30T00:51:27Z"
-  },
-  {
-   "name": "Abnahme Nutzer",
-   "mit": "Chef",
-   "tut": "prüft im Browser",
-   "seit": "2026-12-30T00:37:38Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-30T00:52:29Z",
+   "von": "Chef",
+   "an": "Entwickler",
+   "text": "zweiter Fehler dazu"
+  },
+  {
+   "zeit": "2026-12-30T00:52:29Z",
+   "von": "Abnahme",
+   "an": "Chef",
+   "text": "190 gut, 188 noch nicht"
+  },
   {
    "zeit": "2026-12-30T00:51:27Z",
    "von": "Chef",
@@ -77,18 +83,6 @@
    "von": "chef",
    "an": "abnahme-code",
    "text": "Noch einmal prüfen"
-  },
-  {
-   "zeit": "2026-12-29T20:44:02Z",
-   "von": "entwickler",
-   "an": "chef",
-   "text": "Nachgebessert"
-  },
-  {
-   "zeit": "2026-12-29T20:38:00Z",
-   "von": "chef",
-   "an": "entwickler",
-   "text": "Nachbessern"
   }
  ],
  "ergebnis": ""
