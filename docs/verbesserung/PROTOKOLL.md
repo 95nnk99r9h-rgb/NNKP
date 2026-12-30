@@ -3,6 +3,23 @@
 Neueste Runde oben. Je Runde: Datum, Schwerpunkt, Befunde (gemeldet / bestätigt), umgesetzte Punkte
 mit den Noten der beiden Abnahmen, Zurückgenommenes mit Grund, Pull Request.
 
+## Runde 23 – 30.12.2026
+
+**Schwerpunkt:** erneute Bearbeitung nach dem Blockende. Keine neuen Tests – umgesetzt sind zwei Punkte aus Runde 22.
+
+| Umgesetzt | Code | Nutzer |
+| --- | --- | --- |
+| Terminnachweis: Wird ein Schritt eines parallelen Blocks erneut bearbeitet, nachdem es dahinter schon weiterging, stehen die Verzugstage bei der richtigen Seite, und es entsteht kein scheinbarer Zeitgewinn mehr. Der Gesamtverzug ändert sich nicht | 4 | 4 |
+| „Aktueller Stand“ nennt nach einer erneuten Bearbeitung keinen Schritt mehr, der hinter dem anstehenden liegt | 5 | 5 |
+
+**Nachgebessert:** Der Terminnachweis einmal (zuerst Code 3 und Nutzer 3, beide sperrend): Eine Nacharbeit vor dem Block, die
+in der Liste dahinter steht, galt am selben Tag als Fortschritt hinter dem Block; und bei zwei kurz nacheinander wieder
+geöffneten Zweigen verschwand die Wartezeit davor und zählte beim Planer.
+
+**Hinweis:** Vorhandene Terminnachweise solcher Planläufe zeigen jetzt andere Tage je Seite als vorher.
+
+**Zurückgenommen:** nichts. **Offen:** Backlog Nr. 204 bis 208 neu.
+
 ## Runde 22 – 29.12.2026
 
 **Schwerpunkt:** Planlauf bearbeiten – Schritte, Rücksprung, neuer Index.

@@ -603,6 +603,10 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     Funktion; an einem noch nicht begonnenen Schritt frühestens ab dessen Eingang, `sollGezaehlt`); „Ursache der Nacharbeit“ ohne festgelegten Wert zählt beim Planer; Personen stehen
     mit Firma (`personMitFirma` – Firma aus dem heutigen Kontakt, nur bei gleichem Namen).
     Gesamtverzug = Seiten + Seite fehlt − Zeitgewinn, ein Rest ist `nichtErklaert`.
+    Was nach dem Ende eines parallelen Blocks in seinen Zweigen erneut bearbeitet wird, ist ein eigener
+    **Nachlauf** mit geplanter Dauer 0 – ob einer beginnt, sagt allein `nachlaeufe` (nach Zeitstempeln und
+    Verlauf seit Beginn dieses Blockdurchgangs, nicht nach dem Platz in der Liste); gezählt wird zeitlich
+    entlang `wegImNachlauf`, erst die Lücke, dann die Bearbeitung. Der Block davor behält seine Posten.
     Wie sich die gezählten Tage einer Ausführung nach einer Zuordnung von Hand verteilen, sagt allein
     `verzugVerteilen` (abgezogen vom letzten Posten her) – auch im Dialog „Verzug zuordnen“. Ein abgebrochener
     Lauf rechnet dieselbe Prognose mit dem Stichtag `abbruchDatum` statt heute und lässt Künftiges erst
@@ -1062,7 +1066,9 @@ Vorhandene Bausteine verwenden, nicht nachbauen (`src/shared/ui.tsx`, Klassen in
     `prognoseNachVerlauf` (ob die Matrix leer ist, fragt der Dialog ohne Prognose über
     `terminmatrixZeilen`); mitlaufende Pläne mit dem Lauf ihres Verzeichnisses. Eigene Datei
     neben `export.ts`, nicht dort hinein,
-  * `domain/uebersicht.ts` Gliederung und Zeilenwerte der Planlaufliste (auch für den Export). Ob Suche
+  * `domain/uebersicht.ts` Gliederung und Zeilenwerte der Planlaufliste (auch für den Export). „Aktueller
+    Stand“ liefert allein `letzterAbgeschlossenerSchritt`; aus der Historie zählt nur, was ein Rücksprung
+    zurückgesetzt hat, nicht eine erneute Bearbeitung (`wiedereingangsStand`). Ob Suche
     und Gewerkfilter einen Lauf treffen, sagt für Planlaufliste und Fristenliste allein `laufTreffer`
     – mitlaufende Pläne eines Verzeichnisses zählen mit (`mitlaufendeJeVerzeichnis`, einmal über alle
     Einträge statt je Zeile); `PlanlaufListe` klappt Treffer über die Prop `filter` auf,

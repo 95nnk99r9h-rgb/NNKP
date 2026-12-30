@@ -930,8 +930,8 @@ an, zählt er einmal (ein Eingang beim Planlaufmanagement gilt, solange er nicht
 auf „Demnächst fällig“ bzw. „Überfällig“ und rollt zu ihr – die Liste zeigt dann genau so viele Planläufe, wie
 die Kachel zählt. Je Eintrag
 steht in der Spalte **Aktueller Stand** der zuletzt erledigte Prozessschritt vor dem offenen –
-übersprungene Schritte zählen nicht, und auch nach dem Wiederöffnen eines früheren Schritts liegt er
-nie dahinter; nach einem Rücksprung ist es der zuletzt bis zum Wiedereingang erledigte –, darunter
+übersprungene Schritte zählen nicht, und auch nach dem Wiederöffnen eines früheren Schritts (als
+Korrektur oder zur erneuten Bearbeitung) liegt er nie dahinter; nach einem Rücksprung ist es der zuletzt bis zum Wiedereingang erledigte –, darunter
 in Grau sein Erledigungsdatum, und in der Spalte **Nächster Schritt** der offene Schritt mit seiner
 Frist. Stehen in parallelen Zweigen mehrere Schritte an, nennt die Zeile den dringlichsten mit
 „+n parallel“; Erinnern und Erledigt-Haken fragen dann in einem Menü nach dem Schritt („Welcher
@@ -1634,7 +1634,13 @@ zerfällt in Posten je Ausführung: Fristüberschreitung, Nacharbeit (der Weg na
 zu Nacharbeit führt, oder eine erneute Bearbeitung), Planänderung, Soll von Hand, Übergabelücke,
 erster Termin verschoben und Zeitgewinn, dazu **Kalender geändert**. Ein paralleler Block zählt als Ganzes: nur sein Verzug
 gegenüber dem längsten Zweig des Basisplans, verteilt auf genau einen maßgeblichen Zweig; was
-darüber hinausgeht, hat der Puffer aufgefangen. Beginnt der Workflow mit einem parallelen Block und
+darüber hinausgeht, hat der Puffer aufgefangen. Wird ein Schritt des Blocks **erneut bearbeitet,
+nachdem es dahinter schon weiterging**, behält der Block sein Ende und seine Posten. Die erneute
+Bearbeitung sieht der Basisplan nicht vor: Sie zählt ab dem letzten Abschluss davor – die Zeit bis zu
+ihrem Eingang als Übergabelücke mit der Seite des zuletzt abgeschlossenen Schritts („Zeit zwischen dem
+Abschluss von „…“ und der erneuten Bearbeitung im Block“), danach die Bearbeitung als „Nacharbeit nach
+Abschluss des Blocks“. Werden mehrere Zweige erneut bearbeitet, zählt jeder Tag nur einmal; beides
+lässt sich von Hand zuordnen. Beginnt der Workflow mit einem parallelen Block und
 hat der Eintrag ein Eingang Soll, werden die Zweiganfänge – wie sonst der erste Schritt – an ihrem
 geplanten Soll laut Basisplan gemessen, der Block an seinem geplanten Ende. Ein **Soll von Hand**
 zählt im laufenden Durchlauf des Schritts – auch an einem künftigen Schritt und in einem parallelen
