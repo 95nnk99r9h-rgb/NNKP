@@ -159,10 +159,8 @@ const letzterRuecksprung = (s: RunStep): string | undefined =>
  * eines zurückgesetzten Schritts. Eine erneute Bearbeitung („Wieder öffnen“)
  * zählt nicht: Was sie zurücksetzt, liegt hinter dem wieder geöffneten Schritt.
  * Er hat dann nur die Rücksprünge vor sich, die ihn selbst zurückgesetzt hatten.
- * Am selben Tag entscheidet, was sich belegen lässt: Der bisherige Stand bleibt,
- * außer er wurde vor dem Rücksprung erledigt (abschlussInfo.zeitpunkt), und von
- * mehreren Schritten gilt der, der zu einem der anstehenden zurückführte.
- * Undefined: Es bleibt beim bisherigen Stand.
+ * Am selben Tag gilt der Auslöser, soweit er sich belegen lässt (ausloeserDesRuecksprungs);
+ * sonst entscheidet das Ist. Undefined: Es bleibt beim bisherigen Stand.
  */
 function wiedereingangsStand(run: PlanRun, aufDemWeg: RunStep[], stand: RunStep | undefined): LaufStand | undefined {
   if (run.status !== 'laufend') return undefined;
@@ -171,34 +169,43 @@ function wiedereingangsStand(run: PlanRun, aufDemWeg: RunStep[], stand: RunStep 
     .map((s) => s.eingangIst as string)
     .sort()
     .pop();
-  if (!eingang) return undefined;
+  if (!eingang || (stand?.istDatum && stand.istDatum > eingang)) return undefined;
   // Ein Rücksprung, der keinen der anstehenden Schritte zurücksetzte, führte zu einem Schritt dahinter
   const bis = wieder.map((s) => letzterRuecksprung(s) as string).sort().pop() as string;
-  if (stand?.istDatum && stand.istDatum >= eingang) {
-    const vorher = stand.istDatum === eingang && (stand.abschlussInfo?.zeitpunkt ?? bis) < bis;
-    if (!vorher) return undefined;
-  }
+  const belegt = ausloeserDesRuecksprungs(run, wieder, bis);
+  if (belegt?.istDatum === eingang) return belegt;
+  if (stand?.istDatum === eingang) return undefined;
   const weg = new Set(aufDemWeg.map((s) => s.id));
-  const ziele = new Set(wieder.map((s) => s.id));
-  /** Führte dieser Durchlauf mit seiner Antwort zu einem der anstehenden Schritte zurück? */
-  const fuehrteZurueck = (s: RunStep, h: SchrittDurchlauf): boolean => {
-    const ziel = zielVon(s, (x) => x.antworten.find((a) => a.text === h.antwort));
-    return ziel !== null && ziele.has(ziel);
-  };
   const passt = (ist: string | null): ist is string =>
     Boolean(ist) && (ist as string) <= eingang && (!stand?.istDatum || (ist as string) >= stand.istDatum);
   let ausloeser: LaufStand | undefined;
-  let zurueck: LaufStand | undefined;
   for (const s of run.steps) {
     for (const h of s.historie ?? []) {
       if (h.grund !== 'ruecksprung' || h.beendetAm > bis) continue;
-      if (h.status !== 'erledigt' || !passt(h.ist)) continue;
-      ausloeser = spaeter(ausloeser, standVonDurchlauf(h));
-      if (fuehrteZurueck(s, h)) zurueck = spaeter(zurueck, standVonDurchlauf(h));
+      if (h.status === 'erledigt' && passt(h.ist)) ausloeser = spaeter(ausloeser, standVonDurchlauf(h));
     }
     if (!weg.has(s.id) && s.status === 'erledigt' && passt(s.istDatum)) ausloeser = spaeter(ausloeser, standVonSchritt(s));
   }
-  return zurueck && zurueck.istDatum === ausloeser?.istDatum ? zurueck : ausloeser;
+  return ausloeser;
+}
+
+/**
+ * Der Schritt, der den Rücksprung zum Zeitpunkt `bis` auslöste – nur unmittelbar danach,
+ * solange seither nichts erledigt oder übersprungen wurde (abschlussInfo.zeitpunkt): Nur dann
+ * stehen genau die Schritte an, zu denen er führte. Aus einem parallelen Block hinaus löst ihn
+ * erst der letzte Zweig aus, nicht die Entscheidung – dort zählt nur ein Rücksprung im Block.
+ * Undefined, wenn es sich nicht belegen lässt oder der Auslöser übersprungen wurde.
+ */
+function ausloeserDesRuecksprungs(run: PlanRun, wieder: RunStep[], bis: string): LaufStand | undefined {
+  if (run.steps.some((s) => istErledigt(s) && (s.abschlussInfo?.zeitpunkt ?? bis) >= bis)) return undefined;
+  for (const s of run.steps) {
+    const h = (s.historie ?? []).at(-1);
+    if (!h || h.grund !== 'ruecksprung' || h.beendetAm !== bis || h.status !== 'erledigt') continue;
+    const zielId = zielVon(s, (x) => x.antworten.find((a) => a.text === h.antwort));
+    const ziel = wieder.find((w) => w.id === zielId);
+    if (ziel && (!s.parallel || s.parallel.block === ziel.parallel?.block)) return standVonDurchlauf(h);
+  }
+  return undefined;
 }
 
 /** Der zuletzt erledigte Schritt auf dem Weg vor dem ersten offenen. */
