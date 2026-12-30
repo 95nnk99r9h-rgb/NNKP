@@ -1579,7 +1579,8 @@ Workflow – vorgewählt ist „Wie bisher: …“ mit denselben Schritten wie i
 ist jeder Workflow des Projekts. Beim laufenden Lauf ist der **Grund des Abbruchs** Pflicht, beim
 abgeschlossenen ist der **Anlass der Änderung** freiwillig; **Neuen Planlauf starten** öffnet den
 neuen Lauf. Was im Eintragsdialog sonst geändert war, gilt mit dem neuen Index. Der bisherige Index
-in anderer Schreibweise („b“ bei „B“, „2“ bei „02“) ist kein neuer und wird nicht angenommen; liegt
+in anderer Schreibweise („b“ bei „B“, „2“ bei „02“) ist kein neuer und wird nicht angenommen – das
+steht als Meldung am Feld; bei einem mitlaufenden Plan ist es nur ein Hinweis, sein Index bleibt. Liegt
 der neue vor dem bisherigen, weist KaPlan nur darauf hin („„A“ liegt vor dem bisherigen „B“ – bitte
 prüfen.“).
 
@@ -1605,7 +1606,11 @@ prüfen.“).
   neuem Index. Ebenso im Dialog *Planlauf abbrechen* und beim Excel-Import. Im bisherigen Lauf zeigt
   die Karte **Pläne dieses Verzeichnisses** diesen Vermerk und kennzeichnet, was sie sonst nennt, als
   heutigen Stand („heute Index D“, „läuft im aktuellen Planlauf mit“) – ebenso die Planlaufliste
-  unter *Abgebrochen* und ein ersatzlos abgebrochener Lauf.
+  unter *Abgebrochen* und ein ersatzlos abgebrochener Lauf. Ein herausgelöster Plan steht dort mit
+  „läuft mit eigenem Planlauf“ (bzw. „eigener Planlauf abgeschlossen“), die Zeile öffnet diesen Lauf;
+  Haken und Erinnern hat er in dessen eigener Zeile. Laufen die Pläne eines Verzeichnisses inzwischen
+  einzeln, stehen dessen frühere abgebrochene Läufe ebenfalls unter *Abgebrochen* – der Export führt sie
+  nicht, nur die Chronik.
 * **Ein aktueller Lauf je Eintrag:** Planlaufliste, Zähler, Fristen, Export, Kennzahlen und
   Sammelaktionen führen nur den neuen Lauf; der ersetzte erscheint dort nicht, auch nicht unter
   *Abgebrochen*. Wird der neue Lauf gelöscht, lässt sich der Eintrag wieder mit einem Planlauf
@@ -1652,7 +1657,9 @@ Bearbeitung sieht der Basisplan nicht vor: Sie zählt ab dem letzten Abschluss d
 ihrem Eingang als Übergabelücke mit der Seite des zuletzt abgeschlossenen Schritts („Zeit zwischen dem
 Abschluss von „…“ und der erneuten Bearbeitung im Block“), danach die Bearbeitung als „Nacharbeit nach
 Abschluss des Blocks“. Werden mehrere Zweige erneut bearbeitet, zählt jeder Tag nur einmal; beides
-lässt sich von Hand zuordnen. Beginnt der Workflow mit einem parallelen Block und
+lässt sich von Hand zuordnen. Zählt davon ein Teil nicht, steht der Grund dabei: „lief parallel“,
+„durch Zeitgewinn ausgeglichen“, „durch geänderte freie Tage entfallen“ oder, wenn mehreres
+zusammenkommt, „nicht terminwirksam“. Beginnt der Workflow mit einem parallelen Block und
 hat der Eintrag ein Eingang Soll, werden die Zweiganfänge – wie sonst der erste Schritt – an ihrem
 geplanten Soll laut Basisplan gemessen, der Block an seinem geplanten Ende. Ein **Soll von Hand**
 zählt im laufenden Durchlauf des Schritts – auch an einem künftigen Schritt und in einem parallelen
@@ -1704,7 +1711,9 @@ der Verzug einer Ausführung von Hand auf die Seiten verteilen (Grund Pflicht, e
 in Karte und PDF; erst wenn der Schritt
 ansteht – bis dahin steht dort „Zuordnen, sobald der Schritt ansteht“ bzw. eine schon gespeicherte
 Zuordnung). Der Dialog nennt die Vorbelegung ohne Zuordnung von Hand („Vorbelegt: …“) und während der
-Eingabe, wie viele Tage danach bei welcher Seite liegen („Danach: Planer 3 AT · Prüfer 1 AT“). Es
+Eingabe, wie viele Tage danach bei welcher Seite liegen („Danach: Planer 3 AT · Prüfer 1 AT“); hat die
+Ausführung mehrere Posten, auch, in welcher Reihenfolge abgezogen wird – vom letzten her. Gleichnamige
+Schritte beider Zweige („Prüfung der Nachreichung“) stehen in Karte, PDF und Excel mit ihrer Funktion. Es
 zählen nur ganze Tage; unlesbare Tage, Tage ohne Grund und ein Grund ohne Tage stehen als Meldung am
 Feld und sperren das Speichern. Sind alle Felder leer, gilt nach dem Speichern wieder die Vorbelegung.
 Zählt eine Ausführung keinen Verzug mehr, bleibt ihre Zuordnung ohne Wirkung; die Karte sagt es oben und
@@ -1726,7 +1735,7 @@ und Stand sowie Basisplan (Tag der Festlegung, geplantes Ende), Ende bzw. voraus
 und Gesamtverzug („Basisplan vom … · geplantes Ende … · Ende voraussichtlich … · Gesamtverzug …“;
 ohne Basisplan „Ohne Basisplan“). Darunter der Nachweis wie in der Karte – *Übersicht* (Kennzahlen, Hinweise),
 *Verzug je Ausführung* mit denselben Abzeichen (aufgefangene Posten und nicht gezählte
-Zeitgewinne auf Wunsch, vorgewählt, wenn sie in der Karte aufgeklappt sind), *Ursache der Nacharbeit* und *Basisplan* –,
+Zeitgewinne auf Wunsch, vorgewählt, wenn sie in der Karte aufgeklappt sind; ohne sie sagt die Fußzeile, dass Ausführungen fehlen, von denen nichts gezählt wird), *Ursache der Nacharbeit* und *Basisplan* –,
 darunter die Tabellen *Ausführungen*, *Erinnerungen* und *Protokoll*; gestaltet wie der PDF-Export
 der Planläufe.
 
