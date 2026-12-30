@@ -58,7 +58,7 @@ import {
   type Abschnitt,
   type EinfuegePosition,
 } from '../../domain/ablauf';
-import { kurzeListe, namenListe } from '../../domain/abgleich';
+import { namenListe } from '../../domain/abgleich';
 import { umbenennungsTexte, vorlageMitProjektnamen } from '../../domain/bestand';
 import { standardAntworten } from '../../domain/workflowGraph';
 import { versandSchrittVor } from '../../domain/email';
@@ -163,6 +163,30 @@ import '../../components/planlauf.css';
 
 /** Satzende – ohne zweiten Punkt nach einer Abkürzung („… → Freigabe-Nr.“). */
 const mitPunkt = (text: string): string => (text.endsWith('.') ? text : `${text}.`);
+
+/** Bis zu so viele Angaben nennt „Geändert: …“ alle, von mehr zunächst eine weniger – so sind nie weniger als zwei verborgen. */
+const GEAENDERT_GRENZE = 5;
+
+/** „Geändert: …“ unter dem Hinweis auf eine frühere Fassung des Workflows – eine lange Liste klappt auf. */
+function GeaendertListe({ texte }: { texte: string[] }) {
+  const [offen, setOffen] = useState(false);
+  const lang = texte.length > GEAENDERT_GRENZE;
+  const gezeigt = lang && !offen ? texte.slice(0, GEAENDERT_GRENZE - 1) : texte;
+  const text = `Geändert: ${gezeigt.join(', ')}`;
+  return (
+    <span className="small muted block [overflow-wrap:anywhere]">
+      {lang && !offen ? text : mitPunkt(text)}
+      {lang ? (
+        <>
+          {' '}
+          <button type="button" className="pl-link" aria-expanded={offen} onClick={() => setOffen((o) => !o)}>
+            {offen ? 'Weniger anzeigen' : `und ${texte.length - gezeigt.length} weitere anzeigen`}
+          </button>
+        </>
+      ) : null}
+    </span>
+  );
+}
 
 /**
  * Was den Lauf vom Standard-Workflow unterscheidet: Zahl der gekennzeichneten Schritte
@@ -780,10 +804,11 @@ export function PlanlaufDetail({
         ? { label: 'Abgeschlossen am', wert: formatDate(nw.ende) }
         : { label: 'Ende voraussichtlich', wert: nw.ende ? formatDate(nw.ende) : '–' };
   // Das Ende ist frühestens der Eingang des letzten Schritts (domain/nachweis.ts). Liegt dessen Ist davor, steht es
-  // dabei – nur, wenn sonst kein Ist auf das Ende fällt (paralleler Zweig, Vorgänger): Dann erklärt sich das Datum
+  // dabei – nur, wenn kein anderer letzter Schritt (paralleler Zweig) sein Ist am Ende hat: Dann erklärt sich das
+  // Datum. Das Ist eines Vorgängers erklärt es nicht
   const amEnde = nw.ausfuehrungen.filter((a) => a.istVorEingang && a.eingang === nw.ende).at(-1);
   const endeZusatz =
-    run.status === 'abgeschlossen' && amEnde && !nw.ausfuehrungen.some((a) => a.ist === nw.ende)
+    run.status === 'abgeschlossen' && amEnde && !verlauf.schritte.some((s) => verlauf.schluss.includes(s.id) && s.istDatum === nw.ende)
       ? ` · „${amEnde.name}“ Ist ${formatDate(amEnde.ist)}`
       : '';
   // Freigabe getrennt vom Ende – das Ende schließt Genehmigung und Versand ein. Ohne
@@ -989,7 +1014,7 @@ export function PlanlaufDetail({
                   <span>
                     Der Workflow „{workflowName(vorlage)}“ wurde seit dem Start dieses Planlaufs geändert – der Lauf folgt noch
                     der früheren Fassung.
-                    <span className="small muted block [overflow-wrap:anywhere]">{mitPunkt(`Geändert: ${kurzeListe(workflowGeaendert)}`)}</span>
+                    <GeaendertListe texte={workflowGeaendert} />
                   </span>
                   <button type="button" className="btn btn-sm btn-outline" onClick={() => setNeustart('umstellen')}>
                     Auf aktuelle Fassung umstellen …

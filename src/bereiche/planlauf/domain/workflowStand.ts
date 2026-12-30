@@ -276,11 +276,14 @@ export interface NamenImProjekt {
   gibtEs: (roleName: string) => boolean;
 }
 
-/** Art einer Änderung – in dieser Reihenfolge genannt. */
-const ARTEN = ['neu', 'entfallen', 'name', 'funktion', 'frist', 'art', 'nachweis', 'antworten', 'ablauf'] as const;
+/**
+ * Art einer Änderung – in dieser Reihenfolge genannt: zuerst, was Termine und Zuständigkeit vorhandener
+ * Schritte ändert, dann andere Schritte und Wege, zuletzt Nachweis, Art und bloße Umbenennungen.
+ */
+const ARTEN = ['frist', 'funktion', 'neu', 'entfallen', 'ablauf', 'antworten', 'nachweis', 'art', 'name'] as const;
 type Aenderungen = Record<(typeof ARTEN)[number], string[]>;
 const leer = (): Aenderungen => ({
-  neu: [], entfallen: [], name: [], funktion: [], frist: [], art: [], nachweis: [], antworten: [], ablauf: [],
+  frist: [], funktion: [], neu: [], entfallen: [], ablauf: [], antworten: [], nachweis: [], art: [], name: [],
 });
 
 /**
