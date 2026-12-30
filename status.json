@@ -1,5 +1,5 @@
 {
- "at": "2026-12-30T01:32:00Z",
+ "at": "2026-12-30T01:41:31Z",
  "runde": 24,
  "phase": "Umsetzen",
  "stufe": 3,
@@ -7,11 +7,23 @@
   {
    "name": "Entwickler",
    "mit": "Chef",
-   "tut": "Nr. 192, 189 und 191",
+   "tut": "zwei weitere Stellen",
    "seit": "2026-12-30T01:32:00Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-30T01:41:31Z",
+   "von": "Chef",
+   "an": "Entwickler",
+   "text": "zwei Stellen dazu"
+  },
+  {
+   "zeit": "2026-12-30T01:41:31Z",
+   "von": "Entwickler",
+   "an": "Chef",
+   "text": "drei Punkte fertig"
+  },
   {
    "zeit": "2026-12-30T01:32:00Z",
    "von": "Chef",
@@ -71,18 +83,6 @@
    "von": "Entwickler",
    "an": "Chef",
    "text": "Nr. 188 und 190 fertig"
-  },
-  {
-   "zeit": "2026-12-30T00:17:07Z",
-   "von": "Chef",
-   "an": "Entwickler",
-   "text": "weiter nach Pause"
-  },
-  {
-   "zeit": "2026-12-29T20:53:41Z",
-   "von": "chef",
-   "an": "entwickler-schwer",
-   "text": "Runde 23 beginnt"
   }
  ],
  "ergebnis": ""
