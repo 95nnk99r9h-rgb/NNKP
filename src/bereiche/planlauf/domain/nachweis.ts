@@ -217,6 +217,20 @@ export function personMitFirma(name: string, kontakt: Pick<Contact, 'vorname' | 
   return `${name} (${firma})`;
 }
 
+/**
+ * Funktion einer Ausführung, wenn eine andere im selben Durchlauf denselben Namen trägt („Prüfung
+ * der Nachreichung“ gibt es in beiden Zweigen der Prüfung), sonst leer – die einzige Regel dafür,
+ * in Karte, PDF, Excel und Warnung.
+ */
+export function funktionBeiGleichemNamen<T extends Pick<NachweisAusfuehrung, 'name' | 'durchlauf' | 'roleName'>>(
+  ausfuehrungen: readonly T[],
+  a: T,
+): string {
+  return ausfuehrungen.some((x) => x !== a && x.name === a.name && x.durchlauf === a.durchlauf)
+    ? a.roleName || 'ohne Funktion'
+    : '';
+}
+
 export interface NachweisPosten {
   art: PostenArt;
   /** Ausführung, der der Posten zugeordnet ist (siehe NachweisAusfuehrung.schluessel). */
@@ -224,8 +238,14 @@ export interface NachweisPosten {
   text: string;
   /** Wert in Tagen (> 0; beim Zeitgewinn der gewonnene Betrag). */
   tage: number;
-  /** Davon terminwirksam gezählt – der Rest ist durch Puffer aufgefangen bzw. nicht terminwirksam. */
+  /** Davon terminwirksam gezählt – der Rest ist durch Puffer aufgefangen bzw. nicht terminwirksam (`restGrund`). */
   gezaehlt: number;
+  /**
+   * Nur im Nachlauf eines Blocks (siehe nachlaeufe) – er hat keinen Puffer: warum ein Teil nicht
+   * zählt. `parallel` – er lief neben anderem; `zeitgewinn` – ein Zeitgewinn derselben Ausführung
+   * gleicht ihn aus. Fehlt = durch den Puffer des Blocks aufgefangen.
+   */
+  restGrund?: 'parallel' | 'zeitgewinn';
   /** Vorbelegte Seite (Zeitgewinn: keine; „Kalender geändert“: Auftraggeber). */
   seite: Seite | null;
   /** Stammt aus der Prognose (noch nicht angefallen). */
@@ -1229,6 +1249,10 @@ export function terminnachweis(
           a.terminwirksam = true;
           zaehlenBis(liste, t(w.ab, w.bis), luecke, t(w.bis, a.i));
         }
+        // Zählt die Ausführung im Ganzen voll, gleicht den Rest ein Zeitgewinn darin aus – sonst lief er neben anderem
+        const ganz = liste.reduce((n, p) => n + (p.art === 'zeitgewinn' ? -p.tage : p.tage), 0);
+        const restGrund = w && ganz <= t(w.ab, w.bis) ? 'zeitgewinn' : 'parallel';
+        for (const p of liste) if (p.art !== 'zeitgewinn' && p.gezaehlt < p.tage) p.restGrund = restGrund;
         posten.push(...liste);
       });
     }
@@ -1445,7 +1469,8 @@ export function terminnachweis(
     const { anteile, ueberschuss } = verzugVerteilen(gefuehrtePosten, a, prognoseVon(a));
     verteilung.push(...anteile);
     for (const u of ueberschuss) {
-      const text = `Zuordnung von Hand bei „${a.name}“ (Durchlauf ${a.durchlauf}) übersteigt den Verzug um ${u.tage} AT (${SEITE_LABEL[u.seite]}).`;
+      const funktion = funktionBeiGleichemNamen(gefuehrt, a);
+      const text = `Zuordnung von Hand bei „${a.name}“ (${funktion ? `${funktion}, ` : ''}Durchlauf ${a.durchlauf}) übersteigt den Verzug um ${u.tage} AT (${SEITE_LABEL[u.seite]}).`;
       warnungen.push(text);
       zuordnungsWarnungen.push({ schluessel: a.schluessel, text });
     }

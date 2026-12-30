@@ -24,6 +24,7 @@ import { useEffect, useId, useMemo, useRef, useState, type MouseEvent } from 're
 import { flushSync } from 'react-dom';
 import {
   AUSFUEHRUNGS_ART_LABEL,
+  funktionBeiGleichemNamen,
   KALENDER_LAUF_TEXT,
   personMitFirma,
   POSTEN_ART_LABEL,
@@ -153,11 +154,18 @@ function postenTeile(p: NachweisPosten): {
     }
     return { text, tage: `${tageText(p.gezaehlt)} gewonnen`, ton: 'gewonnen', zusatz: '' };
   }
+  // Im Nachlauf eines Blocks gibt es keinen Puffer (restGrund)
+  const warum =
+    p.restGrund === 'zeitgewinn'
+      ? 'durch Zeitgewinn ausgeglichen'
+      : p.restGrund === 'parallel'
+        ? `${p.prognose ? 'läuft' : 'lief'} parallel`
+        : 'durch Puffer aufgefangen';
   const vorgabe = p.seite ? ` · Vorgabe ${SEITE_LABEL[p.seite]}` : '';
   if (p.gezaehlt === 0 && p.tage > 0) {
-    return { text, tage: tageText(p.tage), ton: 'aufgefangen', zusatz: ` (durch Puffer aufgefangen)${vorgabe}` };
+    return { text, tage: tageText(p.tage), ton: 'aufgefangen', zusatz: ` (${warum})${vorgabe}` };
   }
-  const rest = p.gezaehlt < p.tage ? ` (von ${p.tage}, Rest durch Puffer aufgefangen)` : '';
+  const rest = p.gezaehlt < p.tage ? ` (von ${p.tage}, Rest ${warum})` : '';
   return { text, tage: tageText(p.gezaehlt), ton: 'verzug', zusatz: `${rest}${vorgabe}` };
 }
 
@@ -199,19 +207,23 @@ const zuordnungsText = (zuordnung: NachweisAusfuehrung['verzugZuordnung']) =>
 const istBeendet = (a: NachweisAusfuehrung) => a.zustand === 'erledigt' || a.zustand === 'uebersprungen';
 
 /**
- * Was eine Ausführung in der Warnung von einer gleichnamigen im selben Durchlauf unterscheidet –
+ * Was eine Ausführung in der Warnung „zählt keinen Verzug“ von einer gleichnamigen im selben Durchlauf unterscheidet –
  * „Prüfung der Nachreichung“ gibt es in beiden Zweigen der Prüfung. Leer, wenn der Name genügt.
  */
 function unterscheidung(nw: Terminnachweis, a: NachweisAusfuehrung): string {
-  const mehrere = nw.ausfuehrungen.some((x) => x !== a && x.name === a.name && x.durchlauf === a.durchlauf);
+  const funktion = funktionBeiGleichemNamen(nw.ausfuehrungen, a);
   const stand =
     a.zustand === 'offen_bei_abbruch' ? 'beim Abbruch offen' : !istBeendet(a) ? 'noch offen' : a.ist ? `Ist ${formatDate(a.ist)}` : '';
-  return mehrere ? [a.roleName, stand].filter(Boolean).join(', ') : '';
+  return funktion ? [funktion, stand].filter(Boolean).join(', ') : '';
 }
 
 function ausfuehrungsName(a: Pick<NachweisAusfuehrung, 'name' | 'durchlauf'>): string {
   return a.durchlauf > 1 ? `${a.name} (${a.durchlauf}. Durchlauf)` : a.name;
 }
+
+/** Schritt in „Verzug je Ausführung“ (Karte, PDF, Excel) – bei gleichem Namen mit der Funktion. */
+const schrittName = (nw: Terminnachweis, a: NachweisAusfuehrung) =>
+  [a.name, funktionBeiGleichemNamen(nw.ausfuehrungen, a)].filter(Boolean).join(' · ');
 
 export function TerminnachweisKarte({
   project,
@@ -340,8 +352,6 @@ export function TerminnachweisKarte({
                         Zuordnung aufheben
                       </button>
                     </div>
-                  ) : zusatz ? (
-                    <div>{zusatz}</div>
                   ) : null}
                 </div>
               );
@@ -394,7 +404,7 @@ export function TerminnachweisKarte({
                 <div className="pl-posten-zeile" key={a.schluessel}>
                   <div className="pl-posten-text">
                     <span className="row wrap" style={{ gap: 6 }}>
-                      <strong>{ausfuehrungsName(a)}</strong>
+                      <strong>{ausfuehrungsName({ ...a, name: schrittName(nw, a) })}</strong>
                       {a.art !== 'regel' ? <Badge ton={a.art === 'nacharbeit' ? 'purple' : 'orange'}>{AUSFUEHRUNGS_ART_LABEL[a.art]}</Badge> : null}
                       {offenText(a) ? <Badge>{offenText(a)}</Badge> : null}
                     </span>
@@ -488,6 +498,7 @@ export function TerminnachweisKarte({
         <ZuordnenDialog
           run={run}
           a={offenZuordnen}
+          name={ausfuehrungsName({ ...offenZuordnen, name: schrittName(nw, offenZuordnen) })}
           kapazitaet={kapazitaet(nw, offenZuordnen.schluessel)}
           posten={nw.posten}
           onClose={() => setZuordnen(null)}
@@ -518,7 +529,7 @@ function PostenZeile({ p }: { p: NachweisPosten }) {
       {ton === 'verzug' ? (
         <b>{tage}</b>
       ) : ton === 'aufgefangen' ? (
-        <span className="pl-aufgefangen" title="durch Puffer aufgefangen bzw. nicht terminwirksam">
+        <span className="pl-aufgefangen" title={p.restGrund ? 'nicht terminwirksam' : 'durch Puffer aufgefangen bzw. nicht terminwirksam'}>
           {tage}
         </span>
       ) : (
@@ -561,12 +572,15 @@ interface ZuordnenFehler {
 function ZuordnenDialog({
   run,
   a,
+  name,
   kapazitaet: max,
   posten,
   onClose,
 }: {
   run: PlanRun;
   a: NachweisAusfuehrung;
+  /** Bezeichnung wie in „Verzug je Ausführung“. */
+  name: string;
   kapazitaet: number;
   posten: NachweisPosten[];
   onClose: () => void;
@@ -597,6 +611,9 @@ function ZuordnenDialog({
   const summe = anteile.reduce((n, z) => n + z.tage, 0);
   const seitenMit = (zuordnung: typeof anteile) =>
     seitenText(verzugVerteilen(posten, { schluessel: a.schluessel, verzugZuordnung: zuordnung }, false).anteile);
+
+  // In der Reihenfolge, in der `verzugVerteilen` abzieht: vom letzten Posten her
+  const abzug = posten.filter((p) => p.schluessel === a.schluessel && zaehltAlsVerzug(p)).reverse();
 
   /** Was das Speichern sperrt – je Seite höchstens eine Meldung, mit dem Feld, zu dem sie gehört. */
   const fehlerVon = (s: Seite): ZuordnenFehler | null => {
@@ -644,7 +661,7 @@ function ZuordnenDialog({
   return (
     <Modal
       titel="Verzug zuordnen"
-      sub={`${ausfuehrungsName(a)} · ${max} ${e} gezählter Verzug`}
+      sub={`${name} · ${max} ${e} gezählter Verzug`}
       onClose={onClose}
       footer={
         <>
@@ -667,6 +684,15 @@ function ZuordnenDialog({
           Vorbelegt: {seitenMit([]) || '–'}. Von Hand eingetragene Tage kommen bei ihrer Seite hinzu; ebenso viele gehen dafür
           von der Vorbelegung ab. Was sich ergibt, steht dann unten bei „Danach“.
         </p>
+        {abzug.length > 1 ? (
+          <p className="small muted" style={{ margin: 0 }}>
+            Abgezogen wird vom letzten Posten her, in dieser Reihenfolge:{' '}
+            {abzug
+              .map((p) => `${POSTEN_ART_LABEL[p.art]} ${p.gezaehlt} ${e}${p.gezaehlt < p.tage ? ` (gezählt von ${p.tage})` : ''}`)
+              .join(', dann ')}
+            .
+          </p>
+        ) : null}
         <div className="pl-zuordnen">
           <span className="pl-zuordnen-kopf">Seite</span>
           <span className="pl-zuordnen-kopf">Tage ({e})</span>
@@ -876,7 +902,7 @@ export function nachweisBlaetter(
   const e = AT;
   const nameVon = (schluessel: string) => {
     const a = nw.ausfuehrungen.find((x) => x.schluessel === schluessel);
-    return a ? [a.name, a.durchlauf] : ['', ''];
+    return a ? [schrittName(nw, a), a.durchlauf] : ['', ''];
   };
 
   const ausfuehrungen: Blatt = {
@@ -1305,7 +1331,7 @@ export function nachweisHtml(
           )
           .join('');
         return `<div class="posten"><div class="posten-text">
-          <span class="name"><strong>${html(ausfuehrungsName(a))}</strong>${
+          <span class="name"><strong>${html(ausfuehrungsName({ ...a, name: schrittName(nw, a) }))}</strong>${
             a.art !== 'regel' ? badgeHtml(AUSFUEHRUNGS_ART_LABEL[a.art], a.art === 'nacharbeit' ? 'purple' : 'orange') : ''
           }${offenText(a) ? badgeHtml(offenText(a)!) : ''}</span>
           ${posten.map((p) => postenHtml(p)).join('')}
@@ -1390,7 +1416,9 @@ export function nachweisHtml(
           .join('')}</tbody></table>`;
 
   const fuss = `<p class="fuss">Erzeugt mit KaPlan am ${formatDate(today())}. Verzug gegenüber dem Basisplan in Arbeitstagen; Termine künftiger Schritte sind voraussichtlich (grau).${
-    alle || !mit('verzug') ? '' : ' Verzug je Ausführung ohne durch Puffer aufgefangene Posten und nicht gezählte Zeitgewinne.'
+    alle || !mit('verzug') ? '' : ` Verzug je Ausführung ohne durch Puffer aufgefangene${
+          gruppen.some((g) => !wichtig.includes(g) && g.posten.some((p) => p.restGrund)) ? ' bzw. parallel gelaufene' : ''
+        } Posten und nicht gezählte Zeitgewinne.`
   }</p>`;
 
   return [
