@@ -1,17 +1,23 @@
 {
- "at": "2026-12-30T05:44:53Z",
- "runde": 25,
- "phase": "Fertig",
- "stufe": 5,
+ "at": "2026-12-30T05:47:59Z",
+ "runde": 26,
+ "phase": "Umsetzen",
+ "stufe": 3,
  "aktiv": [
   {
-   "name": "Chef",
-   "mit": "Team",
-   "tut": "bereitet Runde 26 vor",
-   "seit": "2026-12-30T05:44:53Z"
+   "name": "Entwickler",
+   "mit": "Chef",
+   "tut": "3 kleine Punkte",
+   "seit": "2026-12-30T05:47:59Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-30T05:47:59Z",
+   "von": "Chef",
+   "an": "Entwickler",
+   "text": "bitte umsetzen"
+  },
   {
    "zeit": "2026-12-30T05:44:53Z",
    "von": "Chef",
@@ -77,13 +83,7 @@
    "von": "Chef",
    "an": "Abnahme",
    "text": "bitte prüfen"
-  },
-  {
-   "zeit": "2026-12-30T02:31:44Z",
-   "von": "Prüfer",
-   "an": "Chef",
-   "text": "Befund bestätigt"
   }
  ],
- "ergebnis": "3 Punkte online"
+ "ergebnis": ""
 }
