@@ -1,17 +1,29 @@
 {
- "at": "2026-12-30T05:31:11Z",
+ "at": "2026-12-30T05:35:06Z",
  "runde": 25,
- "phase": "Abnahme",
- "stufe": 4,
+ "phase": "Nachbessern",
+ "stufe": 3,
  "aktiv": [
   {
-   "name": "Abnahme Code",
+   "name": "Entwickler schwer",
    "mit": "Chef",
-   "tut": "prüft alle drei Punkte",
-   "seit": "2026-12-30T02:31:44Z"
+   "tut": "bessert Editor nach",
+   "seit": "2026-12-30T05:35:06Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-30T05:35:06Z",
+   "von": "Chef",
+   "an": "Entwickler",
+   "text": "bitte nachbessern"
+  },
+  {
+   "zeit": "2026-12-30T05:35:06Z",
+   "von": "Abnahme",
+   "an": "Chef",
+   "text": "ein kleiner Mangel"
+  },
   {
    "zeit": "2026-12-30T05:31:11Z",
    "von": "Abnahme",
@@ -71,18 +83,6 @@
    "von": "Chef",
    "an": "GitHub",
    "text": "zusammengeführt"
-  },
-  {
-   "zeit": "2026-12-30T02:18:42Z",
-   "von": "Abnahme",
-   "an": "Chef",
-   "text": "alles mindestens 4"
-  },
-  {
-   "zeit": "2026-12-30T01:56:16Z",
-   "von": "Chef",
-   "an": "Entwickler",
-   "text": "bitte beheben"
   }
  ],
  "ergebnis": ""
