@@ -1997,6 +1997,8 @@ function SchrittDialog({
   // Der Eingang des offenen ersten Schritts folgt Start und Eingang Soll (recalcSollDaten) – erst mit dem Erledigen ist er fest
   const eingangAenderbar = Boolean(step?.eingangIst) && !(step && !erledigt && istErsterSchritt(step, verlauf));
   const wieder = step ? wiedereingang(step, verlauf, run.steps) : null;
+  /** „– keine Funktion –“ und keine Person von Hand: Der offene Schritt läge bei niemandem – nur ein Hinweis. */
+  const ohneZustaendige = !erledigt && !form.roleName.trim() && !(form.contactManuell && form.contactId);
   /** Erledigt: Die festgehaltene Person ändert nur eine Wahl hier (`zustaendigkeitBerichtigen`) – der Hinweis nennt sie. */
   const personHinweis = (() => {
     if (!step || !erledigt) return '';
@@ -2306,7 +2308,7 @@ function SchrittDialog({
             options={Object.entries(STEP_TYPE_LABEL).map(([value, label]) => ({ value, label }))}
           />
         </Field>
-        <Field label="Verantwortlicher" hint="Prüfer werden hier ergänzt (z.B. Erdungsprüfer)">
+        <Field label="Verantwortlicher" hint={ohneZustaendige ? undefined : 'Prüfer werden hier ergänzt (z.B. Erdungsprüfer)'}>
           <FunktionsAuswahl
             aria-label="Verantwortlicher"
             eintraege={funktionsWahl}
@@ -2314,6 +2316,9 @@ function SchrittDialog({
             onWahl={rolleWechseln}
             ohne="– keine Funktion –"
           />
+          {ohneZustaendige ? (
+            <span className="pl-soll-warnung">Ohne Funktion ist niemand zuständig – bitte eine Funktion oder eine Person wählen.</span>
+          ) : null}
         </Field>
         <Field label="Nachweis bei Abschluss" hint="wird beim Erledigen abgefragt">
           <Select
@@ -2440,7 +2445,9 @@ function SchrittDialog({
                 ? 'Von Hand gewählt – eine andere Besetzung der Funktion wirkt hier nicht.'
                 : automatisch
                   ? `Laut Reiter „Funktion“: ${automatisch}`
-                  : 'Diese Funktion ist im Projekt nicht besetzt – die Person wird übernommen, sobald sie eingetragen ist.'
+                  : ohneZustaendige
+                    ? 'Ohne Funktion gibt es keine Person aus der Besetzung – hier eine von Hand wählen.'
+                    : 'Diese Funktion ist im Projekt nicht besetzt – die Person wird übernommen, sobald sie eingetragen ist.'
           }
         >
           <Select
