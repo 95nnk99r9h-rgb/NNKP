@@ -33,6 +33,7 @@ import {
   type ExportUmfang,
   type KurzTermin,
 } from '../../domain/export';
+import { abgebrocheneVerzeichnislaeufe } from '../../domain/uebersicht';
 import { INDEX_LABEL, type ID, type PlanDocument, type Project } from '../../domain/types';
 import { druckeHtml } from '../../../../shared/print';
 import { dateiLaden, xlsxErzeugen } from '../../../../shared/xlsx';
@@ -85,10 +86,16 @@ export function ExportDialog({
   const { data } = useStore();
   const toast = useToast();
 
-  // Die Auswahl zeigt alles, was die Übersicht zeigt – in derselben Gliederung.
+  // Die Auswahl zeigt alles, was die Übersicht zeigt – in derselben Gliederung, ohne die früheren
+  // Läufe aufgeteilter Planverzeichnisse. Zeigt die Liste im Reiter „Planläufe“ solche, sagt es der Dialog
   const bericht = berichtBilden(data, project);
   const alleZeilen = bericht.gruppen.flatMap((g) => g.zeilen);
   const alleIds = schluesselVon(alleZeilen);
+  const ohneFruehere = abgebrocheneVerzeichnislaeufe(data, project.id).some(
+    (r) => !vorauswahl || alleIds.length === 0 || vorauswahl.has(r.id),
+  )
+    ? 'Frühere Läufe aufgeteilter Planverzeichnisse führt der Export nicht, nur die Chronik.'
+    : '';
 
   const [umfang, setUmfang] = useState<Umfang>('kurz');
   /** Termine, die die Kurzfassung zusätzlich führt – zunächst keine. */
@@ -303,15 +310,24 @@ export function ExportDialog({
               </button>
             </div>
   
-            {vorauswahl ? (
+            {alleIds.length > 0 && (vorauswahl || ohneFruehere) ? (
               <p className="small tertiary" style={{ marginBottom: 6 }}>
-                {vorauswahlHinweis ?? 'Vorgewählt sind die Einträge, die der Filter im Reiter „Planläufe“ zeigt.'}
+                {[
+                  vorauswahl
+                    ? (vorauswahlHinweis ?? 'Vorgewählt sind die Einträge, die der Filter im Reiter „Planläufe“ zeigt.')
+                    : '',
+                  ohneFruehere,
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
               </p>
             ) : null}
   
             {alleIds.length === 0 ? (
               <Callout ton="warn" icon="!">
-                In diesem Projekt gibt es noch keinen Planlauf.
+                {ohneFruehere
+                  ? `In diesem Projekt gibt es keinen Planlauf für den Export. ${ohneFruehere}`
+                  : 'In diesem Projekt gibt es noch keinen Planlauf.'}
               </Callout>
             ) : (
               <div className="card" style={{ maxHeight: 300, overflowY: 'auto' }}>
