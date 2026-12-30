@@ -1,19 +1,19 @@
 {
- "at": "2026-12-30T02:31:44Z",
+ "at": "2026-12-30T05:16:09Z",
  "runde": 25,
- "phase": "Umsetzen",
+ "phase": "Nachbessern",
  "stufe": 3,
  "aktiv": [
   {
-   "name": "Entwickler schwer",
+   "name": "Entwickler",
    "mit": "Chef",
-   "tut": "Workflow-Editor",
-   "seit": "2026-12-30T02:31:44Z"
+   "tut": "bessert 2 Punkte nach",
+   "seit": "2026-12-30T05:16:09Z"
   },
   {
    "name": "Abnahme Code",
    "mit": "Chef",
-   "tut": "prüft 2 Punkte",
+   "tut": "prüft Workflow-Editor",
    "seit": "2026-12-30T02:31:44Z"
   },
   {
@@ -24,6 +24,18 @@
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-30T05:16:09Z",
+   "von": "Chef",
+   "an": "Entwickler",
+   "text": "weiter nach Pause"
+  },
+  {
+   "zeit": "2026-12-30T05:16:09Z",
+   "von": "Abnahme",
+   "an": "Chef",
+   "text": "Workflow-Editor läuft"
+  },
   {
    "zeit": "2026-12-30T02:31:44Z",
    "von": "Chef",
@@ -83,18 +95,6 @@
    "von": "Entwickler",
    "an": "Chef",
    "text": "alles umgesetzt"
-  },
-  {
-   "zeit": "2026-12-30T01:41:31Z",
-   "von": "Chef",
-   "an": "Entwickler",
-   "text": "zwei Stellen dazu"
-  },
-  {
-   "zeit": "2026-12-30T01:41:31Z",
-   "von": "Entwickler",
-   "an": "Chef",
-   "text": "drei Punkte fertig"
   }
  ],
  "ergebnis": ""
