@@ -1010,7 +1010,8 @@ function mitlaufHinweis(run: PlanRun | undefined): string {
  * (IndexFrage): „Nur berichtigen“ zieht Name und Index des Laufs nach
  * (eintragBerichtigen), „Neuer Index – neuer Planlauf …“ öffnet den
  * NeuerIndexDialog – ebenso nach einem ersatzlosen Abbruch (dann startet ein
- * neuer Planlauf wie im Planlisten-Import, `ersatzlosAbgebrochenerLauf`). Ab
+ * neuer Planlauf wie im Planlisten-Import, `ersatzlosAbgebrochenerLauf`). Nur
+ * anders geschrieben („b“ statt „B“, `gleicherIndex`) wird ohne Frage berichtigt. Ab
  * dem zweiten Indexstand listet er alle Planläufe des Eintrags (IndexStaende).
  *
  * Ist der Planlauf des gebündelten Verzeichnisses schon abgeschlossen
@@ -1372,6 +1373,8 @@ export function PlanDialog({
   const worte = indexWorte(doc ?? form);
   /** Der Index des Eintrags ist im Dialog geändert, und er hat einen solchen Lauf – Rückfrage beim Speichern. */
   const indexGeaendert = Boolean(doc && frageLauf && texte.index !== (doc.index ?? '').trim());
+  /** Nur anders geschrieben („b“ statt „B“): kein neuer Index – gespeichert wird ohne Rückfrage wie „Nur berichtigen“. */
+  const nurSchreibweise = indexGeaendert && gleicherIndex(texte.index, doc?.index ?? '');
   /** Rückfrage „Index geändert“: nur berichtigen oder neuer Index mit neuem Planlauf. */
   const [indexFrage, setIndexFrage] = useState(false);
 
@@ -1397,9 +1400,10 @@ export function PlanDialog({
    * Speichert den Eintrag. Ist sein Index geändert und hat er einen aktuellen
    * eigenen bzw. ersatzlos abgebrochenen Lauf, fragt der Dialog erst nach
    * (indexFrage); „Nur berichtigen“ speichert dann mit `berichtigen` – Name und
-   * Index eines aktuellen Laufs gehen mit, ein abgebrochener bleibt.
+   * Index eines aktuellen Laufs gehen mit, ein abgebrochener bleibt. Ebenso ohne
+   * Rückfrage, wenn der Index nur anders geschrieben ist.
    */
-  const speichern = (berichtigen = false) => {
+  const speichern = (berichtigen = nurSchreibweise) => {
     if (!texte.titel) {
       toast('Bitte einen Titel angeben.');
       return;
