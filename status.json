@@ -1,23 +1,35 @@
 {
- "at": "2026-12-30T06:56:01Z",
+ "at": "2026-12-30T07:13:49Z",
  "runde": 27,
- "phase": "Abnahme",
- "stufe": 4,
+ "phase": "Nachbessern",
+ "stufe": 3,
  "aktiv": [
   {
-   "name": "Abnahme Code",
-   "mit": "Chef",
-   "tut": "prüft Workflow-Stand",
-   "seit": "2026-12-30T06:56:01Z"
+   "name": "Entwickler schwer",
+   "mit": "Abnahme",
+   "tut": "Kennzeichen am Schritt",
+   "seit": "2026-12-30T07:13:49Z"
   },
   {
-   "name": "Abnahme Nutzer",
-   "mit": "Chef",
-   "tut": "prüft im Browser",
-   "seit": "2026-12-30T06:56:01Z"
+   "name": "Chef",
+   "mit": "Entwickler",
+   "tut": "überwacht",
+   "seit": "2026-12-30T07:13:49Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-30T07:13:49Z",
+   "von": "Chef",
+   "an": "Entwickler",
+   "text": "bitte beheben"
+  },
+  {
+   "zeit": "2026-12-30T07:13:49Z",
+   "von": "Abnahme Code",
+   "an": "Entwickler",
+   "text": "ein Mangel"
+  },
   {
    "zeit": "2026-12-30T06:56:01Z",
    "von": "Chef",
@@ -77,18 +89,6 @@
    "von": "Entwickler",
    "an": "Chef",
    "text": "3 Punkte fertig"
-  },
-  {
-   "zeit": "2026-12-30T05:47:59Z",
-   "von": "Chef",
-   "an": "Entwickler",
-   "text": "bitte umsetzen"
-  },
-  {
-   "zeit": "2026-12-30T05:44:53Z",
-   "von": "Chef",
-   "an": "GitHub",
-   "text": "Runde 25 gemergt"
   }
  ],
  "ergebnis": ""
