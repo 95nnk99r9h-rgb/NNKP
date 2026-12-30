@@ -1050,7 +1050,7 @@ export function terminnachweis(
           ausloeser
             ? `Nacharbeit nach „${ausloeser.name}“${ausloeser.antwort ? ` (${ausloeser.antwort})` : ''}`
             : lage === 'nachlauf_beginn' || lage === 'nachlauf'
-              ? `Nacharbeit nach Abschluss des Blocks (${vorherVon.has(a) ? 'erneute Bearbeitung' : 'erstmals bearbeitet'})`
+              ? `Nacharbeit nach Abschluss des Blocks (${vorherVon.has(a) ? 'erneute Bearbeitung' : 'erst danach abgeschlossen'})`
               : 'Nacharbeit (erneute Bearbeitung)',
         );
       }
