@@ -179,7 +179,9 @@ const letzterRuecksprung = (s: RunStep): string | undefined =>
  * Er hat dann nur die Rücksprünge vor sich, die ihn selbst zurückgesetzt hatten.
  * Am selben Tag gilt der Auslöser, soweit er sich belegen lässt (ausloeserDesRuecksprungs);
  * sonst entscheidet das Ist – nie ein Durchlauf, der vor dem bisherigen Stand endete (seine Antwort
- * wäre überholt). Undefined: Es bleibt beim bisherigen Stand.
+ * wäre überholt). Ausnahme: Wurde dieser Stand im anderen Zweig mit früherem Ist nachgetragen,
+ * überholt er den Durchlauf nicht; dann zählt nur, was danach im eigenen Zweig erledigt wurde.
+ * Undefined: Es bleibt beim bisherigen Stand.
  */
 function wiedereingangsStand(run: PlanRun, aufDemWeg: RunStep[], stand: RunStep | undefined): LaufStand | undefined {
   if (run.status !== 'laufend') return undefined;
