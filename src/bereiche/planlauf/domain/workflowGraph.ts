@@ -865,8 +865,7 @@ function anschlussHerstellen(liste: ProcessTemplateStep[], blockId: ID, ziel: ID
 const NICHT_PARALLEL =
   'Das geht an dieser Stelle nicht, ohne den übrigen Ablauf zu ändern – der bisherige Nachfolger lässt sich nicht hinter den Block stellen.';
 
-const NICHT_VERSCHIEBBAR =
-  'Das geht an dieser Stelle nicht, ohne den übrigen Ablauf zu ändern – hinter einem parallelen Block ginge es danach mit einem anderen Schritt weiter.';
+const NICHT_VERSCHIEBBAR = 'Das geht an dieser Stelle nicht, ohne den übrigen Ablauf zu ändern.';
 
 /**
  * „Parallel dazu ausführen“: Aus einem Schritt außerhalb von Blöcken wird ein
@@ -1118,8 +1117,9 @@ export function imVerlaufVerschieben(steps: ProcessTemplateStep[], id: ID, richt
   }
   const geordnete = ketteOrdnen(einheitenVon(festschreiben(geordnet(mitSpruengen).steps)), soll);
   if (!geordnete) return { steps, hinweis: NICHT_VERSCHIEBBAR };
-  if (l.art === 'oben') {
-    // Im Standardverlauf haben genau die beiden Nachbarn getauscht (sonst etwa ein Ausstieg am Schritt vorbei)
+  if (l.art === 'oben' && st.bloecke.size > 0) {
+    // Mit Blöcken: Im Standardverlauf haben genau die beiden Nachbarn getauscht (sonst etwa ein Ausstieg am Schritt
+    // vorbei). Ohne Block gibt es keinen Anschluss zu verlieren – dort darf das Verschieben auch eine Schleife lösen
     const erwartet = g.hauptAnzeige.map((e) => (istBlockAnzeige(e) ? e.block : e));
     [erwartet[l.k], erwartet[l.k + richtung]] = [erwartet[l.k + richtung], erwartet[l.k]];
     const jetzt = gliedern(geordnete).hauptAnzeige;
