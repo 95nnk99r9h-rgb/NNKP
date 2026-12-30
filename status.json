@@ -1,17 +1,35 @@
 {
- "at": "2026-12-30T05:35:06Z",
+ "at": "2026-12-30T05:37:59Z",
  "runde": 25,
- "phase": "Nachbessern",
- "stufe": 3,
+ "phase": "Abnahme",
+ "stufe": 4,
  "aktiv": [
   {
-   "name": "Entwickler schwer",
+   "name": "Abnahme Code",
    "mit": "Chef",
-   "tut": "bessert Editor nach",
-   "seit": "2026-12-30T05:35:06Z"
+   "tut": "prüft Editor nach",
+   "seit": "2026-12-30T05:37:59Z"
+  },
+  {
+   "name": "Abnahme Nutzer",
+   "mit": "Chef",
+   "tut": "kurzer Blick",
+   "seit": "2026-12-30T05:37:59Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-30T05:37:59Z",
+   "von": "Chef",
+   "an": "Abnahme",
+   "text": "bitte nachprüfen"
+  },
+  {
+   "zeit": "2026-12-30T05:37:59Z",
+   "von": "Entwickler",
+   "an": "Chef",
+   "text": "Mangel behoben"
+  },
   {
    "zeit": "2026-12-30T05:35:06Z",
    "von": "Chef",
@@ -71,18 +89,6 @@
    "von": "Chef",
    "an": "Prüfer",
    "text": "bitte nachstellen"
-  },
-  {
-   "zeit": "2026-12-30T02:22:02Z",
-   "von": "Chef",
-   "an": "Entwickler",
-   "text": "Runde 25 begonnen"
-  },
-  {
-   "zeit": "2026-12-30T02:18:42Z",
-   "von": "Chef",
-   "an": "GitHub",
-   "text": "zusammengeführt"
   }
  ],
  "ergebnis": ""
