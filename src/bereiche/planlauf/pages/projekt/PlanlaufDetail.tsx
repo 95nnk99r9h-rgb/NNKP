@@ -161,6 +161,9 @@ import { FunktionsAuswahl, type FunktionsWahl } from '../../components/Funktions
 import { artVon, gewerkRang } from '../../../../gemeinsam/funktionskatalog';
 import '../../components/planlauf.css';
 
+/** Satzende – ohne zweiten Punkt nach einer Abkürzung („… → Freigabe-Nr.“). */
+const mitPunkt = (text: string): string => (text.endsWith('.') ? text : `${text}.`);
+
 /**
  * Was den Lauf vom Standard-Workflow unterscheidet: Zahl der gekennzeichneten Schritte
  * (`abweichungen`) und die beim Anlegen entfernten (`entfernteSchritte`) – leer ohne beides.
@@ -979,7 +982,7 @@ export function PlanlaufDetail({
                   <span>
                     Der Workflow „{workflowName(vorlage)}“ wurde seit dem Start dieses Planlaufs geändert – der Lauf folgt noch
                     der früheren Fassung.
-                    <span className="small muted block [overflow-wrap:anywhere]">Geändert: {kurzeListe(workflowGeaendert)}.</span>
+                    <span className="small muted block [overflow-wrap:anywhere]">{mitPunkt(`Geändert: ${kurzeListe(workflowGeaendert)}`)}</span>
                   </span>
                   <button type="button" className="btn btn-sm btn-outline" onClick={() => setNeustart('umstellen')}>
                     Auf aktuelle Fassung umstellen …
@@ -988,9 +991,11 @@ export function PlanlaufDetail({
               </Callout>
             ) : null}
             {abweichend ? (
-              <Callout ton="warn" icon="!">
-                {abweichend}. Änderungen wirken nur in diesem Planlauf.
-              </Callout>
+              <div className={veraltet ? 'mt-2.5' : undefined}>
+                <Callout ton="warn" icon="!">
+                  {abweichend}. Änderungen wirken nur in diesem Planlauf.
+                </Callout>
+              </div>
             ) : null}
             {bemerkung ? (
               <div className="mt-2.5 first:mt-0">
@@ -1897,6 +1902,8 @@ function SchrittDialog({
     nachweis: step?.nachweis ?? 'keine',
     versandAnliegen: step?.versandAnliegen ?? null,
   });
+  /** Der Stand beim Öffnen – jede Eingabe ersetzt `form`. */
+  const [formAnfang] = useState(form);
   const [frage, setFrage] = useState(false);
   /** Nach dem ersten gesperrten Speichern stehen die Meldungen an den Feldern. */
   const [geprueft, setGeprueft] = useState(false);
@@ -1999,6 +2006,8 @@ function SchrittDialog({
   const wieder = step ? wiedereingang(step, verlauf, run.steps) : null;
   /** „– keine Funktion –“ und keine Person von Hand: Der offene Schritt läge bei niemandem – nur ein Hinweis. */
   const ohneZustaendige = !erledigt && !form.roleName.trim() && !(form.contactManuell && form.contactId);
+  /** Beim Einfügen fehlt die Funktion anfangs immer – gewarnt wird erst, wenn etwas eingegeben oder gewählt ist. */
+  const ohneZustaendigeWarnen = ohneZustaendige && (Boolean(step) || form !== formAnfang);
   /** Erledigt: Die festgehaltene Person ändert nur eine Wahl hier (`zustaendigkeitBerichtigen`) – der Hinweis nennt sie. */
   const personHinweis = (() => {
     if (!step || !erledigt) return '';
@@ -2308,7 +2317,7 @@ function SchrittDialog({
             options={Object.entries(STEP_TYPE_LABEL).map(([value, label]) => ({ value, label }))}
           />
         </Field>
-        <Field label="Verantwortlicher" hint={ohneZustaendige ? undefined : 'Prüfer werden hier ergänzt (z.B. Erdungsprüfer)'}>
+        <Field label="Verantwortlicher" hint={ohneZustaendigeWarnen ? undefined : 'Prüfer werden hier ergänzt (z.B. Erdungsprüfer)'}>
           <FunktionsAuswahl
             aria-label="Verantwortlicher"
             eintraege={funktionsWahl}
@@ -2316,7 +2325,7 @@ function SchrittDialog({
             onWahl={rolleWechseln}
             ohne="– keine Funktion –"
           />
-          {ohneZustaendige ? (
+          {ohneZustaendigeWarnen ? (
             <span className="pl-soll-warnung">Ohne Funktion ist niemand zuständig – bitte eine Funktion oder eine Person wählen.</span>
           ) : null}
         </Field>
