@@ -1,23 +1,23 @@
 {
- "at": "2026-12-30T05:37:59Z",
+ "at": "2026-12-30T05:44:53Z",
  "runde": 25,
- "phase": "Abnahme",
- "stufe": 4,
+ "phase": "Fertig",
+ "stufe": 5,
  "aktiv": [
   {
-   "name": "Abnahme Code",
-   "mit": "Chef",
-   "tut": "prüft Editor nach",
-   "seit": "2026-12-30T05:37:59Z"
-  },
-  {
-   "name": "Abnahme Nutzer",
-   "mit": "Chef",
-   "tut": "kurzer Blick",
-   "seit": "2026-12-30T05:37:59Z"
+   "name": "Chef",
+   "mit": "Team",
+   "tut": "bereitet Runde 26 vor",
+   "seit": "2026-12-30T05:44:53Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-30T05:44:53Z",
+   "von": "Chef",
+   "an": "GitHub",
+   "text": "Runde 25 gemergt"
+  },
   {
    "zeit": "2026-12-30T05:37:59Z",
    "von": "Chef",
@@ -83,13 +83,7 @@
    "von": "Prüfer",
    "an": "Chef",
    "text": "Befund bestätigt"
-  },
-  {
-   "zeit": "2026-12-30T02:22:02Z",
-   "von": "Chef",
-   "an": "Prüfer",
-   "text": "bitte nachstellen"
   }
  ],
- "ergebnis": ""
+ "ergebnis": "3 Punkte online"
 }
