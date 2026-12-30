@@ -1,5 +1,5 @@
 {
- "at": "2026-12-30T05:19:53Z",
+ "at": "2026-12-30T05:31:11Z",
  "runde": 25,
  "phase": "Abnahme",
  "stufe": 4,
@@ -9,15 +9,15 @@
    "mit": "Chef",
    "tut": "prüft alle drei Punkte",
    "seit": "2026-12-30T02:31:44Z"
-  },
-  {
-   "name": "Abnahme Nutzer",
-   "mit": "Chef",
-   "tut": "prüft im Browser",
-   "seit": "2026-12-30T02:31:44Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-30T05:31:11Z",
+   "von": "Abnahme",
+   "an": "Chef",
+   "text": "im Browser alles gut"
+  },
   {
    "zeit": "2026-12-30T05:19:53Z",
    "von": "Chef",
@@ -83,12 +83,6 @@
    "von": "Chef",
    "an": "Entwickler",
    "text": "bitte beheben"
-  },
-  {
-   "zeit": "2026-12-30T01:56:16Z",
-   "von": "Abnahme",
-   "an": "Chef",
-   "text": "drei gut, 208 noch nicht"
   }
  ],
  "ergebnis": ""
