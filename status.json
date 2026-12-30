@@ -1,23 +1,35 @@
 {
- "at": "2026-12-30T05:58:40Z",
+ "at": "2026-12-30T06:05:40Z",
  "runde": 26,
- "phase": "Abnahme",
- "stufe": 4,
+ "phase": "Nachbessern",
+ "stufe": 3,
  "aktiv": [
   {
-   "name": "Abnahme Code",
-   "mit": "Entwickler",
-   "tut": "prüft 3 Punkte",
-   "seit": "2026-12-30T05:58:40Z"
+   "name": "Entwickler",
+   "mit": "Chef",
+   "tut": "bessert Nachweis nach",
+   "seit": "2026-12-30T06:05:40Z"
   },
   {
    "name": "Abnahme Nutzer",
-   "mit": "Entwickler",
+   "mit": "Chef",
    "tut": "prüft im Browser",
    "seit": "2026-12-30T05:58:40Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-30T06:05:40Z",
+   "von": "Chef",
+   "an": "Entwickler",
+   "text": "bitte nachbessern"
+  },
+  {
+   "zeit": "2026-12-30T06:05:40Z",
+   "von": "Abnahme",
+   "an": "Chef",
+   "text": "ein Punkt Note 3"
+  },
   {
    "zeit": "2026-12-30T05:58:40Z",
    "von": "Chef",
@@ -77,18 +89,6 @@
    "von": "Chef",
    "an": "Abnahme",
    "text": "bitte Endstand prüfen"
-  },
-  {
-   "zeit": "2026-12-30T05:19:53Z",
-   "von": "Entwickler",
-   "an": "Chef",
-   "text": "Nachbesserung fertig"
-  },
-  {
-   "zeit": "2026-12-30T05:16:09Z",
-   "von": "Chef",
-   "an": "Entwickler",
-   "text": "weiter nach Pause"
   }
  ],
  "ergebnis": ""
