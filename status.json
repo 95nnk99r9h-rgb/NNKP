@@ -1,17 +1,29 @@
 {
- "at": "2026-12-30T11:01:51Z",
+ "at": "2026-12-30T11:06:20Z",
  "runde": 28,
- "phase": "Nachbessern",
- "stufe": 3,
+ "phase": "Abnahme",
+ "stufe": 4,
  "aktiv": [
   {
-   "name": "Entwickler",
-   "mit": "Chef",
-   "tut": "bessert Nachweis nach",
-   "seit": "2026-12-30T10:55:06Z"
+   "name": "Abnahme Code",
+   "mit": "Entwickler",
+   "tut": "prüft Korrektur",
+   "seit": "2026-12-30T11:06:20Z"
+  },
+  {
+   "name": "Abnahme Nutzer",
+   "mit": "Entwickler",
+   "tut": "prüft Korrektur",
+   "seit": "2026-12-30T11:06:20Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-30T11:06:20Z",
+   "von": "Entwickler",
+   "an": "Abnahme",
+   "text": "Mängel behoben"
+  },
   {
    "zeit": "2026-12-30T11:01:51Z",
    "von": "Abnahme Nutzer",
@@ -77,12 +89,6 @@
    "von": "Chef",
    "an": "Abnahme",
    "text": "bitte prüfen"
-  },
-  {
-   "zeit": "2026-12-30T06:56:01Z",
-   "von": "Entwickler schwer",
-   "an": "Chef",
-   "text": "Umsetzung fertig"
   }
  ],
  "ergebnis": ""
