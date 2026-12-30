@@ -1,17 +1,35 @@
 {
- "at": "2026-12-30T01:41:31Z",
+ "at": "2026-12-30T01:46:58Z",
  "runde": 24,
- "phase": "Umsetzen",
- "stufe": 3,
+ "phase": "Abnehmen",
+ "stufe": 4,
  "aktiv": [
   {
-   "name": "Entwickler",
+   "name": "Abnahme Code",
    "mit": "Chef",
-   "tut": "zwei weitere Stellen",
-   "seit": "2026-12-30T01:32:00Z"
+   "tut": "prüft 5 Änderungen",
+   "seit": "2026-12-30T01:46:58Z"
+  },
+  {
+   "name": "Abnahme Nutzer",
+   "mit": "Chef",
+   "tut": "prüft im Browser",
+   "seit": "2026-12-30T01:46:58Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-30T01:46:58Z",
+   "von": "Chef",
+   "an": "Abnahme",
+   "text": "bitte prüfen"
+  },
+  {
+   "zeit": "2026-12-30T01:46:58Z",
+   "von": "Entwickler",
+   "an": "Chef",
+   "text": "alles umgesetzt"
+  },
   {
    "zeit": "2026-12-30T01:41:31Z",
    "von": "Chef",
@@ -71,18 +89,6 @@
    "von": "Abnahme",
    "an": "Chef",
    "text": "190 gut, 188 ein Fehler"
-  },
-  {
-   "zeit": "2026-12-30T00:37:38Z",
-   "von": "Chef",
-   "an": "Abnahme",
-   "text": "bitte prüfen"
-  },
-  {
-   "zeit": "2026-12-30T00:37:38Z",
-   "von": "Entwickler",
-   "an": "Chef",
-   "text": "Nr. 188 und 190 fertig"
   }
  ],
  "ergebnis": ""
