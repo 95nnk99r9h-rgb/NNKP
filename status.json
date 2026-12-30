@@ -1,17 +1,35 @@
 {
- "at": "2026-12-30T00:17:07Z",
+ "at": "2026-12-30T00:37:38Z",
  "runde": 23,
- "phase": "Umsetzen",
- "stufe": 3,
+ "phase": "Abnehmen",
+ "stufe": 4,
  "aktiv": [
   {
-   "name": "Entwickler",
+   "name": "Abnahme Code",
    "mit": "Chef",
-   "tut": "Nr. 188 fertigstellen",
-   "seit": "2026-12-30T00:17:07Z"
+   "tut": "prüft die Änderung",
+   "seit": "2026-12-30T00:37:38Z"
+  },
+  {
+   "name": "Abnahme Nutzer",
+   "mit": "Chef",
+   "tut": "prüft im Browser",
+   "seit": "2026-12-30T00:37:38Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-30T00:37:38Z",
+   "von": "Chef",
+   "an": "Abnahme",
+   "text": "bitte prüfen"
+  },
+  {
+   "zeit": "2026-12-30T00:37:38Z",
+   "von": "Entwickler",
+   "an": "Chef",
+   "text": "Nr. 188 und 190 fertig"
+  },
   {
    "zeit": "2026-12-30T00:17:07Z",
    "von": "Chef",
@@ -71,18 +89,6 @@
    "von": "abnahme-code",
    "an": "chef",
    "text": "Ein Fehler sperrt"
-  },
-  {
-   "zeit": "2026-12-29T20:25:39Z",
-   "von": "chef",
-   "an": "abnahme-code",
-   "text": "Code bewerten"
-  },
-  {
-   "zeit": "2026-12-29T20:25:39Z",
-   "von": "entwickler",
-   "an": "chef",
-   "text": "4 Commits fertig"
   }
  ],
  "ergebnis": ""
