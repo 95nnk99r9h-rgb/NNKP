@@ -58,7 +58,7 @@ import { dateiLaden, xlsxErzeugen, type Blatt, type Zelle } from '../../../share
 import { Badge, Callout, Card, CardHeader, Field, Modal, Select, TextArea, TextInput } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
 import { Kennzahl, SeiteBadge, WEG_LABEL, zeitpunktText } from './common';
-import { zweitenKlickVerwerfen } from './SchrittStatus';
+import { ohneTastenwiederholung, zweitenKlickVerwerfen } from './SchrittStatus';
 import './planlauf.css';
 
 /** Sprungziel der Kennzahl „Verzug gegenüber Basis“ im Kopf des Planlaufs. */
@@ -195,13 +195,17 @@ const zuordnungsText = (zuordnung: NachweisAusfuehrung['verzugZuordnung']) =>
     .map((z) => `${SEITE_LABEL[z.seite]} ${z.tage} ${AT}${z.grund ? ` (${z.grund})` : ''}`)
     .join(', ');
 
+/** Abgeschlossen – nur dann ist `ist` ein Ist, sonst das voraussichtliche Ende. */
+const istBeendet = (a: NachweisAusfuehrung) => a.zustand === 'erledigt' || a.zustand === 'uebersprungen';
+
 /**
  * Was eine Ausführung in der Warnung von einer gleichnamigen im selben Durchlauf unterscheidet –
  * „Prüfung der Nachreichung“ gibt es in beiden Zweigen der Prüfung. Leer, wenn der Name genügt.
  */
 function unterscheidung(nw: Terminnachweis, a: NachweisAusfuehrung): string {
   const mehrere = nw.ausfuehrungen.some((x) => x !== a && x.name === a.name && x.durchlauf === a.durchlauf);
-  return mehrere ? [a.roleName, a.ist ? `Ist ${formatDate(a.ist)}` : ''].filter(Boolean).join(', ') : '';
+  const stand = !istBeendet(a) ? 'noch offen' : a.ist ? `Ist ${formatDate(a.ist)}` : '';
+  return mehrere ? [a.roleName, stand].filter(Boolean).join(', ') : '';
 }
 
 function ausfuehrungsName(a: Pick<NachweisAusfuehrung, 'name' | 'durchlauf'>): string {
@@ -249,7 +253,13 @@ export function TerminnachweisKarte({
   // Je Ausführung eine Stelle: Aufgehoben wird ihre ganze Zuordnung, auch wenn mehrere Seiten darüber liegen
   const ueberzogen = nw.ausfuehrungen.flatMap((a) => {
     const texte = nw.zuordnungsWarnungen.filter((z) => z.schluessel === a.schluessel).map((z) => z.text);
-    return texte.length > 0 ? [{ a, texte }] : [];
+    if (texte.length === 0) return [];
+    // Zählt sie nichts, ist die ganze Zuordnung ohne Wirkung – ein Satz statt einem je Seite
+    const wirkungslos = kapazitaet(nw, a.schluessel) === 0;
+    const satz = wirkungslos
+      ? `„${a.name}“ (Durchlauf ${a.durchlauf}) zählt ${istBeendet(a) ? '' : 'derzeit '}keinen Verzug – die Zuordnung von Hand bleibt ohne Wirkung.`
+      : `${texte.join(' ').replace(/\.$/, '')} – anpassen über „Zuordnen …“ an der Zeile.`;
+    return [{ a, satz, wirkungslos }];
   });
   const zuordnungAufheben = (a: NachweisAusfuehrung, klick: MouseEvent<HTMLButtonElement>) => {
     // Die Warnung verschwindet, die nächste rückt unter den Mauszeiger
@@ -305,15 +315,13 @@ export function TerminnachweisKarte({
             {allgemeineWarnungen.map((w) => (
               <div key={w}>{w}</div>
             ))}
-            {ueberzogen.map(({ a, texte }) => {
+            {ueberzogen.map(({ a, satz, wirkungslos }) => {
               const zusatz = unterscheidung(nw, a);
               return (
-                <div key={a.schluessel} className="py-0.5">
-                  {texte.map((text) => (
-                    <div key={text}>{text}</div>
-                  ))}
+                <div key={a.schluessel} className="not-first:mt-2.5">
+                  <div>{satz}</div>
                   {/* Zählt die Ausführung noch Verzug, steht „Zuordnen …“ an ihrer Zeile */}
-                  {kapazitaet(nw, a.schluessel) === 0 ? (
+                  {wirkungslos ? (
                     <div className="row wrap" style={{ gap: '4px 10px' }}>
                       <span className="wrap-anywhere">
                         {zusatz ? `${zusatz} – ` : ''}Zugeordnet: {zuordnungsText(a.verzugZuordnung)}
@@ -323,6 +331,7 @@ export function TerminnachweisKarte({
                         className="btn btn-sm"
                         data-zuordnung-aufheben
                         aria-label={`Zuordnung aufheben: ${[ausfuehrungsName(a), zusatz].filter(Boolean).join(', ')}`}
+                        onKeyDown={ohneTastenwiederholung}
                         onClick={(klick) => zuordnungAufheben(a, klick)}
                       >
                         Zuordnung aufheben
