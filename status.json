@@ -1,23 +1,35 @@
 {
- "at": "2026-12-30T07:13:49Z",
+ "at": "2026-12-30T07:17:43Z",
  "runde": 27,
- "phase": "Nachbessern",
- "stufe": 3,
+ "phase": "Abnahme",
+ "stufe": 4,
  "aktiv": [
   {
-   "name": "Entwickler schwer",
-   "mit": "Abnahme",
-   "tut": "Kennzeichen am Schritt",
-   "seit": "2026-12-30T07:13:49Z"
+   "name": "Abnahme Code",
+   "mit": "Chef",
+   "tut": "prüft Kennzeichen nach",
+   "seit": "2026-12-30T07:17:43Z"
   },
   {
-   "name": "Chef",
-   "mit": "Entwickler",
-   "tut": "überwacht",
-   "seit": "2026-12-30T07:13:49Z"
+   "name": "Abnahme Nutzer",
+   "mit": "Chef",
+   "tut": "prüft Kennzeichen nach",
+   "seit": "2026-12-30T07:17:43Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-30T07:17:43Z",
+   "von": "Chef",
+   "an": "Abnahme",
+   "text": "bitte nachprüfen"
+  },
+  {
+   "zeit": "2026-12-30T07:17:43Z",
+   "von": "Entwickler schwer",
+   "an": "Chef",
+   "text": "Nachbesserung fertig"
+  },
   {
    "zeit": "2026-12-30T07:13:49Z",
    "von": "Chef",
@@ -77,18 +89,6 @@
    "von": "Abnahme",
    "an": "Chef",
    "text": "ein Punkt Note 3"
-  },
-  {
-   "zeit": "2026-12-30T05:58:40Z",
-   "von": "Chef",
-   "an": "Abnahme",
-   "text": "bitte prüfen"
-  },
-  {
-   "zeit": "2026-12-30T05:58:40Z",
-   "von": "Entwickler",
-   "an": "Chef",
-   "text": "3 Punkte fertig"
   }
  ],
  "ergebnis": ""
