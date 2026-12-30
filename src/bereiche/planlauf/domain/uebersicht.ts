@@ -20,7 +20,7 @@ import {
   verlaufDerKette,
   type Ampel,
 } from './engine';
-import { istErledigt, massgeblicheAntwort, type Verlauf } from './ablauf';
+import { istErledigt, massgeblicheAntwort, zielVon, type Verlauf } from './ablauf';
 import { vorlaufVon, type Vorlauf } from './zaehlweise';
 import {
   RUN_STATUS_LABEL,
@@ -118,7 +118,7 @@ export function letzterAbgeschlossenerSchritt(run: PlanRun | undefined): LaufSta
   if (!run) return undefined;
   const verlauf = verlaufDerKette(run.steps);
   const stand = standAufDemWeg(verlauf.abschnitte);
-  return wiedereingangsStand(run, verlauf.schritte, stand && standVonSchritt(stand));
+  return wiedereingangsStand(run, verlauf.schritte, stand) ?? (stand && standVonSchritt(stand));
 }
 
 /** Aktueller Stand eines Laufs: der zuletzt erledigte Schritt in Worten und sein Ist. */
@@ -158,29 +158,46 @@ const letzterRuecksprung = (s: RunStep): string | undefined =>
  * eines zurückgesetzten Schritts. Eine erneute Bearbeitung („Wieder öffnen“)
  * zählt nicht: Was sie zurücksetzt, liegt hinter dem wieder geöffneten Schritt.
  * Er hat dann nur die Rücksprünge vor sich, die ihn selbst zurückgesetzt hatten.
+ * Am selben Tag entscheidet, was sich belegen lässt: Der bisherige Stand bleibt,
+ * außer er wurde vor dem Rücksprung erledigt (abschlussInfo.zeitpunkt), und von
+ * mehreren Schritten gilt der, der zu einem der anstehenden zurückführte.
+ * Undefined: Es bleibt beim bisherigen Stand.
  */
-function wiedereingangsStand(run: PlanRun, aufDemWeg: RunStep[], stand: LaufStand | undefined): LaufStand | undefined {
-  if (run.status !== 'laufend') return stand;
+function wiedereingangsStand(run: PlanRun, aufDemWeg: RunStep[], stand: RunStep | undefined): LaufStand | undefined {
+  if (run.status !== 'laufend') return undefined;
   const wieder = aktuelleSchritte(run).filter((s) => (s.durchlauf ?? 1) > 1 && s.eingangIst && letzterRuecksprung(s));
   const eingang = wieder
     .map((s) => s.eingangIst as string)
     .sort()
     .pop();
-  if (!eingang || (stand?.istDatum && stand.istDatum >= eingang)) return stand;
+  if (!eingang) return undefined;
   // Ein Rücksprung, der keinen der anstehenden Schritte zurücksetzte, führte zu einem Schritt dahinter
   const bis = wieder.map((s) => letzterRuecksprung(s) as string).sort().pop() as string;
+  if (stand?.istDatum && stand.istDatum >= eingang) {
+    const vorher = stand.istDatum === eingang && (stand.abschlussInfo?.zeitpunkt ?? bis) < bis;
+    if (!vorher) return undefined;
+  }
   const weg = new Set(aufDemWeg.map((s) => s.id));
+  const ziele = new Set(wieder.map((s) => s.id));
+  /** Führte dieser Durchlauf mit seiner Antwort zu einem der anstehenden Schritte zurück? */
+  const fuehrteZurueck = (s: RunStep, h: SchrittDurchlauf): boolean => {
+    const ziel = zielVon(s, (x) => x.antworten.find((a) => a.text === h.antwort));
+    return ziel !== null && ziele.has(ziel);
+  };
   const passt = (ist: string | null): ist is string =>
     Boolean(ist) && (ist as string) <= eingang && (!stand?.istDatum || (ist as string) >= stand.istDatum);
   let ausloeser: LaufStand | undefined;
+  let zurueck: LaufStand | undefined;
   for (const s of run.steps) {
     for (const h of s.historie ?? []) {
       if (h.grund !== 'ruecksprung' || h.beendetAm > bis) continue;
-      if (h.status === 'erledigt' && passt(h.ist)) ausloeser = spaeter(ausloeser, standVonDurchlauf(h));
+      if (h.status !== 'erledigt' || !passt(h.ist)) continue;
+      ausloeser = spaeter(ausloeser, standVonDurchlauf(h));
+      if (fuehrteZurueck(s, h)) zurueck = spaeter(zurueck, standVonDurchlauf(h));
     }
     if (!weg.has(s.id) && s.status === 'erledigt' && passt(s.istDatum)) ausloeser = spaeter(ausloeser, standVonSchritt(s));
   }
-  return ausloeser ?? stand;
+  return zurueck && zurueck.istDatum === ausloeser?.istDatum ? zurueck : ausloeser;
 }
 
 /** Der zuletzt erledigte Schritt auf dem Weg vor dem ersten offenen. */
