@@ -1,23 +1,41 @@
 {
- "at": "2026-12-30T02:22:02Z",
+ "at": "2026-12-30T02:31:44Z",
  "runde": 25,
  "phase": "Umsetzen",
  "stufe": 3,
  "aktiv": [
   {
-   "name": "Entwickler",
+   "name": "Entwickler schwer",
    "mit": "Chef",
-   "tut": "setzt 2 Punkte um",
-   "seit": "2026-12-30T02:22:02Z"
+   "tut": "Workflow-Editor",
+   "seit": "2026-12-30T02:31:44Z"
   },
   {
-   "name": "Prüfer",
+   "name": "Abnahme Code",
    "mit": "Chef",
-   "tut": "prüft Workflow-Editor",
-   "seit": "2026-12-30T02:22:02Z"
+   "tut": "prüft 2 Punkte",
+   "seit": "2026-12-30T02:31:44Z"
+  },
+  {
+   "name": "Abnahme Nutzer",
+   "mit": "Chef",
+   "tut": "prüft im Browser",
+   "seit": "2026-12-30T02:31:44Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-30T02:31:44Z",
+   "von": "Chef",
+   "an": "Abnahme",
+   "text": "bitte prüfen"
+  },
+  {
+   "zeit": "2026-12-30T02:31:44Z",
+   "von": "Prüfer",
+   "an": "Chef",
+   "text": "Befund bestätigt"
+  },
   {
    "zeit": "2026-12-30T02:22:02Z",
    "von": "Chef",
@@ -77,18 +95,6 @@
    "von": "Entwickler",
    "an": "Chef",
    "text": "drei Punkte fertig"
-  },
-  {
-   "zeit": "2026-12-30T01:32:00Z",
-   "von": "Chef",
-   "an": "Entwickler",
-   "text": "Runde 24 begonnen"
-  },
-  {
-   "zeit": "2026-12-30T01:28:15Z",
-   "von": "Chef",
-   "an": "GitHub",
-   "text": "gemergt und online"
   }
  ],
  "ergebnis": ""
