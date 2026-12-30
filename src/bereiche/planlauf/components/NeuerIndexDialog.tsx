@@ -98,7 +98,7 @@ export function IndexHinweis({ bisher, neu, label, id }: { bisher: string; neu: 
   if (giltSchon(neu, bisher)) {
     return label ? (
       <div id={id} className="pll-fehlt w-full" role="status">
-        {label} „{bisher.trim()}“ gilt schon – bitte den neuen angeben.
+        {label} „{bisher.trim()}“ gilt schon – bitte {label === INDEX_LABEL.verzeichnis ? 'die neue' : 'den neuen'} angeben.
       </div>
     ) : (
       <div id={id} className="w-full text-[12.5px] text-orange-text" role="status">
