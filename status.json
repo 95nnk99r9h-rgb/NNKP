@@ -1,23 +1,23 @@
 {
- "at": "2026-12-30T11:06:20Z",
+ "at": "2026-12-30T11:13:39Z",
  "runde": 28,
- "phase": "Abnahme",
- "stufe": 4,
+ "phase": "Fertig",
+ "stufe": 5,
  "aktiv": [
   {
-   "name": "Abnahme Code",
-   "mit": "Entwickler",
-   "tut": "prüft Korrektur",
-   "seit": "2026-12-30T11:06:20Z"
-  },
-  {
-   "name": "Abnahme Nutzer",
-   "mit": "Entwickler",
-   "tut": "prüft Korrektur",
-   "seit": "2026-12-30T11:06:20Z"
+   "name": "Chef",
+   "mit": "Team",
+   "tut": "bereitet Runde 29 vor",
+   "seit": "2026-12-30T11:13:39Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-30T11:13:39Z",
+   "von": "Chef",
+   "an": "GitHub",
+   "text": "Runde 28 gemergt"
+  },
   {
    "zeit": "2026-12-30T11:06:20Z",
    "von": "Entwickler",
@@ -83,13 +83,7 @@
    "von": "Abnahme Code",
    "an": "Entwickler",
    "text": "ein Mangel"
-  },
-  {
-   "zeit": "2026-12-30T06:56:01Z",
-   "von": "Chef",
-   "an": "Abnahme",
-   "text": "bitte prüfen"
   }
  ],
- "ergebnis": ""
+ "ergebnis": "2 Punkte gemergt"
 }
