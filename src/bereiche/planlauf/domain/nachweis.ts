@@ -110,6 +110,21 @@ function ueberschneidungText(vor: Pick<NachweisAusfuehrung, 'name' | 'ist' | 'ei
   return `Überschneidung mit „${vor?.name}“ (abgeschlossen am ${formatDate(vor?.ist)}${gezaehlt}), gemeinsame Tage nur einmal gezählt`;
 }
 
+/**
+ * Zeitgewinn aus einer negativen Übergabe: Der Eingang liegt vor dem Abschluss der Ausführung davor (`vor`).
+ * Zählt sie wegen eines Ist vor ihrem Eingang erst ab diesem, steht beides da – sie selbst hat dann oft keinen Posten.
+ */
+function vorAbschlussText(vor: Pick<NachweisAusfuehrung, 'name' | 'ist' | 'eingang' | 'zustand' | 'istVorEingang'> | null): string {
+  const stand = !vor
+    ? ''
+    : vor.istVorEingang
+      ? ` (Ist ${formatDate(vor.ist)}, gezählt ab dem Eingang am ${formatDate(vor.eingang)})`
+      : vor.zustand === 'laufend' || vor.zustand === 'prognose'
+        ? ` (voraussichtlich ${formatDate(vor.ist)})`
+        : ` (${ausfuehrungsStand(vor)})`;
+  return `vor dem Abschluss ${vor ? `von „${vor.name}“` : 'des Vorgängers'}${stand}`;
+}
+
 /** Soll nach der Fristregel: Eingang + Frist in Arbeitstagen, mindestens der nächste Arbeitstag. */
 function fristSoll(eingang: ISODate, frist: number, rahmen: Zeitrahmen): ISODate {
   return naechsterArbeitstag(addDays(eingang, frist, true, rahmen.feiertage), rahmen.feiertage);
@@ -172,8 +187,8 @@ export interface NachweisAusfuehrung {
   /**
    * tage(Soll, Ist) – vor dem Soll erledigt mit den freien Tagen von damals
    * (`abweichungVomSoll`), bei einem Ist vor dem Eingang gezählt bis zum Eingang
-   * und nie ein Überschreiten, bei laufenden Ausführungen nur ein Überschreiten,
-   * beim Abbruch offene bis zum Abbruch.
+   * (ein Überschreiten nur gegenüber dem Eingang Soll), bei laufenden Ausführungen
+   * nur ein Überschreiten, beim Abbruch offene bis zum Abbruch.
    */
   abweichung: number;
   art: AusfuehrungsArt;
@@ -431,7 +446,8 @@ interface Roh extends NachweisAusfuehrung {
    * Soll, an dem gemessen wird: das Soll, bei einer Ausführung, die noch nicht
    * begonnen hat, frühestens ihr Eingang – ein Soll von Hand davor ist nicht zu
    * halten und keine Fristüberschreitung. Ebenso bei einem Ist vor dem Eingang: Wer
-   * vor dem Soll fertig war, überschritte es sonst bis zum Eingang. Angezeigt wird `soll`.
+   * vor dem Soll fertig war, überschritte es sonst bis zum Eingang – nicht beim
+   * Eingang Soll des ersten Schritts, einem festen Datum. Angezeigt wird `soll`.
    */
   sollGezaehlt: ISODate | null;
   /** Abstand vom gezählten Soll zum Abschluss `i` (siehe `abweichungVomSoll`), 0 ohne Soll. */
@@ -674,7 +690,9 @@ export function terminnachweis(
     // Abgeschlossen ist sie frühestens an ihrem Eingang (wie in recalcSollDaten) – offene zählen, wie sie sind
     const abschluss = !offen && a.eingang ? spaeter(ist, a.eingang) : ist;
     const istVorEingang = abschluss > ist;
-    const sollGezaehlt = a.soll && (beginntErst || istVorEingang) ? spaeter(a.soll, e) : a.soll;
+    // Das Eingang Soll ist ein festes Datum – an ihm wird immer gemessen, auch wenn es vor dem Eingang liegt
+    const amEingangSoll = mitEingangSoll && !a.sollManuell;
+    const sollGezaehlt = a.soll && (beginntErst || (istVorEingang && !amEingangSoll)) ? spaeter(a.soll, e) : a.soll;
     // Der festgehaltene Abstand zum Soll gilt ab dem Ist. Vom Eingang bis zum Soll war es damals die Frist (Frist 0
     // an einem arbeitsfreien Tag: 1) – mit den heutigen freien Tagen gezählt, wanderte der Vorsprung mit ihnen
     const abstandDamals = istVorEingang && a.vorSollFest && !a.sollManuell && !mitEingangSoll;
@@ -1074,12 +1092,14 @@ export function terminnachweis(
       ueb,
       a.eingangGeschaetzt ? null : (vor?.seite ?? null),
       a.eingangGeschaetzt
-        ? 'Eingang bei der Umstellung geschätzt (Altbestand) – Zeit seit dem Vorgänger'
+        ? `Eingang bei der Umstellung geschätzt (Altbestand) – ${ueb < 0 ? vorAbschlussText(vor) : 'Zeit seit dem Vorgänger'}`
         : lage === 'nachlauf_beginn' && uebergabe > 0
           ? `Zeit zwischen dem Abschluss von „${vor?.name}“ und der erneuten Bearbeitung im Block`
           : lage === 'nach_nachlauf' && ueb < 0
             ? ueberschneidungText(vor)
-            : 'Eingang später als der Abschluss des Vorgängers',
+            : ueb < 0
+              ? `Eingang ${vorAbschlussText(vor)}`
+              : 'Eingang später als der Abschluss des Vorgängers',
     );
     // Was von Eingang + Frist bis zum Ist nicht Abweichung vom Soll ist – t(fs, Soll), außer
     // vor dem Soll erledigt mit festgehaltenem Abstand (freie Tage zwischen Ist und Soll zählen nicht)
@@ -1379,7 +1399,11 @@ export function terminnachweis(
       'uebergabe',
       uebergabe,
       ersteAusf.eingangGeschaetzt ? null : (letzteDavor?.seite ?? null),
-      pred?.nachlauf && uebergabe < 0 ? ueberschneidungText(letzteDavor) : 'Eingang des Blocks später als der Abschluss des Vorgängers',
+      uebergabe >= 0
+        ? 'Eingang des Blocks später als der Abschluss des Vorgängers'
+        : pred?.nachlauf
+          ? ueberschneidungText(letzteDavor)
+          : `Eingang des Blocks ${vorAbschlussText(letzteDavor)}`,
     );
     if (blockArt === 'nacharbeit') {
       // Wodurch der frühere Durchgang endete: Grund der zuletzt abgeschlossenen Ausführung darin

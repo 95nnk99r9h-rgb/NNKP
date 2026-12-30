@@ -779,11 +779,12 @@ export function PlanlaufDetail({
       : run.status === 'abgeschlossen'
         ? { label: 'Abgeschlossen am', wert: formatDate(nw.ende) }
         : { label: 'Ende voraussichtlich', wert: nw.ende ? formatDate(nw.ende) : '–' };
-  // Das Ende ist frühestens der Eingang des letzten Schritts (domain/nachweis.ts) – liegt dessen Ist davor, steht es dabei
-  const letzte = nw.ausfuehrungen.at(-1);
+  // Das Ende ist frühestens der Eingang des letzten Schritts (domain/nachweis.ts). Liegt dessen Ist davor, steht es
+  // dabei – nur, wenn sonst kein Ist auf das Ende fällt (paralleler Zweig, Vorgänger): Dann erklärt sich das Datum
+  const amEnde = nw.ausfuehrungen.filter((a) => a.istVorEingang && a.eingang === nw.ende).at(-1);
   const endeZusatz =
-    run.status === 'abgeschlossen' && letzte?.istVorEingang && letzte.eingang === nw.ende
-      ? ` · „${letzte.name}“ Ist ${formatDate(letzte.ist)}`
+    run.status === 'abgeschlossen' && amEnde && !nw.ausfuehrungen.some((a) => a.ist === nw.ende)
+      ? ` · „${amEnde.name}“ Ist ${formatDate(amEnde.ist)}`
       : '';
   // Freigabe getrennt vom Ende – das Ende schließt Genehmigung und Versand ein. Ohne
   // Freigabe sagt die Unterzeile, ob der Workflow keinen Schritt mit Freigabe-Nr. hat
