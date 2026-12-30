@@ -1,17 +1,23 @@
 {
- "at": "2026-12-30T11:13:39Z",
- "runde": 28,
- "phase": "Fertig",
- "stufe": 5,
+ "at": "2026-12-30T11:16:32Z",
+ "runde": 29,
+ "phase": "Umsetzung",
+ "stufe": 3,
  "aktiv": [
   {
-   "name": "Chef",
-   "mit": "Team",
-   "tut": "bereitet Runde 29 vor",
-   "seit": "2026-12-30T11:13:39Z"
+   "name": "Entwickler",
+   "mit": "Chef",
+   "tut": "drei kleine Punkte",
+   "seit": "2026-12-30T11:16:32Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-30T11:16:32Z",
+   "von": "Chef",
+   "an": "Entwickler",
+   "text": "Auftrag Runde 29"
+  },
   {
    "zeit": "2026-12-30T11:13:39Z",
    "von": "Chef",
@@ -77,13 +83,7 @@
    "von": "Chef",
    "an": "Entwickler",
    "text": "bitte beheben"
-  },
-  {
-   "zeit": "2026-12-30T07:13:49Z",
-   "von": "Abnahme Code",
-   "an": "Entwickler",
-   "text": "ein Mangel"
   }
  ],
- "ergebnis": "2 Punkte gemergt"
+ "ergebnis": ""
 }
