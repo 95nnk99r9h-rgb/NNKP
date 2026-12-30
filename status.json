@@ -1,23 +1,23 @@
 {
- "at": "2026-12-30T10:55:06Z",
+ "at": "2026-12-30T11:01:51Z",
  "runde": 28,
  "phase": "Nachbessern",
  "stufe": 3,
  "aktiv": [
   {
    "name": "Entwickler",
-   "mit": "Abnahme Code",
+   "mit": "Chef",
    "tut": "bessert Nachweis nach",
    "seit": "2026-12-30T10:55:06Z"
-  },
-  {
-   "name": "Abnahme Nutzer",
-   "mit": "Chef",
-   "tut": "prüft im Browser",
-   "seit": "2026-12-30T10:46:55Z"
   }
  ],
  "zuletzt": [
+  {
+   "zeit": "2026-12-30T11:01:51Z",
+   "von": "Abnahme Nutzer",
+   "an": "Chef",
+   "text": "Noten 4 und 5"
+  },
   {
    "zeit": "2026-12-30T10:55:06Z",
    "von": "Abnahme Code",
@@ -83,12 +83,6 @@
    "von": "Entwickler schwer",
    "an": "Chef",
    "text": "Umsetzung fertig"
-  },
-  {
-   "zeit": "2026-12-30T06:30:48Z",
-   "von": "Chef",
-   "an": "Entwickler",
-   "text": "Auftrag Nr. 113"
   }
  ],
  "ergebnis": ""
